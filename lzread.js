@@ -77,25 +77,36 @@
     r.foto = lines.foto; r.bau = out.filter(function (x) { return x && x.bau; }); return r;
   }
   // Lohnzettel ohne Kommas (z. B. AS/400-Lohnprogramme, die Kommastelle ist nur grau abgesetzt): „241584“ heißt 2.415,84 und „16800 h“ heißt 168,00 h.
-  // Nur wenn im ganzen Zettel keine einzige Zahl mit Komma vorkommt, aber viele lange Zahlen.
-  function ohneKomma(lines) {
-    var txt = lines.join('\n'); if (/\d,\d{1,2}\b/.test(txt)) return { lines: lines, an: false };
-    var lang = (txt.match(/\b\d{3,}\b/g) || []).length; if (lang < 5) return { lines: lines, an: false };
+  // Nur, wenn im ganzen Zettel keine Zahl mit Komma vorkommt (oder der Nutzer es so gelernt hat), und nur in Lohnzeilen:
+  // Lohnart-Nummern vorne („3000 Gehalt“), Datum, Jahr, Postleitzahl, SV-Nummer, Personal- und Kostenstellen-Nummern bleiben, wie sie sind.
+  var KOPF = /iban|bic\b|@|tel\.|sv-?nr|sv-?nummer|versicherungsn|geb\.|stra(ss|ß)e|\bstr\.|platz|gasse|weg\b|allee|lände|zeile\b|\bkai\b|\bring\b|gürtel|gmbh|\bkg\b|\bag\b|eintritt|austritt|ersteintr|datum|\bdn\b|\bdg\b|pers(onal)?\.?-?nr|personalnummer|kostenst|kst\b|abteil|tarif|bvk|beitragsgr|steuernr|uid|firmenbuch|seite|blatt|fortsetzung|telefon|fax|www|e-mail/i;
+  function tsd(g) { g = g.replace(/^0+(?=\d)/, '') || '0'; return g.replace(/\B(?=(\d{3})+$)/g, '.'); } // 2415 → 2.415 (Tausenderpunkt wie auf normalen Lohnzetteln)
+  function ohneKomma(lines, fmt) {
+    var txt = lines.join('\n');
+    if (fmt === 'komma') return { lines: lines, an: false };
+    if (fmt !== 'ohneKomma') { if (/\d,\d{1,2}\b/.test(txt)) return { lines: lines, an: false }; if ((txt.match(/\b\d{3,}\b/g) || []).length < 5) return { lines: lines, an: false }; }
     var out = lines.map(function (ln) {
-      return String(ln).replace(/(\d)[ \u00a0](\d{2})(?=\s|$|€|h\b)/g, '$1$2') // grau abgesetzte Kommastelle als Lücke gelesen: „2415 84“
-        .replace(/(^|[^\d.,\/-])(\d{3,})(?=$|[^\d.,\/])/g, function (m0, a, d) { if (/^(19|20)\d{2}$/.test(d) && d.length === 4) return m0; return a + d.slice(0, -2) + ',' + d.slice(-2); });
+      var t = String(ln); if (KOPF.test(t) || /\d{1,2}\.\d{1,2}\.\d{2,4}/.test(t)) return t;
+      if (/(jan|feb|m(a|ä)r|apr|mai|jun|jul|aug|sep|okt|nov|dez)[a-zä]*\.?\s+(19|20)\d{2}\b/i.test(t)) return t; // Monatszeile „Juni 2026“
+      var nur = /^(\s*-?)(\d{3,})(\s*€?\s*)$/.exec(t); if (nur) return /^(19|20)\d{2}$/.test(nur[2]) ? t : nur[1] + tsd(nur[2].slice(0, -2)) + ',' + nur[2].slice(-2) + nur[3]; // Betrag allein in einer Zeile
+      var mc = /^(\s*\d{1,6}\s+)?(.*?[A-Za-zÄÖÜäöüß]{2,}(?:[^\d]|\d{1,3}\s*%)*?)(\s+[\d\s\u00a0h€.\-]+)$/.exec(t); // [Lohnart-Nummer] Bezeichnung Zahlen…
+      if (!mc) return t;
+      var tail = mc[3].replace(/(\d)[ \u00a0](\d{2})(?=\s|$|€|h\b)/g, '$1$2') // grau abgesetzte Kommastelle als Lücke gelesen: „2415 84“
+        .replace(/(^|[^\d.,])(\d{3,})(?=$|[^\d.,])/g, function (m0, a, d) { return a + tsd(d.slice(0, -2)) + ',' + d.slice(-2); });
+      return (mc[1] || '') + mc[2] + tail;
     });
+    out.foto = lines.foto; out.cells = lines.cells; // Foto-Merkmal und PDF-Zellen bleiben erhalten
     return { lines: out, an: true };
   }
   function parse(lines, gelernt) {
     gelernt = gelernt || {};
-    var ok0 = ohneKomma(lines); lines = ok0.lines;
+    var ok0 = ohneKomma(lines, gelernt['$format']); lines = ok0.lines;
     var bz = bauZeilen(lines), bauArt = {}; if (bz) { bz.bau.forEach(function (x) { bauArt[norm(x.label)] = x.key; }); lines = bz; }
     var zeilen = [], seen = {};
     lines.forEach(function (ln) {
       var m = /^(.*?)\s+(\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+,\d{1,2})\s*(?:h|Std\.?)(?:\s|$)/i.exec(ln.trim());
       if (!m) return;
-      var label = m[1].replace(/\s+/g, ' ').trim(), n = norm(label);
+      var label = m[1].replace(/\s+/g, ' ').trim().replace(/^\d{1,6}\s+(?=[A-Za-zÄÖÜäöüß])/, ''), n = norm(label); // Lohnart-Nummer vorne gehört nicht zur Bezeichnung
       if (n.length < 3 || /^(bem|sv|lst|bv)/.test(n)) return;
       var key = null;
       if (gelernt[n] !== undefined) key = gelernt[n] === '-' ? null : gelernt[n];
@@ -123,7 +134,7 @@
       us = true; zeilen.push({ label: 'Resturlaub (Arbeitstage)', norm: 'resturlaubarbeitstage', menge: vu, key: 'urlaubSaldo' });
     });
     // Zeilen ohne „h“ (zum Beispiel „Lohn 160,00 13,34 2.134,82“): der Nutzer wählt einmal die Art und die Zahl, die App merkt es sich
-    var NUM = /\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+,\d{1,2}/g, PERS = /iban|bic\b|@|tel\.|sv-?nr|geb\.|\bstr(asse|aße)?\b|platz|gasse|weg\b|gmbh|\bag\b/i, schon = {};
+    var NUM = /\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+,\d{1,2}/g, PERS = /iban|bic\b|@|tel\.|sv-?nr|geb\.|stra(ss|ß)e|\bstr\.|platz|gasse|weg\b|allee|lände|zeile\b|\bkai\b|\bring\b|gürtel|gmbh|\bag\b/i, schon = {};
     zeilen.forEach(function (q) { schon[q.norm] = 1; });
     var kand = [], used = {};
     zeilen.forEach(function (q) { if (q.key) used[q.key] = 1; });
@@ -170,7 +181,7 @@
     // Stundensatz der Lohnzeile und Satz der Diätenzeile (Menge mal Satz muss den Betrag ergeben, sonst wird nichts übernommen)
     var saetze = {};
     lines.forEach(function (ln) {
-      var t = String(ln).trim(), i0 = t.search(/\d/); if (i0 < 2) return;
+      var t = String(ln).trim().replace(/^\d{1,6}\s+(?=[A-Za-zÄÖÜäöüß])/, ''), i0 = t.search(/\d/); if (i0 < 2) return;
       var lab = norm(t.slice(0, i0)), art = /^(lohn|grundlohn|stundenlohn|normallohn|gehalt)$/.test(lab) ? 'satz' : /^(diaten|diaeten|taggeld|tagesgeld|taggelder)/.test(lab) ? 'dSatz' : null; if (!art || saetze[art]) return;
       var nums = t.slice(i0).match(/\d{1,3}(?:[ .]\d{3})*[.,]\d{2,5}|\d+[.,]\d{2,5}/g); if (!nums || nums.length < 3) return;
       var z = nums.map(function (x) { return fotoZahl(x); }), me = z[0], sa = z[1], be = z[z.length - 1];
@@ -236,6 +247,13 @@
 
   // Kopfdaten für die Einrichtung: Kollektivvertrag, Einstufung, Stundenlohn. Name, Adresse, SV-Nummer und Bankdaten werden nie gelesen.
   var KVMAP = [
+    // genauere Fassungen zuerst: Angestellte und Arbeiter desselben Fachverbands haben eigene KVs
+    [/(bauindustrie|baugewerbe).{0,40}angestellt|angestellt.{0,40}(bauindustrie|baugewerbe)/, 'bau_ang'],
+    [/(metalltechnische industrie|metallindustrie|fahrzeugindustrie|elektro- und elektronikindustrie|eei).{0,40}angestellt|angestellt.{0,40}(metalltechnische industrie|metallindustrie)/, 'industrie_ang'],
+    [/metallgewerbe.{0,40}angestellt|angestellt.{0,40}metallgewerbe/, 'metall_ang'],
+    [/(gueterbefoerd|spedition|kraftfahr).{0,40}angestellt|angestellt.{0,40}(gueterbefoerd|spedition)/, 'gueter_ang'],
+    [/handel.{0,30}arbeiter|arbeiter.{0,30}handel/, 'handel_arb'],
+    [/information und consulting|unternehmensberat|consulting/, 'ic_ang'], [/reisebuero/, 'reisebuero_ang'], [/immobilien/, 'immobilien_ang'], [/steuerberat|wirtschaftspruef/, 'steuerberatung_ang'],
     [/gueterbefoerd|güterbefördr|kraftfahr|spedition|transportgewerbe|gueterbeford/, 'gueter'],
     [/kleintransport|personenbefoerd|taxi/, 'klein'],
     [/handel/, 'handel'],
@@ -251,7 +269,8 @@
     [/werbung|marktkommunikation/, 'werbung_ang'], [/bank/, 'banken_ang'], [/versicherung/, 'versicherung_ang'], [/informationstechn|it-|edv/, 'it_ang'],
     [/industrie/, 'industrie_ang'], [/angestellte|gewerbe/, 'gewerbe_ang']
   ];
-  function kopf(lines, LG) {
+  function kopf(lines, LG, fmt) {
+    var okk = ohneKomma(lines || [], fmt); lines = okk.lines;
     var out = { kv: null, paket: null, einstufung: '', stundenlohn: null, monatslohn: null, treffer: [] }, PERS = /iban|bic\b|@|tel\.|sv-?nr|sozialvers|geb\.|\bstr(asse|aße)?\b|platz|gasse|\bweg\b|gmbh|\bag\b/i;
     function iso(d, m, y) { d = +d; m = +m; y = +y; if (y < 1900 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return null; return y + '-' + (m < 10 ? '0' : '') + m + '-' + (d < 10 ? '0' : '') + d; }
     var DATUM = /(\d{1,2})\.(\d{1,2})\.(\d{4})/;
@@ -325,6 +344,7 @@
         }); }); });
       });
     }
+    out.ohneKomma = okk.an;
     return out;
   }
   /* ------------------------------------------------------------ Lohnzettel vom Foto */
