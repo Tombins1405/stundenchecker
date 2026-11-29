@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261127162653">
+<link rel="stylesheet" href="style.css?v=20261129193919">
 </head>
 <body>
 
@@ -151,6 +151,7 @@
       <h3 data-ico="sun">Urlaubskartei</h3>
       <p class="hint">Anspruch pro Monat, genommene Tage und Stand. Trage rechts den Stand ein, den dein Lohnzettel zeigt (Abschnitt „Urlaub – Verbrauch“, letzte Zahl „Endsaldo“ = Resturlaub). Dann siehst du sofort, ob es passt.</p>
       <div id="k-urlaub"></div>
+      <div id="k-allin"></div>
     </div>
     <div class="card">
       <h3 data-ico="swap">Zeitausgleich-Konto</h3>
@@ -591,6 +592,8 @@
       <div id="s-lgbox"></div>
       <div id="s-kvwarn" class="notice warn" hidden></div>
       <div class="field"><label for="s-monat" id="s-monat-l">Fixer Monatslohn (€ brutto, optional)</label><input type="number" id="s-monat" inputmode="decimal" step="0.01" min="0" data-path="monatslohn" data-type="numnull" placeholder="zum Beispiel 2134,82"><small id="s-monat-h">Wenn dein Lohnzettel einen festen Monatslohn zeigt. Die App rechnet daraus den Stundenlohn (Monatslohn geteilt durch Monatsstunden).</small></div>
+      <label class="check" for="s-allin" id="s-allinfield"><input type="checkbox" id="s-allin" data-path="allIn" data-type="bool"><span>All-in-Vertrag (Überstunden sind im Gehalt enthalten)</span></label>
+      <div class="field" id="s-allingrund-f"><label for="s-allingrund">Grundgehalt laut Vertrag (€ brutto im Monat, optional)</label><input type="number" id="s-allingrund" inputmode="decimal" step="0.01" min="0" data-path="allInGrund" data-type="numnull"><small>Steht im Vertrag oder Dienstzettel. Ohne Angabe rechnet die App mit dem Mindestgehalt laut Kollektivvertrag.</small></div>
       <div class="field"><label for="s-monatstd" id="s-monatstd-l">Monatsstunden für den Fixlohn</label><input type="number" id="s-monatstd" inputmode="decimal" step="0.01" min="1" data-path="monatsStd" data-type="numnull" placeholder="173"><small>Durch diese Zahl wird dein Monatslohn geteilt, um den Stundenlohn zu errechnen. Sie steht meistens auf dem Lohnzettel, oft 173.</small></div>
       <div class="field"><label for="s-lohn">Stundenlohn (€ pro Stunde)</label><input type="number" id="s-lohn" inputmode="decimal" step="0.01" min="0" data-path="stundenlohn" data-type="numnull"><small>Steht auf dem Lohnzettel bei „Lohn“. Damit rechnet die App aus, was ein Unterschied in Euro wert ist.</small><div id="s-lgtake"></div><div class="verlauf" id="s-lohn-verlauf" data-vf="stundenlohn" data-label="Neuer Stundenlohn"></div></div>
       <div class="grid2">
@@ -810,21 +813,21 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr = []; window.addEventListener('error', function (e) { try { __scErr.push((e.message || '?') + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || 0)); } catch (x) { } });</script>
-<script>window.APP_VERSION="20261127162653";</script>
-<script src="engine.js?v=20261127162653"></script>
+<script>window.APP_VERSION="20261129193919";</script>
+<script src="engine.js?v=20261129193919"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261127162653"></script>
-<script src="timepicker.js?v=20261127162653"></script>
-<script src="datepicker.js?v=20261127162653"></script>
-<script src="selectpicker.js?v=20261127162653"></script>
-<script src="pdf.js?v=20261127162653"></script>
-<script src="lzread.js?v=20261127162653"></script>
-<script src="app.js?v=20261127162653"></script>
-<script src="auth.js?v=20261127162653"></script>
-<script src="sync.js?v=20261127162653"></script>
-<script src="insights.js?v=20261127162653"></script>
+<script src="firebase-config.js?v=20261129193919"></script>
+<script src="timepicker.js?v=20261129193919"></script>
+<script src="datepicker.js?v=20261129193919"></script>
+<script src="selectpicker.js?v=20261129193919"></script>
+<script src="pdf.js?v=20261129193919"></script>
+<script src="lzread.js?v=20261129193919"></script>
+<script src="app.js?v=20261129193919"></script>
+<script src="auth.js?v=20261129193919"></script>
+<script src="sync.js?v=20261129193919"></script>
+<script src="insights.js?v=20261129193919"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>

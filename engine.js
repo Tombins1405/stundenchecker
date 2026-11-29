@@ -3559,6 +3559,23 @@
     }
     return { konto: Math.round(sum / 60 * 100) / 100, verfall: Math.round(verfall / 60 * 100) / 100 };
   }
+  // All-in-Deckungsprüfung (§ 2g AVRAG): Überzahlung (All-in-Gehalt minus Grundgehalt) gegen den Wert der Überstunden und Zuschläge, im Kalenderjahr bis zum Monat
+  function allInDeckung(data, y, m, heute) {
+    var res = { monate: [], ueberzahlung: 0, wert: 0, grundAusKv: false, ohneGrund: false };
+    for (var mm = 1; mm <= m; mm++) {
+      var ds = y + '-' + (mm < 10 ? '0' : '') + mm + '-01', w = wertAt(data.settings || [], ds); if (!w || !w.allIn || !(+w.monatslohn > 0)) continue;
+      var kl = kvLohn(w, ds), grund = +w.allInGrund > 0 ? +w.allInGrund : (kl && kl.mon) || 0; if (!grund) { res.ohneGrund = true; continue; } if (!(+w.allInGrund > 0)) res.grundAusKv = true;
+      var r; try { r = calcMonth(data, y, mm, heute, { ohneSpaeter: true }).summe; } catch (e) { continue; }
+      var teil = w.ueberstunden && +w.ueberstunden.ueberTeiler > 0 ? +w.ueberstunden.ueberTeiler : Math.round(((w.ueberstunden && +w.ueberstunden.wochenStd) || 40) * 4.33 * 100) / 100;
+      if (!(+r.istStd > 0)) continue; // Monat ohne Aufzeichnung
+      var zp = w.ueberstunden && w.ueberstunden.zuschlagPct != null ? +w.ueberstunden.zuschlagPct : 50, me = Math.max(0, +r.mehrStd || 0), ue = Math.max(0, (+r.ueberStd || 0) - me - (+r.mehrFreiStd || 0)), zu = Math.max(0, +r.zuEqStd || 0) + Math.max(0, +r.ftArbeitStd || 0);
+      var gStd = grund / teil, std = ue + zu + me; // Überstunden mit Zuschlag, Sonn-/Feiertags-/Nachtzuschläge, Mehrstunden (Teilzeit) mit 25 %
+      var uz = Math.round((+w.monatslohn - grund) * 100) / 100, wt = Math.round((ue * (1 + zp / 100) + zu + me * 1.25) * gStd * 100) / 100;
+      res.monate.push({ m: mm, ueberzahlung: uz, wert: wt, std: Math.round(std * 100) / 100 }); res.ueberzahlung += uz; res.wert += wt;
+    }
+    res.ueberzahlung = Math.round(res.ueberzahlung * 100) / 100; res.wert = Math.round(res.wert * 100) / 100; res.offen = Math.round((res.wert - res.ueberzahlung) * 100) / 100;
+    return res;
+  }
   function calcMonth(data, y, m, heute, opts) {
     var settings = data.settings || [], days = data.days || {};
     // Tage, die erst später abgerechnet werden (zum Beispiel erster Arbeitstag vor der Anmeldung), auf Wunsch weglassen.
@@ -3903,15 +3920,16 @@
     }
     if (fix !== null) teile.push({ key: 'lohn', euro: r2(fix) });
     else teile.push({ key: 'lohn', euro: r2(((summe.normalStd || 0) + (summe.feiertagStd || 0) + (summe.urlaubStd || 0) + (summe.krankStd || 0) + (summe.pflegeStd || 0) + (summe.sonderStd || 0)) * lohn) });
-    if (!laufend && lohnUeber) {
+    var allIn = !!(w.allIn && fix !== null); // All-in: Überstunden und Zuschläge sind im Gehalt enthalten (Deckungsprüfung extra)
+    if (!laufend && lohnUeber && !allIn) {
       var u = Math.max(0, (summe.ueberStd || 0) - (summe.mehrStd || 0) - (summe.mehrFreiStd || 0));
       var hoch = Math.min(u, summe.ueberHochStd || 0);
       if (u > 0) teile.push({ key: 'ueber', euro: r2((u - hoch) * lohnUeber * (1 + zus / 100) + hoch * lohnUeber) }); // Überstunden am Sonn- oder Feiertag: Grundlohn hier, der höhere Zuschlag steht in der Zuschlagszeile
       if ((summe.mehrStd || 0) > 0 && (lohn || lohnUeber)) teile.push({ key: 'mehr', euro: r2(summe.mehrStd * (lohn || lohnUeber) * (1 + (w.ueberstunden.mehrPct != null ? +w.ueberstunden.mehrPct : 25) / 100)) });
     }
     var lz1 = lohn || lohnUeber;
-    if ((summe.ftArbeitStd || 0) > 0 && lz1) teile.push({ key: 'ftarbeit', euro: r2(summe.ftArbeitStd * lz1) });
-    if ((summe.zuEqStd || 0) > 0 && lz1) teile.push({ key: 'zuschlag', euro: r2(summe.zuEqStd * lz1) });
+    if (!allIn && (summe.ftArbeitStd || 0) > 0 && lz1) teile.push({ key: 'ftarbeit', euro: r2(summe.ftArbeitStd * lz1) });
+    if (!allIn && (summe.zuEqStd || 0) > 0 && lz1) teile.push({ key: 'zuschlag', euro: r2(summe.zuEqStd * lz1) });
     if (summe.praemienEuro > 0) teile.push({ key: 'praemien', euro: r2(summe.praemienEuro) });
     var dEuro = 0; (summe.dienste || []).forEach(function (x) { dEuro += +x.euro || 0; });
     if (dEuro > 0) teile.push({ key: 'dienste', euro: r2(dEuro) });
@@ -4012,6 +4030,6 @@
     iso: iso, planLesen: planLesen, planReihe: planReihe, parseISO: parseISO, weekday: weekday, addDays: addDays, daysInMonth: daysInMonth, toMin: toMin,
     LAENDER_AT: LAENDER_AT, kvLand: kvLand, rundZeit: rundZeit, easter: easter, setRegion: setRegion, BUNDESLAENDER: BUNDESLAENDER, feiertage: feiertage, feiertagName: feiertagName, dayTyp: dayTyp,
     neuerWertesatz: neuerWertesatz, lgAnstehend: lgAnstehend, lgFuer: lgFuer, kvWert: function (w, dateStr, keys) { return wRef(w, { kvRef: keys || true }, dateStr); }, kvLohn: kvLohn, unterKv: unterKv, KV_REGELN: KV_REGELN, praemienDay: praemienDay, freiModus: freiModus, zaUeber: zaUeber, BERUFE: BERUFE, berufName: berufName, LOHNGRUPPEN: LOHNGRUPPEN, verfallFuer: function (k) { return verfallFuer(k); }, istTour: istTour, istBau: istBau, bausteine: bausteine, ortTyp: ortTyp, wertAt: wertAt, dayMinutes: dayMinutes, pausenIn: pausenIn, kundenZeiten: kundenZeiten, praemienDay: praemienDay, calcDay: calcDay,
-    parseSchnell: parseSchnell, wochenStd: wochenStd, tagesSoll: tagesSoll, sollTage: sollTage, istSollTag: istSollTag, calcMonth: calcMonth, sollFuer: sollFuer, swVerbraucht: swVerbraucht, buakStart: buakStart, h2: h2, r2: r2, clone: clone
+    parseSchnell: parseSchnell, wochenStd: wochenStd, tagesSoll: tagesSoll, sollTage: sollTage, istSollTag: istSollTag, calcMonth: calcMonth, allInDeckung: allInDeckung, sollFuer: sollFuer, swVerbraucht: swVerbraucht, buakStart: buakStart, h2: h2, r2: r2, clone: clone
   };
 });
