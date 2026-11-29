@@ -753,6 +753,8 @@
     var w = wAt(x.y + '-' + (x.m < 10 ? '0' : '') + x.m + '-01'), vf = x.vf || (w && E.verfallFuer && E.verfallFuer(w.paket)); if (!vf) return ''; if (vf.nurUeber && x.kat !== 'ueber') return '';
     var zt = +((data.profil || {}).zahltag) || 15, y = x.y, m = x.m + 1 + vf.monate, d; while (m > 12) { m -= 12; y++; }
     if (x.vf && x.ab) { var pa = E.parseISO(x.ab), yy = pa.y, mm = pa.m + vf.monate; while (mm > 12) { mm -= 12; yy++; } d = E.iso(yy, mm, Math.min(pa.d, E.daysInMonth(yy, mm))); } // Reisekosten: ab Ende der Dienstreise, vorsichtig ab dem ersten Reisetag gerechnet
+    else if (x.kat === 'ueber' && vf.ueberJahr) { var jy = x.y + 1, jm = vf.monate; while (jm > 12) { jm -= 12; jy++; } d = E.iso(jy, jm, E.daysInMonth(jy, jm)); } // Überstunden: Frist läuft ab Ende des Kalenderjahres
+    else if (x.kat === 'ueber' && vf.ueberMonate) { var uy = x.y, um = x.m + vf.ueberMonate; while (um > 12) { um -= 12; uy++; } d = E.iso(uy, um, 1); } // kürzere Frist für Überstunden, vorsichtig ab dem Monatsersten
     else if (vf.ab === 'leistung') { var ly = x.y, lm = x.m + vf.monate; while (lm > 12) { lm -= 12; ly++; } d = E.iso(ly, lm, 1); } // „nach dem Tag der Leistung“: vorsichtig ab dem Monatsersten gerechnet
     else d = E.iso(y, m, Math.min(zt, E.daysInMonth(y, m)));
     var t = d >= todayISO() ? abw1(abwLab(vf.schriftlich ? 'Frist laut Kollektivvertrag: bis {0} schriftlich bei der Firma einfordern, sonst verfällt der Anspruch ({1}).' : 'Frist laut Kollektivvertrag: bis {0} bei der Firma einfordern, am besten schriftlich, sonst verfällt der Anspruch ({1}).'), [fmtDate(d), vf.quelle])
@@ -839,8 +841,8 @@
     var rm = E.reiseMonat(data, ui.y, ui.m); if (!rm.tage) return ''; var k = rm.kv, z = [];
     function zl(lab, st, kv) { return '<tr><td>' + esc(abwLab(lab)) + '</td><td>' + eur.format(st) + '</td>' + (k ? '<td>' + (kv === null ? '–' : eur.format(kv)) + '</td>' : '') + '</tr>'; }
     var mt = reiseMitTag(w); if (mt) z.push(zl('Tagesgeld', rm.tagesgeld, k ? k.tag : null)); if (rm.naechte) z.push(zl('Nächtigung', rm.naechtigung, k ? (k.belegNacht ? null : k.nacht) : null)); if (rm.km) z.push(zl('Kilometergeld', rm.kmGeld, k ? k.km : null));
-    var h = []; if (!mt) h.push(abwLab('Das Tagesgeld steht bei dir oben bei den Diäten.'));
-    if (k && k.offen && mt) h.push(abwLab('Einige Tage (Ausland oder Essen von der Firma) rechne ich nicht mit. Der Betrag laut Kollektivvertrag ist dann ein Teilbetrag.'));
+    var h = []; if (!mt) h.push(abwLab('Das Tagesgeld steht bei dir oben bei den Diäten.')); if (k && k.hinweis) h.push(abwLab(k.hinweis));
+    if (k && k.offen && mt) h.push(abwLab('Einige Tage rechne ich nicht mit, weil der Kollektivvertrag dafür keinen sicheren Betrag nennt (zum Beispiel Ausland oder Essen von der Firma). Der Betrag laut Kollektivvertrag ist dann ein Teilbetrag.'));
     if (k && k.belegNacht && rm.naechte) h.push(abwLab('Die Unterkunft ersetzt die Firma laut Kollektivvertrag gegen Beleg.'));
     if (k) h.push('(' + k.quelle + ')');
     if (!z.length) return '<div class="sw reisebox">' + (h.length ? '<p class="rhint">' + esc(h.join(' ')) + '</p>' : '') + '</div>';
@@ -861,7 +863,7 @@
     if (ui.summe.folge) t.push(abw1(abwLab('Verglichen mit deinen Dienstreisen im {0}.'), [MON[rs.m - 1] + ' ' + rs.y]));
     t.push(abw1(abwLab('Steuerfrei möglich: {0}.'), [eur.format(st)]));
     if (r.reise === 'nacht' && rs.kv && rs.kv.belegNacht) t.push(abwLab('Die Unterkunft ersetzt die Firma laut Kollektivvertrag gegen Beleg.'));
-    if (r.teil) t.push(abwLab('Einige Tage (Ausland oder Essen von der Firma) rechne ich nicht mit. Der Betrag laut Kollektivvertrag ist dann ein Teilbetrag.'));
+    if (r.teil) t.push(abwLab('Einige Tage rechne ich nicht mit, weil der Kollektivvertrag dafür keinen sicheren Betrag nennt (zum Beispiel Ausland oder Essen von der Firma). Der Betrag laut Kollektivvertrag ist dann ein Teilbetrag.'));
     if (!rs.kv && r.reise === 'tag') t.push(abwLab('Für deinen Kollektivvertrag habe ich keine Reisekosten-Regel hinterlegt. Ich vergleiche deshalb nur mit dem steuerfreien Höchstbetrag.'));
     if (r.quelle || (rs.kv && rs.kv.quelle)) t.push('(' + (r.quelle || rs.kv.quelle) + ')');
     return t.join(' ');
@@ -1943,7 +1945,7 @@
     var tx = t ? abw1(abwLab('Steuerfrei möglich: Tagesgeld {0}, Nächtigung {1}, Kilometergeld {2}.'), [eur.format(t.tagesgeld), eur.format(t.naechtigung), eur.format(t.kmGeld)]) : '';
     if (r.fz === 'firma') tx += ' ' + abwLab('Mit Firmen- oder Poolauto gibt es kein Kilometergeld.');
     var wk = wAt(ui.edDate), kt = wk && E.REISE_KV[wk.paket] ? E.reiseKvTag(wk.paket, Object.assign({}, d), data.days[vd], ui.edDate, 1, 1) : null; // Mindestanspruch laut KV (ohne die Kürzungen bei vielen Reisetagen)
-    if (kt) tx += ' ' + (kt.tag != null ? abw1(abwLab('Laut Kollektivvertrag mindestens: Tagesgeld {0}.'), [eur.format(kt.tag)]) + (kt.nacht ? ' ' + abw1(abwLab('Nächtigungsgeld {0}.'), [eur.format(kt.nacht)]) : r.nacht && !r.hotel && E.REISE_KV[wk.paket].nacht === null ? ' ' + abwLab('Die Unterkunft ersetzt die Firma laut Kollektivvertrag gegen Beleg.') : '') : abwLab('Den Anspruch laut Kollektivvertrag kann ich für diesen Tag nicht sicher rechnen (Ausland oder Essen von der Firma). Er wird beim Vergleich mit dem Lohnzettel nicht mitgezählt.'));
+    if (kt && !E.REISE_KV[wk.paket].keinTag) tx += ' ' + (kt.tag != null ? abw1(abwLab('Laut Kollektivvertrag mindestens: Tagesgeld {0}.'), [eur.format(kt.tag)]) + (kt.nacht ? ' ' + abw1(abwLab('Nächtigungsgeld {0}.'), [eur.format(kt.nacht)]) : r.nacht && !r.hotel && E.REISE_KV[wk.paket].nacht === null ? ' ' + abwLab('Die Unterkunft ersetzt die Firma laut Kollektivvertrag gegen Beleg.') : '') : abwLab('Den Anspruch laut Kollektivvertrag kann ich für diesen Tag nicht sicher rechnen, zum Beispiel im Ausland oder mit Essen von der Firma. Er wird beim Vergleich mit dem Lohnzettel nicht mitgezählt.'));
     inf.textContent = tx;
   }
   function hoPasst(w) { if (!w) return false; if (w.beruf === 'reinigung' || w.beruf === 'security') return false; if (['buero', 'aussendienst', 'bund'].indexOf(w.beruf) >= 0) return true; var b = E.BERUFE[w.beruf], a = b && b.arten && w.art && b.arten[w.art]; return !!(a && /Büro|Verwaltung/.test(a.name)); }
@@ -2529,6 +2531,9 @@
   function miaPrevKey() { var y = now.getFullYear(), m = now.getMonth(); if (m === 0) { y--; m = 12; } return { y: y, m: m, key: y + '-' + (m < 10 ? '0' : '') + m }; }
   /* ---------------- Neuigkeiten (Mia) ---------------- */
   var NEWS = [
+    { id: 'n25', d: '2026-11-29', text: 'Neu für Tischler, Glaser, Bodenleger und das Bauhilfsgewerbe: Die App rechnet jetzt das Taggeld laut Kollektivvertrag. Schalte in den Einstellungen bei „Was ich in der App brauche“ „Dienstreisen“ ein und wähle beim Tag auf einer Baustelle außerhalb der Firma „Dienstreise: Österreich (Inland)“. Übernachtungen trägst du dort auch ein.' },
+    { id: 'n24', d: '2026-11-29', text: 'Neu in der Sozialwirtschaft: Fährst du im Auftrag der Firma mit dem eigenen Auto, steht dir laut Kollektivvertrag das amtliche Kilometergeld zu. Schalte in den Einstellungen bei „Was ich in der App brauche“ „Dienstreisen“ ein und trag beim Tag „eigenes Auto“ und die Kilometer ein. Die App vergleicht es mit deinem Lohnzettel.' },
+    { id: 'n23', d: '2026-11-29', text: 'Neu für Banken: Die App rechnet Tagesgeld und Nächtigungsgeld auf Dienstreisen laut Kollektivvertrag und vergleicht sie mit deinem Lohnzettel. Schalte dafür in den Einstellungen bei „Was ich in der App brauche“ „Dienstreisen“ ein.' },
     { id: 'n22', d: '2026-11-29', text: 'Neu bei Dienstreisen: Für viele Angestellten-Kollektivverträge (Bau, Gewerbe, Metallgewerbe, Metallindustrie, Handel, IT, Information und Consulting) rechnet die App aus, wie viel Tagesgeld, Nächtigungsgeld und Kilometergeld dir mindestens zusteht, und vergleicht es mit deinem Lohnzettel. Beim Tag kannst du eintragen, ob die Firma das Hotel oder das Essen bezahlt hat. Lohnzettel ohne Kommas liest die App jetzt richtig, Lohnart-Nummern bleiben unverändert.' },
     { id: 'n21', d: '2026-11-29', text: 'Neu: Dienstreisen im Inland und Ausland. Schalte in den Einstellungen bei „Was ich in der App brauche“ „Dienstreisen“ ein. Dann trägst du beim Tag unter „Mehr zum Tag“ das Land, die Übernachtung und das Fahrzeug ein, und die App zeigt, wie viel Tagesgeld, Nächtigungsgeld und Kilometergeld steuerfrei möglich ist.' },
     { id: 'n20', d: '2026-11-29', text: 'Neu für All-in-Verträge: In den Einstellungen bei „Meine Werte“ kannst du „All-in-Vertrag“ einschalten. Die App prüft dann im Profil, ob deine Überstunden und Zuschläge durch das All-in-Gehalt gedeckt sind, und zeigt, was fehlt.' },
@@ -2552,7 +2557,7 @@
     { id: 'n2', d: '2026-11-02', text: 'Ein Tester hat sich gewünscht, bei „Zeit pro Kunde“ den Kunden antippen zu können. Das geht jetzt.' },
     { id: 'n1', d: '2026-11-02', text: 'Ein Tester hat sich „Sonntag“ bei den festen freien Tagen gewünscht. Ist da.' }
   ];
-  var NEWS_B = { n19: null, n18: ['lkw', 'klein', 'bagger', 'handwerk', 'bus', 'gaertner', 'aussendienst', 'industrie', 'mechaniker', 'lebensmittel', 'konditor', 'fleischer', 'post'], n17: null, n16: null, n15: null, n14: null, n13: null, n12: ['lkw', 'klein', 'bagger', 'handwerk', 'bus', 'gaertner', 'aussendienst', 'industrie', 'mechaniker', 'lebensmittel', 'konditor', 'fleischer', 'post'], n11: null, n10: ['lkw', 'klein'], n9: null, n8: null, n7: null, n5: null, n4: null, n3: ['buero', 'aussendienst', 'bund'], n6: ['buero', 'aussendienst', 'bund'], n2: ['lkw', 'bagger', 'handwerk', 'klein', 'aussendienst'], n1: null }; // null = für alle Berufe
+  var NEWS_B = { n25: ['handwerk'], n24: ['pflege'], n23: ['buero', 'aussendienst'], n19: null, n18: ['lkw', 'klein', 'bagger', 'handwerk', 'bus', 'gaertner', 'aussendienst', 'industrie', 'mechaniker', 'lebensmittel', 'konditor', 'fleischer', 'post'], n17: null, n16: null, n15: null, n14: null, n13: null, n12: ['lkw', 'klein', 'bagger', 'handwerk', 'bus', 'gaertner', 'aussendienst', 'industrie', 'mechaniker', 'lebensmittel', 'konditor', 'fleischer', 'post'], n11: null, n10: ['lkw', 'klein'], n9: null, n8: null, n7: null, n5: null, n4: null, n3: ['buero', 'aussendienst', 'bund'], n6: ['buero', 'aussendienst', 'bund'], n2: ['lkw', 'bagger', 'handwerk', 'klein', 'aussendienst'], n1: null }; // null = für alle Berufe
   function zettelTB() { var w = wAt(todayISO()) || {}, b = E.bausteine(w), o = E.ortTyp(w); return !!(b.fahrzeug || (b.kunden && (o === 'baustelle' || o === 'tour' || o === 'kb'))); } // Tagesbericht gibt es bei Bau und Transport, sonst heißt es Stundenzettel
   var STZ = [['Foto vom Tagesbericht einlesen erlauben', 'Foto vom Stundenzettel einlesen erlauben'], ['Foto vom Tagesbericht', 'Foto vom Stundenzettel'],
     ['Oder fotografiere den Tagesbericht deiner Firma: Ich übernehme nur die Zeiten (Datum, Beginn, Ende, Pause). Die Schrift lese ich direkt auf deinem Handy, das Foto wird nirgendwohin geschickt. Prüfe das Ergebnis, bei Handschrift kann es Fehler geben.', 'Oder fotografiere deinen Stundenzettel: Ich übernehme nur die Zeiten (Datum, Beginn, Ende, Pause). Die Schrift lese ich direkt auf deinem Handy, das Foto wird nirgendwohin geschickt. Prüfe das Ergebnis, bei Handschrift kann es Fehler geben.'],
