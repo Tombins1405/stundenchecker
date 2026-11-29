@@ -24,7 +24,7 @@
     [/diaten|aufwandsentsch|taggeld|tagesgeld|reisekosten|verpflegung|ubernacht|spesen|auslosung/, 'dStd'],
     [/^lohn$|^stundenlohn|^normalstunden|^arbeitszeit|^normalarbeitszeit|^gehalt|^lohn/, 'lohn']
   ];
-  var NAMEN = { lohn: 'Lohn', ueber: 'Überstunden', feiertag: 'Feiertagslohn', ftarbeit: 'Feiertagsarbeit (gearbeitete Stunden am Feiertag)', zuschlag: 'Sonn- und Feiertagszuschlag (Stunden mit Zuschlag)', ueberHoch: 'davon Überstunden mit höherem Zuschlag (Sonntag, Feiertag)', urlaub: 'Urlaub', krank: 'Krankenstand', pflege: 'Pflegefreistellung', dStd: 'Diäten (Stunden)', dEuro: 'Diäten (Betrag in Euro)', sonder: 'Sonderurlaub', zaKonto: 'Zeitausgleich-Konto (Zuwachs)', urlaubSaldo: 'Resturlaub (Arbeitstage)' };
+  var NAMEN = { lohn: 'Lohn', ueber: 'Überstunden', feiertag: 'Feiertagslohn', ftarbeit: 'Feiertagsarbeit (gearbeitete Stunden am Feiertag)', zuschlag: 'Sonn- und Feiertagszuschlag (Stunden mit Zuschlag)', ueberHoch: 'davon Überstunden mit höherem Zuschlag (Sonntag, Feiertag)', urlaub: 'Urlaub', krank: 'Krankenstand', pflege: 'Pflegefreistellung', dStd: 'Diäten (Stunden)', dEuro: 'Diäten (Betrag in Euro)', rTag: 'Dienstreise: Tagesgeld (Euro)', rNacht: 'Dienstreise: Nächtigungsgeld (Euro)', rKm: 'Dienstreise: Kilometergeld (Euro)', sonder: 'Sonderurlaub', zaKonto: 'Zeitausgleich-Konto (Zuwachs)', urlaubSaldo: 'Resturlaub (Arbeitstage)' };
   function zahl(s) { return parseFloat(String(s).replace(/\./g, '').replace(',', '.')); }
   function monat(lines) {
     for (var i = 0; i < lines.length; i++) {
@@ -152,6 +152,7 @@
       var euroZ = rk && rk[1] === 'dStd' && /verpfleg|ubernacht|spesen|auslos/.test(n); if (euroZ && key === null && nums.length > 1) pos = nums.length - 1; // „12 Tage × 28,00 = 336,00“: der Betrag steht hinten
       var menge = zahl(nums[pos]); if (isNaN(menge)) return;
       if (key === null && rk && bauArt[n] === undefined) { if (rk[1] === 'dStd' && (nums.length === 1 || euroZ)) { key = 'dEuro'; } else if (menge <= 400) key = rk[1]; }
+      if (gelernt['$reise'] && gelernt[n] === undefined && (key === 'dEuro' || key === 'dStd' || (!key && /kilometergeld|^kmgeld|kilometer|nachtig|nachtgeld|ubernacht/.test(n)))) { key = /nacht|ubernacht|quartier|hotel/.test(n) ? 'rNacht' : /kilometer|kmgeld/.test(n) ? 'rKm' : 'rTag'; pos = nums.length - 1; menge = zahl(nums[pos]); } // Dienstreisen (Angestellte): Beträge in Euro, der Betrag steht hinten
       if (key && !(gelernt[n] !== undefined) && used[key]) key = null; // dieselbe Art nie zweimal vorbelegen
       if (key === null && gelernt[n] === undefined && (menge > 400 || /^summe/.test(n))) return; // Beträge und Summen sind nie Stunden
       if (key) used[key] = 1;
@@ -251,7 +252,7 @@
     [/(bauindustrie|baugewerbe).{0,40}angestellt|angestellt.{0,40}(bauindustrie|baugewerbe)/, 'bau_ang'],
     [/(metalltechnische industrie|metallindustrie|fahrzeugindustrie|elektro- und elektronikindustrie|eei).{0,40}angestellt|angestellt.{0,40}(metalltechnische industrie|metallindustrie)/, 'industrie_ang'],
     [/metallgewerbe.{0,40}angestellt|angestellt.{0,40}metallgewerbe/, 'metall_ang'],
-    [/(gueterbefoerd|spedition|kraftfahr).{0,40}angestellt|angestellt.{0,40}(gueterbefoerd|spedition)/, 'gueter_ang'],
+    [/(gueterbefoerd|gueterbeford).{0,40}angestellt|angestellt.{0,40}(gueterbefoerd|gueterbeford)/, 'gueter_ang'],
     [/handel.{0,30}arbeiter|arbeiter.{0,30}handel/, 'handel_arb'],
     [/information und consulting|unternehmensberat|consulting/, 'ic_ang'], [/reisebuero/, 'reisebuero_ang'], [/immobilien/, 'immobilien_ang'], [/steuerberat|wirtschaftspruef/, 'steuerberatung_ang'],
     [/gueterbefoerd|güterbefördr|kraftfahr|spedition|transportgewerbe|gueterbeford/, 'gueter'],
