@@ -432,7 +432,7 @@
       (w.diaeten.modell === 'aus' ? '' : '<div><dt>Diätenstd.</dt><dd>' + fh(s.diaetenStd) + '<small>h</small></dd></div>' +
       '<div><dt>Diäten</dt><dd>' + esc(diaetenBetrag) + '</dd></div>') +
       (s.praemien && s.praemien.length ? '<div><dt>Prämien</dt><dd>' + eur.format(s.praemienEuro) + '</dd></div>' : '') +
-      (E.bausteine(w).reisen ? (function () { var rm = E.reiseMonat(data, ui.y, ui.m); if (!rm.tage) return ''; return '<div><dt>' + esc(abwLab('Dienstreisen')) + '</dt><dd>' + rm.tage + '<small> ' + esc(abwLab('Tage')) + (rm.naechte ? ', ' + rm.naechte + ' ' + esc(abwLab(rm.naechte === 1 ? 'Nacht' : 'Nächte')) : '') + '</small></dd></div><div><dt>' + esc(abwLab('Reisekosten steuerfrei möglich')) + ' <button type="button" class="info" data-info="reise" aria-label="Info">i</button></dt><dd>' + eur.format(rm.tagesgeld + rm.naechtigung + rm.kmGeld) + '</dd></div>'; })() : '') +
+      (E.bausteine(w).reisen ? (function () { var rm = E.reiseMonat(data, ui.y, ui.m); if (!rm.tage) return ''; return '<div><dt>' + esc(abwLab('Dienstreisen')) + '</dt><dd>' + rm.tage + '<small> ' + esc(abwLab('Tage')) + (rm.naechte ? ', ' + rm.naechte + ' ' + esc(abwLab(rm.naechte === 1 ? 'Nacht' : 'Nächte')) : '') + '</small></dd></div><div><dt>' + esc(abwLab('Reisekosten steuerfrei möglich')) + ' <button type="button" class="info" data-info="reise" aria-label="Info">i</button></dt><dd>' + eur.format((reiseMitTag(w) ? rm.tagesgeld : 0) + rm.naechtigung + rm.kmGeld) + '</dd></div>'; })() : '') +
       (E.bausteine(w).homeoffice ? '<div><dt>Homeoffice</dt><dd>' + hoTage(ui.y + '-' + pad(ui.m)) + '<small> Tage</small></dd></div><div><dt>Homeoffice im Jahr</dt><dd>' + hoTage(String(ui.y)) + '<small> Tage</small></dd></div>' : '') +
       (s.dienste || []).map(function (x) { return '<div><dt>' + esc(x.name) + '</dt><dd>' + String(x.menge).replace('.', ',') + '<small> ' + (DS_KURZ[x.einheit] || '') + '</small></dd></div>'; }).join('') +
       '</dl>' + (E.bausteine(w).reisen ? reiseBox(w) : '') + bruttoBlock(s, w, laufend);
@@ -797,7 +797,7 @@
   }
   function abSumme(summe, y, m) {
     var wm = wAt(y + '-' + (m < 10 ? '0' : '') + m + '-01');
-    if (wm && E.bausteine(wm).reisen) { var ry = y, rmo = m; if (wm.folgemonat) { ry = m === 1 ? y - 1 : y; rmo = m === 1 ? 12 : m - 1; } summe.reise = E.reiseMonat(data, ry, rmo); summe.reise.y = ry; summe.reise.m = rmo; } // Dienstreisen: Mindestanspruch laut KV für den Vergleich mit dem Lohnzettel
+    if (wm && E.bausteine(wm).reisen) { var ry = y, rmo = m; if (wm.folgemonat) { ry = m === 1 ? y - 1 : y; rmo = m === 1 ? 12 : m - 1; } summe.reise = E.reiseMonat(data, ry, rmo); summe.reise.y = ry; summe.reise.m = rmo; summe.reise.ohneTag = !reiseMitTag(wm); } // Dienstreisen: Mindestanspruch laut KV für den Vergleich mit dem Lohnzettel
     if (!wm || !wm.folgemonat) return summe;
     var py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
     var pv = E.calcMonth(data, py, pm, todayISO(), { ohneSpaeter: true }).summe, o = {};
@@ -838,17 +838,19 @@
   function reiseBox(w) { // Dienstreisen im Monat: steuerfrei möglich und Mindestanspruch laut KV nebeneinander, darunter Hinweise und Steuertipp
     var rm = E.reiseMonat(data, ui.y, ui.m); if (!rm.tage) return ''; var k = rm.kv, z = [];
     function zl(lab, st, kv) { return '<tr><td>' + esc(abwLab(lab)) + '</td><td>' + eur.format(st) + '</td>' + (k ? '<td>' + (kv === null ? '–' : eur.format(kv)) + '</td>' : '') + '</tr>'; }
-    z.push(zl('Tagesgeld', rm.tagesgeld, k ? k.tag : null)); if (rm.naechte) z.push(zl('Nächtigung', rm.naechtigung, k ? (k.belegNacht ? null : k.nacht) : null)); if (rm.km) z.push(zl('Kilometergeld', rm.kmGeld, k ? k.km : null));
-    var h = [];
-    if (k && k.offen) h.push(abwLab('Einige Tage (Ausland oder Essen von der Firma) rechne ich nicht mit. Der Betrag laut Kollektivvertrag ist dann ein Teilbetrag.'));
+    var mt = reiseMitTag(w); if (mt) z.push(zl('Tagesgeld', rm.tagesgeld, k ? k.tag : null)); if (rm.naechte) z.push(zl('Nächtigung', rm.naechtigung, k ? (k.belegNacht ? null : k.nacht) : null)); if (rm.km) z.push(zl('Kilometergeld', rm.kmGeld, k ? k.km : null));
+    var h = []; if (!mt) h.push(abwLab('Das Tagesgeld steht bei dir oben bei den Diäten.'));
+    if (k && k.offen && mt) h.push(abwLab('Einige Tage (Ausland oder Essen von der Firma) rechne ich nicht mit. Der Betrag laut Kollektivvertrag ist dann ein Teilbetrag.'));
     if (k && k.belegNacht && rm.naechte) h.push(abwLab('Die Unterkunft ersetzt die Firma laut Kollektivvertrag gegen Beleg.'));
     if (k) h.push('(' + k.quelle + ')');
+    if (!z.length) return '<div class="sw reisebox">' + (h.length ? '<p class="rhint">' + esc(h.join(' ')) + '</p>' : '') + '</div>';
     return '<div class="sw reisebox"><table class="cmp"><thead><tr><th></th><th>' + esc(abwLab('steuerfrei möglich')) + '</th>' + (k ? '<th>' + esc(abwLab('Laut Kollektivvertrag mindestens')) + '</th>' : '') + '</tr></thead><tbody>' + z.join('') + '</tbody></table>' +
       (h.length ? '<p class="rhint">' + esc(h.join(' ')) + '</p>' : '') + reiseSteuerTipp(w, rm) + '</div>';
   }
+  function reiseMitTag(w) { return !(w && w.diaeten && w.diaeten.modell && w.diaeten.modell !== 'aus'); } // Berufe mit Diäten laut KV (Lkw, Bau …): das Tagesgeld sind die Diäten, nicht doppelt zeigen
   function reiseSteuerTipp(w, rm) { // Lohnzettel zeigt weniger als steuerfrei möglich: Unterschied unter Umständen als Werbungskosten
     var y = ui.y, m = ui.m; if (w && w.folgemonat) { m++; if (m > 12) { m = 1; y++; } }
-    var lz = data.abgleich[y + '-' + pad(m)] || {}, f = function (k) { return hasN(lz[k]) ? +lz[k] : null; }, bez = [f('rTag'), f('rNacht'), f('rKm')];
+    var lz = data.abgleich[y + '-' + pad(m)] || {}, f = function (k) { return hasN(lz[k]) ? +lz[k] : null; }, bez = [reiseMitTag(w) ? f('rTag') : null, f('rNacht'), f('rKm')];
     if (bez.every(function (v) { return v === null; })) return '';
     var st = (bez[0] !== null ? rm.tagesgeld : 0) + (bez[1] !== null ? rm.naechtigung : 0) + (bez[2] !== null ? rm.kmGeld : 0), sum = bez.reduce(function (a, v) { return a + (v || 0); }, 0), diff = Math.round((st - sum) * 100) / 100;
     if (diff < 1) return '';

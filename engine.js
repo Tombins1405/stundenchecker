@@ -3868,6 +3868,7 @@
       var v = lz && lz[z.key], has = hasNum(v);
       if (z.reise) {
         var rs = summe && summe.reise; if (!rs || (!(rs.tage > 0) && !has)) return;
+        if (z.reise === 'tag' && rs.ohneTag && !has) return; // Tagesgeld = Diäten laut KV, steht schon in der Diäten-Zeile
         if (z.reise === 'nacht' && !rs.naechte && !has) return; if (z.reise === 'km' && !(rs.km > 0) && !has) return;
         var kv = rs.kv, kvv = kv ? kv[z.reise] : null; if (kv && z.reise === 'nacht' && kv.belegNacht) kvv = null;
         var teil = !!(kv && ((z.reise === 'tag' && kv.offen) || (z.reise === 'nacht' && kv.nachtOffen)));
