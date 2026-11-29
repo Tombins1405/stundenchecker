@@ -152,7 +152,7 @@
       var euroZ = rk && rk[1] === 'dStd' && /verpfleg|ubernacht|spesen|auslos/.test(n); if (euroZ && key === null && nums.length > 1) pos = nums.length - 1; // „12 Tage × 28,00 = 336,00“: der Betrag steht hinten
       var menge = zahl(nums[pos]); if (isNaN(menge)) return;
       if (key === null && rk && bauArt[n] === undefined) { if (rk[1] === 'dStd' && (nums.length === 1 || euroZ)) { key = 'dEuro'; } else if (menge <= 400) key = rk[1]; }
-      if (gelernt['$reise'] && gelernt[n] === undefined && (key === 'dEuro' || key === 'dStd' || (!key && /kilometergeld|^kmgeld|kilometer|nachtig|nachtgeld|ubernacht/.test(n)))) { key = /nacht|ubernacht|quartier|hotel/.test(n) ? 'rNacht' : /kilometer|kmgeld/.test(n) ? 'rKm' : 'rTag'; pos = nums.length - 1; menge = zahl(nums[pos]); } // Dienstreisen (Angestellte): Beträge in Euro, der Betrag steht hinten
+      if (gelernt['$reise'] && gelernt[n] === undefined && (key === 'dEuro' || key === 'dStd' || (!key && /kilometergeld|^kmgeld|kilometer|nachtig|nachtgeld|ubernacht|entfernungszul/.test(n)))) { key = /nacht|ubernacht|quartier|hotel/.test(n) ? 'rNacht' : /kilometer|kmgeld/.test(n) ? 'rKm' : 'rTag'; pos = nums.length - 1; menge = zahl(nums[pos]); } // Dienstreisen (Angestellte): Beträge in Euro, der Betrag steht hinten
       if (key && !(gelernt[n] !== undefined) && used[key]) key = null; // dieselbe Art nie zweimal vorbelegen
       if (key === null && gelernt[n] === undefined && (menge > 400 || /^summe/.test(n))) return; // Beträge und Summen sind nie Stunden
       if (key) used[key] = 1;
