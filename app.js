@@ -2557,6 +2557,7 @@
     { id: 'n2', d: '2026-11-02', text: 'Ein Tester hat sich gewünscht, bei „Zeit pro Kunde“ den Kunden antippen zu können. Das geht jetzt.' },
     { id: 'n1', d: '2026-11-02', text: 'Ein Tester hat sich „Sonntag“ bei den festen freien Tagen gewünscht. Ist da.' }
   ];
+  var NEWS_P = { n22: ['bau_ang', 'gewerbe_ang', 'metall_ang', 'metall', 'industrie_ang', 'handel', 'handel_arb', 'it_ang', 'ic_ang'], n23: ['banken_ang'], n24: ['sozial'], n25: ['tischler', 'glaser', 'bodenleger', 'bauhilfsgewerbe'] }; // nur für die betroffenen Kollektivverträge
   var NEWS_B = { n25: ['handwerk'], n24: ['pflege'], n23: ['buero', 'aussendienst'], n19: null, n18: ['lkw', 'klein', 'bagger', 'handwerk', 'bus', 'gaertner', 'aussendienst', 'industrie', 'mechaniker', 'lebensmittel', 'konditor', 'fleischer', 'post'], n17: null, n16: null, n15: null, n14: null, n13: null, n12: ['lkw', 'klein', 'bagger', 'handwerk', 'bus', 'gaertner', 'aussendienst', 'industrie', 'mechaniker', 'lebensmittel', 'konditor', 'fleischer', 'post'], n11: null, n10: ['lkw', 'klein'], n9: null, n8: null, n7: null, n5: null, n4: null, n3: ['buero', 'aussendienst', 'bund'], n6: ['buero', 'aussendienst', 'bund'], n2: ['lkw', 'bagger', 'handwerk', 'klein', 'aussendienst'], n1: null }; // null = für alle Berufe
   function zettelTB() { var w = wAt(todayISO()) || {}, b = E.bausteine(w), o = E.ortTyp(w); return !!(b.fahrzeug || (b.kunden && (o === 'baustelle' || o === 'tour' || o === 'kb'))); } // Tagesbericht gibt es bei Bau und Transport, sonst heißt es Stundenzettel
   var STZ = [['Foto vom Tagesbericht einlesen erlauben', 'Foto vom Stundenzettel einlesen erlauben'], ['Foto vom Tagesbericht', 'Foto vom Stundenzettel'],
@@ -2565,7 +2566,8 @@
     ['oder du fotografierst deinen Tagesbericht (ich lese nur die Zeiten)', 'oder du fotografierst deinen Stundenzettel (ich lese nur die Zeiten)']];
   function stz(t) { if (zettelTB()) return t; STZ.forEach(function (p) { t = t.split(p[0]).join(p[1]); }); return t; }
   function stzDom() { var tb = zettelTB(); [['#sq-set-foto', 0], ['#sq-foto', 1], ['#sq-fotop', 2]].forEach(function (x) { var el = $(x[0]); if (!el) return; if (x[0] === '#sq-set-foto') el = el.parentElement.querySelector('span'); if (!el) return; el.textContent = tb ? STZ[x[1]][0] : STZ[x[1]][1]; }); }
-  function newsListe() { var c = newsCfg(), b = (wAt(todayISO()) || {}).beruf; return NEWS.filter(function (x) { var f = NEWS_B[x.id]; return c.alle === true || !f || !b || f.indexOf(b) >= 0; }).map(function (x) { return { id: x.id, d: x.d, text: stz(x.text) }; }); }
+  try { window.__scTest = window.__scTest || {}; window.__scTest.newsIds = function () { return newsListe().map(function (x) { return x.id; }); }; } catch (e) { }
+  function newsListe() { var c = newsCfg(), b = (wAt(todayISO()) || {}).beruf, pk = (wAt(todayISO()) || {}).paket; return NEWS.filter(function (x) { var f = NEWS_B[x.id], fp = NEWS_P[x.id]; return c.alle === true || ((!f || !b || f.indexOf(b) >= 0) && (!fp || fp.indexOf(pk) >= 0)); }).map(function (x) { return { id: x.id, d: x.d, text: stz(x.text) }; }); }
   function newsCfg() { var p = data.profil || {}; var n = p.news || {}; return { an: n.an, alle: n.alle, freq: n.freq || 'woche', gesehen: n.gesehen || '', gelesen: n.gelesen || [] }; }
   function newsSet(k, v) { if (!data.profil) data.profil = {}; if (!data.profil.news) data.profil.news = {}; data.profil.news[k] = v; save(); }
   function newsUnseen() { var g = newsCfg().gelesen; return newsListe().filter(function (x) { return g.indexOf(x.id) < 0; }); }
@@ -5548,6 +5550,22 @@
   }
   /* ---- Deine Rechte im Beruf: nur geprüfte Punkte mit Quelle und Stand (keine Rechtsberatung) ---- */
   var RQ = {
+    kvR_bau_ang: ['KV Baugewerbe und Bauindustrie, Angestellte 2026 (§§ 7, 16–18)', 'https://www.wko.at/oe/kollektivvertrag/kollektivvertrag-baugewerbe-bauindustrie-angestellte-2026.pdf', '2026'],
+    kvR_gewerbe_ang: ['KV Angestellte Gewerbe, Handwerk und Dienstleistung 2026 (§ 5, § 10)', 'https://www.gpa.at/content/dam/gpa/downloads/kollektivvertrag/wirtschaftsdienstleistungen/handwerk,-gewerbe,-dienstleistungen/2026/gewerbe%202026%20ang_netz_09Feb2026.pdf', '2026'],
+    kvR_metall_ang: ['Gehaltsordnung Metallgewerbe Angestellte 2026 und Rahmen-KV (§ 10, § 20)', 'https://www.wko.at/kollektivvertrag/gehaltsordnung-metallgewerbe-angestellte-2026-27', '2026'],
+    kvR_metall: ['KV Metallgewerbe Arbeiter 2026 (Abschnitt VIII und XX)', 'https://www.wko.at/kollektivvertrag/kollektivvertrag-eisen-metallverarbeitenden-gewerbe-2026', '2026'],
+    kvR_industrie_ang: ['KV Angestellte Metalltechnische Industrie (Zusatz-KV Inlandsdienstreisen § 3, § 5 Abs 13)', 'https://www.gpa.at/content/dam/gpa/downloads/kollektivvertrag/metall,-bergbau-stahl/metallindustrie/2026/Kollektivvertrag_2025_Metallindustrie.pdf', '2026'],
+    kvR_handel: ['KV Handel Angestellte 2026 (Abschnitt 5 und 7)', 'https://www.gpa.at/content/dam/gpa/downloads/kollektivvertrag/handel/handelsangestellte/2026/Kollekttivvertrag_2026_Handelsangestellte.pdf', '2026'],
+    kvR_handel_arb: ['KV Handel Arbeiter 2026 (Anhang 1 Abschnitt C, Abschnitt XVI)', 'https://www.wko.at/kollektivvertrag/kollektivvertrag-handel-arbeiter-2026', '2026'],
+    kvR_it_ang: ['IT-KV 2026 (§ 5, § 8, Anhang II)', 'https://www.gpa.at/content/dam/gpa/downloads/kollektivvertrag/elektro,-it,-telekom/it/2026/Kollektivvertrag_IT_2026.pdf', '2026'],
+    kvR_ic_ang: ['KV Information und Consulting 2026 (§ 5, § 10)', 'https://www.gpa.at/content/dam/gpa/downloads/kollektivvertrag/wirtschaftsdienstleistungen/information---consulting/2026/IC-KV%202026%20ang_netz_30Jan2026.pdf', '2026'],
+    kvR_tischler: ['KV Tischler und Holzgestalter (§ 11, § 19)', 'https://www.wko.at/kollektivvertrag/lohnordnung-tischler-holzgestalter-2026', '2026'],
+    kvR_bauhilfsgewerbe: ['KV Bauhilfsgewerbe Arbeiter 2026 (§ 8A, § 15)', 'https://www.wko.at/kollektivvertrag/kollektivvertrag-bauhilfsgewerbe-arbeiter-2026', '2026'],
+    kvR_bodenleger: ['KV Bodenleger Arbeiter 2026 (§ 8, § 8A, § 16)', 'https://www.wko.at/kollektivvertrag/kollektivvertrag-bodenleger-arbeiter-2026', '2026'],
+    kvR_glaser: ['KV Glaser Arbeiter 2026 (§ 3, § 4, § 5, § 14)', 'https://www.wko.at/kollektivvertrag/kollektivvertrag-glasergewerbe-arbeiter-2026', '2026'],
+    kvR_banken_ang: ['KV Banken und Bankiers 2026 (§ 26, § 30)', 'https://www.gpa.at/content/dam/gpa/downloads/kollektivvertrag/finance/banken/2026/Banken%202026_netz_01Jul2026.pdf', '2026'],
+    kvR_versicherung_ang: ['KV Versicherungsunternehmen Innendienst 2026 (§ 8 Abs 10)', 'https://www.gpa.at/content/dam/gpa/downloads/kollektivvertrag/versicherungen/2026/KVI%202026_netz_27Apr2026.pdf', '2026'],
+    kvR_sozial: ['Kollektivvertrag Sozialwirtschaft Österreich (§ 37, § 40)', 'https://www.hilfswerk.at/fileadmin/storage/noe/user_upload/SWOE-KV-2025_Webversion.pdf', '2026'],
     akAZ: ['AK Wien: Ratgeber „Arbeitszeit und Ruhezeit“', 'https://wien.arbeiterkammer.at/service/broschueren/Arbeitsrecht/ArbeitsRuhezeit_rg_bf.pdf', '01/2026'],
     akAR: ['AK Wien: „Arbeitsrecht griffbereit“', 'https://wien.arbeiterkammer.at/service/broschueren/Arbeitsrecht/AR-griffbereit_rg_bf.pdf', '01/2026'],
     akST: ['AK Wien: „Steuer sparen 2026“', 'https://wien.arbeiterkammer.at/service/broschueren/steuerundgeld/Steuer-sparen_2026_rg_bf.pdf', '2026'],
@@ -5593,6 +5611,25 @@
     ['Viele Arbeits- und Kollektivverträge haben Fristen, nach denen offene Ansprüche verfallen. Fordere fehlende Stunden oder fehlendes Geld darum bald und schriftlich ein, am besten eingeschrieben.', 'akAZ']
   ];
   function voLenker(w) { var b = (w && w.beruf) || '', a = (w && w.art) || ''; return b === 'lkw' || (b === 'bus' && ['linie', 'reise', 'schueler'].indexOf(a) >= 0); } // Lkw über 3,5 t und Busse: eigene Lenker-Regeln (EU-Lenk- und Ruhezeiten)
+  var RECHTE_KV = {
+    bau_ang: 'Dienstreisen laut KV Bau Angestellte: Taggeld 18,50 € ab mehr als 6 Stunden, 34,20 € ab mehr als 11 Stunden; die Unterkunft ersetzt die Firma gegen Beleg. Reisekosten musst du innerhalb von 3 Monaten nach der Reise schriftlich abrechnen (die Reiserechnung genügt), Überstunden innerhalb von 4 Monaten einfordern.',
+    gewerbe_ang: 'Dienstreisen laut KV Angestellte Gewerbe: Taggeld 9,97 € ab mehr als 5 Stunden, 23,65 € ab mehr als 11 Stunden, mit Übernachtung 30 €; Nächtigungsgeld 17 €. Reisekosten und Überstunden musst du innerhalb von 4 Monaten einfordern.',
+    metall_ang: 'Dienstreisen laut KV Angestellte Metallgewerbe (2026): Taggeld 12,29 € ab mehr als 6 Stunden, 30 € ab mehr als 11 Stunden, mit Übernachtung 54,11 €; Nächtigungsgeld 19,22 €. Ansprüche musst du innerhalb von 6 Monaten schriftlich einfordern.',
+    metall: 'Montage laut KV Metallgewerbe (2026): Entfernungszulage 11,94 € ab mehr als 6 Stunden, 30 € ab mehr als 11 Stunden, mit Übernachtung 62,04 €; Nächtigungsgeld 22,05 €. Im Ausland gilt das sinngemäß. Ansprüche musst du innerhalb von 6 Monaten schriftlich einfordern.',
+    industrie_ang: 'Dienstreisen laut KV Angestellte Metallindustrie: volles Taggeld 72,41 € (ab 1.11.2026) bei mehr als 12 Stunden, darunter ein Viertel bis drei Viertel; Nachtgeld 42,94 €. Reisekosten mit Belegen und Überstunden musst du innerhalb von 6 Monaten einfordern.',
+    handel: 'Dienstreisen laut KV Handel Angestellte: Taggeld 30 € am Tag, ab mehr als 3 Stunden 2,50 € je angefangene Stunde, ab dem 13. Reisetag im Monat 16,80 €; Nächtigungsgeld 17 €. Reisekosten musst du innerhalb von 3 Monaten abrechnen.',
+    handel_arb: 'Dienstreisen laut KV Handel Arbeiter: Taggeld mindestens 20,30 € am Tag, ab mehr als 3 Stunden je angefangene Stunde ein Zwölftel; die Übernachtung ersetzt die Firma gegen Beleg. Ansprüche musst du innerhalb von 6 Monaten schriftlich einfordern.',
+    it_ang: 'Dienstreisen laut IT-KV: Taggeld 30 € am Tag, ab mehr als 3 Stunden 2,50 € je angefangene Stunde; Nächtigungsgeld 17 €. Reisekosten und Überstunden musst du innerhalb von 4 Monaten einfordern; bei Überstunden gilt die Arbeitszeitaufzeichnung der Firma schon als Einforderung.',
+    ic_ang: 'Dienstreisen laut KV Information und Consulting: Taggeld 30 € am Tag, ab mehr als 3 Stunden 2,50 € je angefangene Stunde, im Ausland mindestens der Inlandssatz; Nächtigungsgeld 17 €. Reisekosten und Überstunden musst du innerhalb von 4 Monaten einfordern.',
+    tischler: 'Arbeit außerhalb laut KV Tischler (ab 1.5.2026): Taggeld 2,50 € je angefangene Stunde ab mehr als 5 Stunden, mit Übernachtung 39 € am Tag; Nächtigungsgeld 15 €, wenn die Firma keine Unterkunft stellt. Ansprüche musst du innerhalb von 6 Monaten einfordern.',
+    bauhilfsgewerbe: 'Laut KV Bauhilfsgewerbe (ab 1.5.2026): Taggeld 8,30 € je Baustellentag mit mehr als 3 Stunden Arbeit, mit angeordneter Übernachtung 30 € je Kalendertag; das Quartier stellt die Firma. Alle Ansprüche, auch Überstunden, musst du innerhalb von 3 Monaten nach Erhalt der Lohnabrechnung einfordern.',
+    bodenleger: 'Laut KV Bodenleger (ab 1.5.2026): Taggeld 8,30 € je Baustellentag mit mehr als 3 Stunden Arbeit, mit Übernachtung 30 € je Kalendertag, wenn die Firma kein Essen stellt; das Quartier stellt die Firma. Alle Ansprüche musst du innerhalb von 3 Monaten nach Erhalt der Lohnabrechnung einfordern.',
+    glaser: 'Achtung, kurze Frist laut KV Glaser: Überstunden sowie Sonn- und Feiertagsarbeit musst du innerhalb von 1 Monat einfordern, alle anderen Ansprüche innerhalb von 3 Monaten nach Erhalt der Lohnabrechnung. Taggeld (ab 1.5.2026): 8,30 € je Tag auf einer meldepflichtigen Baustelle mit mehr als 3 Stunden Arbeit, mit angeordneter Übernachtung 30 € je Kalendertag; das Quartier stellt die Firma.',
+    banken_ang: 'Dienstreisen laut KV Banken: Tagesgeld 30 € ab 8 Stunden, 17 € ab 5 Stunden; Nächtigungsgeld 17 €. Überstunden musst du innerhalb von 3 Monaten in der Personalabteilung einfordern.',
+    versicherung_ang: 'Laut KV Versicherung Innendienst musst du Überstunden innerhalb von 3 Monaten einfordern.',
+    sozial: 'Fährst du im Auftrag der Firma mit dem eigenen Auto, steht dir laut SWÖ-KV das amtliche Kilometergeld zu (0,50 € je km). Ansprüche verfallen 9 Monate nach Fälligkeit, nicht pauschal bezahlte Überstunden 9 Monate nach Ende des Kalenderjahres.',
+  };
+  // Reisekosten und Fristen je Kollektivvertrag (nur geprüfte KVs)
   function rechtePunkte(w) {
     var o = [], b = w.beruf || '', a = w.art || '', pk = E.PAKETE[w.paket], vz = +(w.ueberstunden || {}).vollzeitStd || (pk ? +pk.werte.ueberstunden.wochenStd : 0), wst = E.wochenStd ? +E.wochenStd(w.ueberstunden) : +(w.ueberstunden || {}).wochenStd;
     var lgL = E.lgFuer(E.LOHNGRUPPEN[w.paket], w.gueltigAb), lgG = lgL && w.lg ? lgL.gruppen.filter(function (x) { return x.id === w.lg; })[0] : null, lehr = a === 'lehrling' || !!(lgG && lgG.lehrling);
@@ -5612,6 +5649,7 @@
     if (['gastro', 'friseur', 'kosmetik'].indexOf(b) >= 0 || (b === 'bus' && a === 'taxi')) o.push(['Bekommst du Trinkgeld oder bist du daran beteiligt, muss dir die Firma auf Anfrage schriftlich sagen, wie viel Trinkgeld per Karte gegeben wurde und wie es aufgeteilt wird, bis 3 Jahre zurück. Das gilt nicht, solange das Kartentrinkgeld noch am selben Tag bar ausbezahlt wird.', 'avrag2j']);
     if (b === 'gastro') o.push(['Seit 2026 gilt in Gastronomie und Hotellerie eine einheitliche Trinkgeldpauschale für die Sozialversicherung (2026: 65 € im Monat mit Inkasso, 45 € ohne, 20 € für Lehrlinge). Sie wird nicht ausbezahlt, sondern ist die Grundlage für die Beiträge.', 'wkoTG']);
     if (['buero', 'bund', 'aussendienst'].indexOf(b) >= 0 || /buero|buchhaltung|assistenz|dispo|sekretariat|leitstelle/.test(a)) { o.push(['Nach 50 Minuten Bildschirmarbeit am Stück steht dir ein Tätigkeitswechsel zu, sonst mindestens 10 Minuten Pause. Diese Pausen zählen als Arbeitszeit.', 'akBild']); o.push(['Arbeitest du viel am Bildschirm, darfst du deine Augen auf Kosten der Firma untersuchen lassen. Brauchst du nur wegen der Bildschirmarbeit eine Brille, zahlt sie die Firma. Sag vor dem Kauf Bescheid.', 'akBild']); }
+    if (RECHTE_KV[w.paket]) o.push([RECHTE_KV[w.paket], 'kvR_' + w.paket]);
     if (lehr) {
       o.push(['Während der Berufsschule bist du von der Arbeit freigestellt und bekommst deine Lehrlingsentschädigung weiter. Bist du unter 18, zählt die Berufsschulzeit als Arbeitszeit.', 'akBS']);
       o.push(['Die Kosten für das Berufsschul-Internat trägt grundsätzlich dein Lehrbetrieb.', 'akBS']);
