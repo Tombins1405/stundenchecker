@@ -432,6 +432,7 @@
       (w.diaeten.modell === 'aus' ? '' : '<div><dt>Diätenstd.</dt><dd>' + fh(s.diaetenStd) + '<small>h</small></dd></div>' +
       '<div><dt>Diäten</dt><dd>' + esc(diaetenBetrag) + '</dd></div>') +
       (s.praemien && s.praemien.length ? '<div><dt>Prämien</dt><dd>' + eur.format(s.praemienEuro) + '</dd></div>' : '') +
+      (E.bausteine(w).reisen ? (function () { var rm = E.reiseMonat(data, ui.y, ui.m); if (!rm.tage) return ''; return '<div><dt>' + esc(abwLab('Dienstreisen')) + '</dt><dd>' + rm.tage + '<small> ' + esc(abwLab('Tage')) + (rm.naechte ? ', ' + rm.naechte + ' ' + esc(abwLab('Nächte')) : '') + '</small></dd></div><div><dt>' + esc(abwLab('Reisekosten steuerfrei möglich')) + ' <button type="button" class="info" data-info="reise" aria-label="Info">i</button></dt><dd>' + eur.format(rm.tagesgeld + rm.naechtigung + rm.kmGeld) + '<small> (' + esc(abwLab('Tagesgeld')) + ' ' + eur.format(rm.tagesgeld) + (rm.naechtigung ? ', ' + esc(abwLab('Nächtigung')) + ' ' + eur.format(rm.naechtigung) : '') + (rm.kmGeld ? ', ' + esc(abwLab('Kilometergeld')) + ' ' + eur.format(rm.kmGeld) : '') + ')</small></dd></div>'; })() : '') +
       (E.bausteine(w).homeoffice ? '<div><dt>Homeoffice</dt><dd>' + hoTage(ui.y + '-' + pad(ui.m)) + '<small> Tage</small></dd></div><div><dt>Homeoffice im Jahr</dt><dd>' + hoTage(String(ui.y)) + '<small> Tage</small></dd></div>' : '') +
       (s.dienste || []).map(function (x) { return '<div><dt>' + esc(x.name) + '</dt><dd>' + String(x.menge).replace('.', ',') + '<small> ' + (DS_KURZ[x.einheit] || '') + '</small></dd></div>'; }).join('') +
       '</dl>' + bruttoBlock(s, w, laufend);
@@ -447,6 +448,7 @@
     html += '</div>' + warumBox(s, w, laufend);
     $('#m-summary').innerHTML = html;
     var bri = $('#br-info'); if (bri) { var brs = document.createElement('small'); brs.hidden = true; brs.textContent = BRUTTO_INFO; bri._sm = brs; }
+    var rsi = document.querySelector('[data-info="reise"]'); if (rsi) { rsi.textContent = ''; var rss = document.createElement('small'); rss.hidden = true; rss.textContent = abwLab('Höchstbeträge, die die Firma laut Steuerrecht steuerfrei zahlen darf (§ 26 Z 4 EStG): Tagesgeld im Inland bis 30 € am Tag, im Ausland nach Land, Nächtigung pauschal, Kilometergeld 0,50 € je km mit dem eigenen Auto. Was die Firma zahlen muss, steht im Kollektivvertrag. Zahlt sie weniger, kann der Unterschied beim Tagesgeld unter Umständen beim Steuerausgleich als Werbungskosten angegeben werden.'); rsi._sm = rss; }
     var nbi = $('#nb-info'); if (nbi) { var nbs = document.createElement('small'); nbs.hidden = true; nbs.textContent = NETTO_INFO; nbi._sm = nbs; }
 
     var parts = [];
@@ -1845,7 +1847,7 @@
     if ($('#e-spaeter')) $('#e-spaeter').checked = !!d.spaeter;
     $('#e-swgroup').hidden = !w.schlechtwetter;
     var bau = E.istBau(w); $('#e-swlbl').textContent = bau ? 'Schlechtwetterstunden' : 'Ausfallstunden'; $('#e-swonl').textContent = bau ? 'Schlechtwetter an diesem Tag' : 'Ich wurde früher heimgeschickt';
-    var bsx = E.bausteine(w); $('#e-fzgroup').hidden = !bsx.fahrzeug; $('#e-kgroup').hidden = !bsx.kunden; $('#e-hogroup').hidden = !bsx.homeoffice; $('#e-ho').checked = !!d.ho;
+    var bsx = E.bausteine(w); $('#e-fzgroup').hidden = !bsx.fahrzeug; $('#e-kgroup').hidden = !bsx.kunden; $('#e-hogroup').hidden = !bsx.homeoffice; $('#e-ho').checked = !!d.ho; reiseEd(bsx, d);
     var rbc = $('#rb-card'); if (rbc) rbc.hidden = !bsx.bericht || !Object.keys(data.days).length; // Bericht an die Firma erst, wenn es etwas zu berichten gibt
     var rw = $('#rb-was'), od = rw && rw.querySelector('option[value="diaeten"]'), mitD = !!w.diaeten && w.diaeten.modell !== 'aus'; // Diätenzettel nur mit Diäten
     if (rw && mitD && !od) { var o = document.createElement('option'); o.value = 'diaeten'; o.textContent = abwLab('Diätenzettel'); rw.appendChild(o); }
@@ -1887,6 +1889,16 @@
     if (an && !m) { m = document.createElement('div'); m.id = 'e-date-fehler'; m.className = 'rot'; m.setAttribute('role', 'alert'); f.parentNode.appendChild(m); }
     if (m) { m.textContent = an ? abwLab('Dieses Datum gibt es nicht. Bitte ein gültiges Datum wählen.') + ' (' + abwLab('Gezeigt wird weiter') + ' ' + fmtDate(ui.edDate) + ')' : ''; m.hidden = !an; }
     f.classList.toggle('feld-fehler', !!an);
+  }
+  function reiseEd(bsx, d) { // Dienstreise im Tag: Land, Übernachtung, Fahrzeug, Kilometer; zeigt die steuerfreien Höchstbeträge
+    var g = $('#e-reisegroup'); if (!g) return; g.hidden = !bsx.reisen; if (!bsx.reisen) return;
+    var sel = $('#e-reise'); if (!sel.options.length) { sel.innerHTML = '<option value="">' + esc(abwLab('Keine')) + '</option>' + Object.keys(E.REISE_LAND).map(function (k) { return '<option value="' + k + '">' + esc(abwLab(E.REISE_LAND[k][0])) + '</option>'; }).join(''); }
+    var r = d.reise || {}; sel.value = r.land || ''; $('#e-reisemehr').hidden = !r.land; $('#e-reisenacht').checked = !!r.nacht; $('#e-reisefz').value = r.fz || 'firma'; $('#e-reisekmf').hidden = r.fz !== 'privat'; $('#e-reisekm').value = r.km || '';
+    var inf = $('#e-reiseinfo'); if (!inf) return; if (!r.land) { inf.textContent = ''; return; }
+    var pv = E.parseISO(ui.edDate), vd = new Date(Date.UTC(pv.y, pv.m - 1, pv.d - 1)).toISOString().slice(0, 10), t = E.reiseTag(Object.assign({}, d), data.days[vd]);
+    var tx = t ? abw1(abwLab('Steuerfrei möglich: Tagesgeld {0}, Nächtigung {1}, Kilometergeld {2}.'), [eur.format(t.tagesgeld), eur.format(t.naechtigung), eur.format(t.kmGeld)]) : '';
+    if (r.fz === 'firma') tx += ' ' + abwLab('Mit Firmen- oder Poolauto gibt es kein Kilometergeld.');
+    inf.textContent = tx;
   }
   function hoPasst(w) { if (!w) return false; if (w.beruf === 'reinigung' || w.beruf === 'security') return false; if (['buero', 'aussendienst', 'bund'].indexOf(w.beruf) >= 0) return true; var b = E.BERUFE[w.beruf], a = b && b.arten && w.art && b.arten[w.art]; return !!(a && /Büro|Verwaltung/.test(a.name)); }
   function bsRender(en) {
@@ -2471,6 +2483,7 @@
   function miaPrevKey() { var y = now.getFullYear(), m = now.getMonth(); if (m === 0) { y--; m = 12; } return { y: y, m: m, key: y + '-' + (m < 10 ? '0' : '') + m }; }
   /* ---------------- Neuigkeiten (Mia) ---------------- */
   var NEWS = [
+    { id: 'n21', d: '2026-11-29', text: 'Neu: Dienstreisen im Inland und Ausland. Schalte in den Einstellungen bei „Was ich in der App brauche“ „Dienstreisen“ ein. Dann trägst du beim Tag unter „Mehr zum Tag“ das Land, die Übernachtung und das Fahrzeug ein, und die App zeigt, wie viel Tagesgeld, Nächtigungsgeld und Kilometergeld steuerfrei möglich ist.' },
     { id: 'n20', d: '2026-11-29', text: 'Neu für All-in-Verträge: In den Einstellungen bei „Meine Werte“ kannst du „All-in-Vertrag“ einschalten. Die App prüft dann im Profil, ob deine Überstunden und Zuschläge durch das All-in-Gehalt gedeckt sind, und zeigt, was fehlt.' },
     { id: 'n19', d: '2026-11-21', text: 'Neu bei „Berichte an die Firma“: Du stellst jetzt jeden Bericht so zusammen, wie ihn deine Firma will: was (Stundenbericht oder Diätenzettel), wie oft (jeden Tag, jede Woche, zweimal oder einmal im Monat) und was draufstehen soll. Du findest es in den Einstellungen bei „Berichte an die Firma“. Sag mir gern, ob etwas fehlt.' },
     { id: 'n18', d: '2026-11-20', text: 'Neu beim Diätenzettel: Warst du an einem Tag bei mehreren Kunden oder Baustellen, fragt dich die App beim Erstellen, was draufkommt. Tippe einfach an, fertig. Wenn du willst, schaltest du in den Einstellungen bei „Berichte an die Firma“ ein, dass du es gleich beim Tag antippst. Die Kilometer brauchst du dafür nicht mehr.' },
@@ -2891,6 +2904,7 @@
     { id: 'beruf', k: ['beruf wechseln', 'beruf aendern', 'beruf ändern', 'berufswechsel', 'jobwechsel', 'job wechsel', 'neuer job', 'arbeitsweise', 'change job'], sel: '#s-beruf', pfad: ['Einstellungen', 'Mein Beruf'], unter: 'Meine Daten' },
     { id: 'kv', k: ['kollektivvertrag', 'kv wechseln', 'kv aendern', 'kv ändern', 'collective agreement'], sel: '#s-kv', open: true, pfad: ['Einstellungen', 'Mein Beruf', 'Mein Kollektivvertrag'], unter: 'Meine Daten' },
     { id: 'bereitschaft', k: ['bereitschaft', 'notdienst', 'rufbereitschaft', 'standby', 'on call'], sel: '#s-dienste', pfad: ['Einstellungen', 'Bereitschaft und Notdienst'], unter: 'Meine Prämien' },
+    { id: 'reisen', k: ['dienstreise', 'dienstreisen', 'reise', 'ausland', 'auslandsreise', 'übernachtung', 'nächtigung', 'naechtigung', 'nächtigungsgeld', 'tagesgeld', 'kilometergeld', 'poolauto', 'reisekosten'], sel: '#s-bs', pfad: ['Einstellungen', 'Was ich in der App brauche', 'Dienstreisen'] },
     { id: 'allin', k: ['all in', 'all-in', 'allin', 'all inclusive', 'pauschalgehalt', 'überstundenpauschale', 'deckungsprüfung', 'deckungsrechnung', 'überstunden im gehalt'], sel: '#s-allin', pfad: ['Einstellungen', 'Meine Werte', 'All-in-Vertrag'] },
     { id: 'pausen', k: ['pausenabzug', 'automatische pause', 'pause abziehen', 'pausen automatisch', 'pause ab 6 stunden', 'pause erst ab', 'pause nach 6 stunden'], sel: '#s-pauseauto', pfad: ['Einstellungen', 'Meine Werte', 'Automatischer Pausenabzug (Minuten pro Tag)'], unter: 'Mein Beruf' },
     { id: 'runden', k: ['runden', 'aufrunden', 'abrunden', 'rounding'], sel: '#s-runan', pfad: ['Einstellungen', 'Meine Werte', 'Zeiten runden'], unter: 'Mein Beruf' },
@@ -4232,6 +4246,9 @@
       case 'e-extra': { var xv = parseFloat(String(t.value).replace(',', '.')); if (xv > 0) ui.edDraft.extra = xv; else delete ui.edDraft.extra; updatePreview(); return; }
       case 'e-sw': ui.edDraft.sw = parseFloat(String(t.value).replace(',', '.')) || 0; ui.edDraft.swAuto = false; anChips(); updatePreview(); return;
       case 'e-ho': if (t.checked) ui.edDraft.ho = true; else delete ui.edDraft.ho; return;
+      case 'e-reise': case 'e-reisenacht': case 'e-reisefz': case 'e-reisekm': {
+        var rr = ui.edDraft.reise || {}; if (id === 'e-reise') rr.land = t.value; if (id === 'e-reisenacht') rr.nacht = t.checked; if (id === 'e-reisefz') rr.fz = t.value; if (id === 'e-reisekm') rr.km = t.value === '' ? null : +t.value;
+        if (rr.land) ui.edDraft.reise = rr; else delete ui.edDraft.reise; reiseEd(E.bausteine(wAt(ui.edDate)), ui.edDraft); return; }
       case 'e-swon': ui.edDraft.swOn = t.checked; if (t.checked) ui.edDraft.swAuto = true; else { ui.edDraft.sw = 0; $('#e-sw').value = ''; } $('#e-swbox').hidden = !t.checked; anChips(); updatePreview(); return;
       case 'e-swgrund': ui.edDraft.swGrund = t.value; return;
       case 'e-an': anSet('t', t.value); return;

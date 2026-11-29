@@ -76,8 +76,20 @@
     var r = out.map(function (x) { return typeof x === 'string' ? x : x.text; });
     r.foto = lines.foto; r.bau = out.filter(function (x) { return x && x.bau; }); return r;
   }
+  // Lohnzettel ohne Kommas (z. B. AS/400-Lohnprogramme, die Kommastelle ist nur grau abgesetzt): „241584“ heißt 2.415,84 und „16800 h“ heißt 168,00 h.
+  // Nur wenn im ganzen Zettel keine einzige Zahl mit Komma vorkommt, aber viele lange Zahlen.
+  function ohneKomma(lines) {
+    var txt = lines.join('\n'); if (/\d,\d{1,2}\b/.test(txt)) return { lines: lines, an: false };
+    var lang = (txt.match(/\b\d{3,}\b/g) || []).length; if (lang < 5) return { lines: lines, an: false };
+    var out = lines.map(function (ln) {
+      return String(ln).replace(/(\d)[ \u00a0](\d{2})(?=\s|$|€|h\b)/g, '$1$2') // grau abgesetzte Kommastelle als Lücke gelesen: „2415 84“
+        .replace(/(^|[^\d.,\/-])(\d{3,})(?=$|[^\d.,\/])/g, function (m0, a, d) { if (/^(19|20)\d{2}$/.test(d) && d.length === 4) return m0; return a + d.slice(0, -2) + ',' + d.slice(-2); });
+    });
+    return { lines: out, an: true };
+  }
   function parse(lines, gelernt) {
     gelernt = gelernt || {};
+    var ok0 = ohneKomma(lines); lines = ok0.lines;
     var bz = bauZeilen(lines), bauArt = {}; if (bz) { bz.bau.forEach(function (x) { bauArt[norm(x.label)] = x.key; }); lines = bz; }
     var zeilen = [], seen = {};
     lines.forEach(function (ln) {
@@ -163,9 +175,10 @@
       var nums = t.slice(i0).match(/\d{1,3}(?:[ .]\d{3})*[.,]\d{2,5}|\d+[.,]\d{2,5}/g); if (!nums || nums.length < 3) return;
       var z = nums.map(function (x) { return fotoZahl(x); }), me = z[0], sa = z[1], be = z[z.length - 1];
       if (me > 0 && sa > 0 && sa === Math.round(sa) && me !== Math.round(me)) { var tm = me; me = sa; sa = tm; } // Spalten vertauscht gelesen: Menge ist eine ganze Zahl (z. B. 88 h), der Satz hat Kommastellen (z. B. 14,38)
+      if (ok0.an && me > 0 && sa > 0 && be > 0) [1, 100, 1000, 10000].some(function (dv) { if (sa / dv < 200 && Math.abs(me * sa / dv - be) <= 0.05) { sa = sa / dv; return true; } return false; }); // ohne Kommas: Satz mit mehr Nachkommastellen (14,3800) richtig stellen
       if (me > 0 && sa > 0 && sa < 200 && be > 0 && Math.abs(me * sa - be) <= 0.03) saetze[art] = Math.round(sa * 10000) / 10000;
     });
-    return { monat: monat(lines), zeilen: zeilen, sonder: sonder, satz: saetze.satz || null, dSatz: saetze.dSatz || null, aufroll: aufroll, lines: lines };
+    return { monat: monat(lines), zeilen: zeilen, sonder: sonder, satz: saetze.satz || null, dSatz: saetze.dSatz || null, aufroll: aufroll, ohneKomma: ok0.an, lines: lines };
   }
   // Aus pdf.js-Textstücken Zeilen bauen (gleiche Höhe = eine Zeile).
   function zeilenAus(items) {

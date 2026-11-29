@@ -2956,6 +2956,8 @@
         verkauf: { name: 'Verkauf / Einkauf im Innendienst', b: { fahrzeug: false, kunden: false, praemien: false } },
         dispo: { name: 'Disposition / Spedition / Logistik', kv: 'gueter_ang', b: { fahrzeug: false, kunden: false, praemien: false } },
         it: { name: 'IT / EDV', kv: 'it_ang', b: { fahrzeug: false, kunden: false, praemien: false } },
+        projekt: { name: 'Projekte / Prozessmanagement / Organisation', b: { fahrzeug: false, kunden: false, praemien: false } },
+        event: { name: 'Eventmanagement / Veranstaltungen', kv: 'werbung_ang', b: { fahrzeug: false, kunden: true, praemien: false } },
         leitung: { name: 'Büroleitung / Abteilungsleitung', b: { fahrzeug: false, kunden: false, praemien: false } },
         lehrling: { name: 'Lehrling (Bürokaufmann/-frau, Verwaltung)', b: { fahrzeug: false, kunden: false, praemien: false } }
       } },
@@ -3177,9 +3179,29 @@
   function ortTyp(w) { var t = w && ORT_TYP[w.beruf]; if (!t) return 'kunde'; return (w.art && t[w.art]) || t._; }
   function istTour(w) { var b = w && BERUFE[w.beruf], a = b && b.arten && w.art && b.arten[w.art]; return !!(a && a.tour); }
   // Fehlt "bausteine" (ältere Konten), ist alles an: nichts verschwindet.
+  // Dienstreisen: steuerfreie Höchstbeträge (§ 26 Z 4 EStG, Stand 2026; Quellen: usp.gv.at, wko.at Auslandsreisesätze, bmf.gv.at Kilometergeld)
+  var REISE_LAND = { AT: ['Österreich (Inland)', 30, 17], DE: ['Deutschland', 35.30, 27.90], IT: ['Italien', 35.80, 27.90], CH: ['Schweiz', 36.80, 32.70], LI: ['Liechtenstein', 30.70, 18.10], HU: ['Ungarn', 26.60, 26.60], CZ: ['Tschechien', 31.00, 24.40], SK: ['Slowakei', 27.90, 15.90], SI: ['Slowenien', 31.00, 23.30], HR: ['Kroatien', 31.00, 23.30], PL: ['Polen', 32.70, 25.10], RO: ['Rumänien', 36.80, 27.30], BG: ['Bulgarien', 31.00, 22.70], BA: ['Bosnien und Herzegowina', 31.00, 23.30], FR: ['Frankreich', 32.70, 24.00], NL: ['Niederlande', 35.30, 27.90], BE: ['Belgien', 35.30, 22.70], LU: ['Luxemburg', 35.30, 22.70], ES: ['Spanien', 34.20, 30.50], GB: ['Großbritannien', 36.80, 36.40], DK: ['Dänemark', 41.40, 41.40], SE: ['Schweden', 42.90, 41.40] };
+  var KM_GELD = 0.50;
+  function reiseTag(day, vortag) {
+    var r = day && day.reise; if (!r || !r.land || !REISE_LAND[r.land]) return null; var L = REISE_LAND[r.land];
+    var v = vortag && vortag.reise && vortag.reise.nacht ? 0 : toMin(day.von), b = r.nacht ? 1440 : toMin(day.bis);
+    if (v == null || b == null) return { land: r.land, std: 0, tagesgeld: 0, naechtigung: r.nacht ? L[2] : 0, km: r.fz === 'privat' ? +r.km || 0 : 0, kmGeld: r.fz === 'privat' ? Math.round((+r.km || 0) * KM_GELD * 100) / 100 : 0 };
+    if (b <= v) b += 1440; var h = (b - v) / 60, tg = 0, std = Math.ceil(h - 1e-9);
+    if (h > 3) tg = r.land === 'AT' ? Math.min(30, 2.5 * std) : Math.round(L[1] * Math.min(12, std) / 12 * 100) / 100; // Inland: 2,50 € je begonnene Stunde (max. 30 €), Ausland: je Stunde 1/12 (ab mehr als 3 Stunden)
+    return { land: r.land, std: Math.round(h * 100) / 100, tagesgeld: tg, naechtigung: r.nacht ? L[2] : 0, km: r.fz === 'privat' ? +r.km || 0 : 0, kmGeld: r.fz === 'privat' ? Math.round((+r.km || 0) * KM_GELD * 100) / 100 : 0 };
+  }
+  function reiseMonat(data, y, m) {
+    var pre = y + '-' + (m < 10 ? '0' : '') + m, out = { tage: 0, tagesgeld: 0, naechtigung: 0, naechte: 0, km: 0, kmGeld: 0, ausland: 0 };
+    Object.keys(data.days || {}).filter(function (d) { return d.indexOf(pre) === 0; }).sort().forEach(function (d) {
+      var p = parseISO(d), vd = new Date(Date.UTC(p.y, p.m - 1, p.d - 1)).toISOString().slice(0, 10), r = reiseTag(data.days[d], data.days[vd]); if (!r) return;
+      out.tage++; if (r.land !== 'AT') out.ausland++; out.tagesgeld += r.tagesgeld; out.naechtigung += r.naechtigung; if (r.naechtigung) out.naechte++; out.km += r.km; out.kmGeld += r.kmGeld;
+    });
+    ['tagesgeld', 'naechtigung', 'kmGeld'].forEach(function (k) { out[k] = Math.round(out[k] * 100) / 100; });
+    return out;
+  }
   function bausteine(w) {
     var s = (w && w.bausteine) || {};
-    return { fahrzeug: s.fahrzeug !== false, kunden: s.kunden !== false, praemien: s.praemien !== false, dienste: s.dienste !== false, bericht: s.bericht !== false, homeoffice: s.homeoffice === true, dienstplan: s.dienstplan === true };
+    return { fahrzeug: s.fahrzeug !== false, kunden: s.kunden !== false, praemien: s.praemien !== false, dienste: s.dienste !== false, bericht: s.bericht !== false, homeoffice: s.homeoffice === true, dienstplan: s.dienstplan === true, reisen: s.reisen === true };
   }
 
   /* ---------------------------------------------------------------- Werte "Gültig ab" */
@@ -4030,6 +4052,6 @@
     iso: iso, planLesen: planLesen, planReihe: planReihe, parseISO: parseISO, weekday: weekday, addDays: addDays, daysInMonth: daysInMonth, toMin: toMin,
     LAENDER_AT: LAENDER_AT, kvLand: kvLand, rundZeit: rundZeit, easter: easter, setRegion: setRegion, BUNDESLAENDER: BUNDESLAENDER, feiertage: feiertage, feiertagName: feiertagName, dayTyp: dayTyp,
     neuerWertesatz: neuerWertesatz, lgAnstehend: lgAnstehend, lgFuer: lgFuer, kvWert: function (w, dateStr, keys) { return wRef(w, { kvRef: keys || true }, dateStr); }, kvLohn: kvLohn, unterKv: unterKv, KV_REGELN: KV_REGELN, praemienDay: praemienDay, freiModus: freiModus, zaUeber: zaUeber, BERUFE: BERUFE, berufName: berufName, LOHNGRUPPEN: LOHNGRUPPEN, verfallFuer: function (k) { return verfallFuer(k); }, istTour: istTour, istBau: istBau, bausteine: bausteine, ortTyp: ortTyp, wertAt: wertAt, dayMinutes: dayMinutes, pausenIn: pausenIn, kundenZeiten: kundenZeiten, praemienDay: praemienDay, calcDay: calcDay,
-    parseSchnell: parseSchnell, wochenStd: wochenStd, tagesSoll: tagesSoll, sollTage: sollTage, istSollTag: istSollTag, calcMonth: calcMonth, allInDeckung: allInDeckung, sollFuer: sollFuer, swVerbraucht: swVerbraucht, buakStart: buakStart, h2: h2, r2: r2, clone: clone
+    parseSchnell: parseSchnell, wochenStd: wochenStd, tagesSoll: tagesSoll, sollTage: sollTage, istSollTag: istSollTag, calcMonth: calcMonth, allInDeckung: allInDeckung, reiseTag: reiseTag, reiseMonat: reiseMonat, REISE_LAND: REISE_LAND, KM_GELD: KM_GELD, sollFuer: sollFuer, swVerbraucht: swVerbraucht, buakStart: buakStart, h2: h2, r2: r2, clone: clone
   };
 });
