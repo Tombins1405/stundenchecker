@@ -4245,7 +4245,7 @@
           try {
             var bl = new Blob([txt], { type: 'application/json' }), ur = URL.createObjectURL(bl), an = document.createElement('a');
             an.href = ur; an.download = fn; document.body.appendChild(an); an.click(); document.body.removeChild(an);
-            setTimeout(function () { URL.revokeObjectURL(ur); }, 4000); toast(abw1('Gespeichert: {0} (Ordner „Downloads“).', [fn]));
+            setTimeout(function () { URL.revokeObjectURL(ur); }, 600000); toast(abw1('Gespeichert: {0} (Ordner „Downloads“).', [fn]));
           } catch (e) { toast('Speichern ging nicht. Öffne „Für Fortgeschrittene“ und tippe auf Kopieren.'); }
         }
         try {
@@ -5226,7 +5226,7 @@
       var b = ev.target.closest('[data-act]'); if (!b) return; var o = row(b); if (!o) return;
       if (b.dataset.act === 'del') { var l = fristListe(); l.splice(l.indexOf(o.f), 1); save(); renderFristen(); }
       else if (b.dataset.act === 'ics') {
-        try { var bl = new Blob([fristIcs(o.f)], { type: 'text/calendar' }), u = URL.createObjectURL(bl), a = document.createElement('a'); a.href = u; a.download = 'frist.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); toast('Kalenderdatei geladen. Öffne sie und tippe auf Hinzufügen.'); } catch (e) { toast('Das hat nicht geklappt.'); }
+        try { var bl = new Blob([fristIcs(o.f)], { type: 'text/calendar' }), u = URL.createObjectURL(bl), a = document.createElement('a'); a.href = u; a.download = 'frist.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 600000); toast('Kalenderdatei geladen. Öffne sie und tippe auf Hinzufügen.'); } catch (e) { toast('Das hat nicht geklappt.'); }
       } else if (b.dataset.act === 'neu') {
         if (+o.f.laufzeit > 0) { var t0 = todayISO(), bs = o.f.ablauf && o.f.ablauf >= t0 ? o.f.ablauf : t0, p = E.parseISO(bs), d = new Date(p.y + (+o.f.laufzeit), p.m - 1, p.d); fertig(o.f, E.iso(d.getFullYear(), d.getMonth() + 1, d.getDate())); }
         else {
@@ -5396,7 +5396,7 @@
     if (!a.zahl && !b.zahl) { toast(abwLab(zeit === 'jahr' || zeit === 'alles' ? 'Dafür gibt es noch keine Einträge.' : 'In diesem Monat gibt es dafür noch keine Einträge.')); return; }
     var text = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Stunden-Checker//DE\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:Stunden-Checker\r\n' + a.ev + b.ev + 'END:VCALENDAR\r\n';
     var name = 'stunden-checker-' + tag + '.ics', bl = new Blob([text], { type: 'text/calendar' });
-    var dl = function () { try { var u = URL.createObjectURL(bl), el = document.createElement('a'); el.href = u; el.download = name; document.body.appendChild(el); el.click(); el.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); toast(abwLab('Kalenderdatei gespeichert. Öffne sie und tippe auf Hinzufügen oder Importieren.')); } catch (e) { toast(abwLab('Das hat nicht geklappt.')); } };
+    var dl = function () { try { var u = URL.createObjectURL(bl), el = document.createElement('a'); el.href = u; el.download = name; document.body.appendChild(el); el.click(); el.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 600000); toast(abwLab('Kalenderdatei gespeichert. Öffne sie und tippe auf Hinzufügen oder Importieren.')); } catch (e) { toast(abwLab('Das hat nicht geklappt.')); } };
     var fl = null; try { fl = new File([bl], name, { type: 'text/calendar' }); } catch (e) { fl = null; }
     if (fl && navigator.share && navigator.canShare && navigator.canShare({ files: [fl] })) { navigator.share({ files: [fl] }).then(function () {}, function (er) { if (!er || er.name !== 'AbortError') dl(); }); return; }
     dl();
@@ -5916,7 +5916,7 @@
     }
     function speichern(erg, teilFehler, still) {
       var bl = new Blob([erg.bytes], { type: 'application/pdf' }), ur = URL.createObjectURL(bl), an = document.createElement('a');
-      an.href = ur; an.download = erg.name; document.body.appendChild(an); an.click(); document.body.removeChild(an); setTimeout(function () { URL.revokeObjectURL(ur); }, 4000);
+      an.href = ur; an.download = erg.name; document.body.appendChild(an); an.click(); document.body.removeChild(an); setTimeout(function () { URL.revokeObjectURL(ur); }, 600000);
       if (teilFehler) toast(abw1('Teilen geht auf diesem Handy gerade nicht. Der Bericht liegt jetzt im Ordner „Downloads“. Öffne ihn dort und teile ihn von dort. (Hinweis: {0})', [teilFehler]), 12000);
       else if (!still) toast(abw1('Gespeichert: {0} (Ordner „Downloads“).', [erg.name]));
     }
