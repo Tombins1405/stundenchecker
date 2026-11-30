@@ -5826,7 +5826,7 @@
         var ps = (d.pausen || []).filter(function (x) { return x.von && x.bis; }).map(function (x) { return x.von + '-' + x.bis; }).join(', ');
         var tour = (d.kunden || []).map(function (k) { return k.name; }).filter(Boolean).join(', '), prt = m.praemien ? prTag(d) : '';
         var fz = fahrzeugeVon(d).filter(function (f) { return f.kfz; }), wk = WD[E.weekday(r.datum)];
-        var fc = fz.map(function (f) { return kfzRgb(f.kfz); }), eine = fc.length && fc.every(function (c) { return c && fc[0] && c.join() === fc[0].join(); }) ? fc[0] : null;
+        var fc = fz.map(function (f) { return kfzRgb(f.kfz); }), eine = null; /* Farbe nur bei km Beginn, km Ende und KFZ, nie die ganze Zeile */
         var spz = function (k) { return { l: fz.map(function (f, i) { return { t: f[k] == null ? '' : String(f[k]), c: fc[i] }; }) }; }; /* je Fahrzeug eine Zeile in der Zelle, in seiner Farbe */
         rows.push({ c: eine, cells: ['' + kw(r.datum), wk, fmtDate(r.datum).replace(/\.(\d{4})$/, '.' + String(r.datum).slice(2, 4)), d.von || (r.status !== 'arbeit' ? String(art(r)).replace(/\s*\(.*\)\s*$/, '') : ''), d.bis || '', spz('kmVon'), spz('kmBis'), spz('kfz'), tour, ps, { t: nor ? fh(nor / 60) : (cr ? '(' + fh(cr / 60) + ')' : ''), c: 'schwarz' }, { t: ue ? fh(ue / 60) : '', c: 'schwarz' }, { t: r.diaetenStd && !m.diaetenLeer ? fh(r.diaetenStd) : '', c: 'schwarz' }, prt] }); /* Stunden immer schwarz */
       });
