@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261130201022">
+<link rel="stylesheet" href="style.css?v=20261130204757">
 </head>
 <body>
 
@@ -745,6 +745,8 @@
       <div class="field" hidden><label for="rb-name">Name auf den Berichten</label><input type="text" id="rb-name" maxlength="60" autocomplete="name"></div>
       
       <div class="field"><label for="rb-mail">E-Mail der Firma (optional)</label><input type="email" id="rb-mail" maxlength="100" autocomplete="off"></div>
+      <div class="field"><label for="rb-rechts">Zweiter Name rechts oben auf den Berichten (optional)</label><input type="text" id="rb-rechts" maxlength="60" autocomplete="off"><small>Zum Beispiel die Marke oder Niederlassung, wie sie rechts oben auf dem Formular deiner Firma steht. Links oben steht deine Firma aus „Meine Daten“.</small></div>
+      <div class="field" id="rb-kfzw" hidden><label>Farben für Kennzeichen (optional)</label><small>Gib einem Kennzeichen eine Farbe. Auf dem Tages- und Halbmonatsbericht stehen Kennzeichen und km-Stand dann in dieser Farbe. Hattest du an einem Tag nur Fahrzeuge mit derselben Farbe, ist beim Halbmonatsbericht die ganze Zeile so gefärbt. Ohne Farbe bleibt alles schwarz.</small><div id="rb-kfzf"></div></div>
       
       <label class="check"><input type="checkbox" id="rb-sigon"> Meine Unterschrift auf die Berichte drucken</label>
       <div class="field" id="rb-sigwrap" hidden><label for="rb-sig">Unterschreibe hier mit dem Finger oder der Maus</label><canvas id="rb-sig" width="480" height="150" style="width:100%;max-width:420px;height:auto;aspect-ratio:480/150;border:1px solid var(--line,#bbb);border-radius:8px;background:#fff;touch-action:none"></canvas><label class="btn" for="rb-sigfile" style="align-self:flex-start">Bild deiner Unterschrift wählen</label><input type="file" id="rb-sigfile" accept="image/*" hidden><button type="button" class="linkbtn" id="rb-sigclr" style="align-self:flex-start">Unterschrift löschen</button></div>
@@ -826,21 +828,21 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr = []; window.addEventListener('error', function (e) { try { __scErr.push((e.message || '?') + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || 0)); } catch (x) { } });</script>
-<script>window.APP_VERSION="20261130201022";</script>
-<script src="engine.js?v=20261130201022"></script>
+<script>window.APP_VERSION="20261130204757";</script>
+<script src="engine.js?v=20261130204757"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261130201022"></script>
-<script src="timepicker.js?v=20261130201022"></script>
-<script src="datepicker.js?v=20261130201022"></script>
-<script src="selectpicker.js?v=20261130201022"></script>
-<script src="pdf.js?v=20261130201022"></script>
-<script src="lzread.js?v=20261130201022"></script>
-<script src="app.js?v=20261130201022"></script>
-<script src="auth.js?v=20261130201022"></script>
-<script src="sync.js?v=20261130201022"></script>
-<script src="insights.js?v=20261130201022"></script>
+<script src="firebase-config.js?v=20261130204757"></script>
+<script src="timepicker.js?v=20261130204757"></script>
+<script src="datepicker.js?v=20261130204757"></script>
+<script src="selectpicker.js?v=20261130204757"></script>
+<script src="pdf.js?v=20261130204757"></script>
+<script src="lzread.js?v=20261130204757"></script>
+<script src="app.js?v=20261130204757"></script>
+<script src="auth.js?v=20261130204757"></script>
+<script src="sync.js?v=20261130204757"></script>
+<script src="insights.js?v=20261130204757"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
