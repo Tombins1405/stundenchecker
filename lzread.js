@@ -259,6 +259,28 @@
     });
   }
 
+  // PDF-Seiten als JPG-Bilder (zum Senden, wenn ein Browser keine PDF-Dateien teilen kann, z. B. Samsung Internet). Liefert Blobs, höchstens 10 Seiten.
+  function pdfBilder(bytes, breite, basis) {
+    return ladeLib(basis).then(function (lib) {
+      return lib.getDocument({ data: bytes.slice(0) }).promise.then(function (doc) {
+        var out = [], chain = Promise.resolve(), n = Math.min(doc.numPages, 10);
+        for (var i = 1; i <= n; i++) (function (nr) {
+          chain = chain.then(function () {
+            return doc.getPage(nr).then(function (pg) {
+              var v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: (breite || 1240) / v0.width });
+              var c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+              var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+              return pg.render({ canvasContext: x, viewport: vp }).promise.then(function () {
+                return new Promise(function (ok, fail) { c.toBlob(function (b) { if (b) { out.push(b); ok(); } else fail(new Error('bild')); }, 'image/jpeg', 0.9); });
+              });
+            });
+          });
+        })(i);
+        return chain.then(function () { return out; });
+      });
+    });
+  }
+
   // Kopfdaten für die Einrichtung: Kollektivvertrag, Einstufung, Stundenlohn. Name, Adresse, SV-Nummer und Bankdaten werden nie gelesen.
   var KVMAP = [
     // genauere Fassungen zuerst: Angestellte und Arbeiter desselben Fachverbands haben eigene KVs
@@ -488,6 +510,6 @@
     [/successfactors|\bsap\b/i, 'SAP'], [/p\s*&\s*i\s+loga|\bloga\b/i, 'P&I LOGA'], [/\badp\b/i, 'ADP'], [/personio/i, 'Personio'], [/lexware/i, 'Lexware'],
     [/agenda[\s\-]*(lohn|software)/i, 'Agenda'], [/addison/i, 'Addison'], [/edlohn|eurodata/i, 'eurodata'], [/winline|mesonic/i, 'Mesonic WinLine'], [/abacus/i, 'Abacus'], [/workday/i, 'Workday']];
   function programm(lines) { var t = (lines || []).map(String).join(' \n '); for (var i = 0; i < PROG.length; i++) if (PROG[i][0].test(t)) return PROG[i][1]; return null; }
-  var api = { programm: programm, leseRoh: leseRoh, bauZeilen: bauZeilen, fotoZeilen: fotoZeilen, leseFotos: leseFotos, lesePdfBild: lesePdfBild, rechenprobe: rechenprobe, kopf: kopf,  zeigePdf: zeigePdf, parse: parse, norm: norm, zahl: zahl, NAMEN: NAMEN, zeilenAus: zeilenAus, lesePdf: lesePdf };
+  var api = { programm: programm, leseRoh: leseRoh, bauZeilen: bauZeilen, fotoZeilen: fotoZeilen, leseFotos: leseFotos, lesePdfBild: lesePdfBild, rechenprobe: rechenprobe, kopf: kopf,  zeigePdf: zeigePdf, pdfBilder: pdfBilder, parse: parse, norm: norm, zahl: zahl, NAMEN: NAMEN, zeilenAus: zeilenAus, lesePdf: lesePdf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.StundenLz = api;
 })(typeof window !== 'undefined' ? window : globalThis);
