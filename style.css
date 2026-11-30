@@ -1135,3 +1135,5 @@ input.feld-fehler { border-color: var(--bad) !important; box-shadow: 0 0 0 2px r
 .miakarte .mk-wichtig .mk-stufe { background: #ea580c; }
 .miakarte .mk-dringend .mk-stufe { background: #dc2626; }
 @media (prefers-reduced-motion: reduce) { #mia-bubble.mia-dringend { animation: none; } }
+
+a.btn { text-decoration: none; display: inline-block; text-align: center; }
