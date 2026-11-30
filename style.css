@@ -1121,3 +1121,17 @@ input.feld-fehler { border-color: var(--bad) !important; box-shadow: 0 0 0 2px r
 #k-jahr-chart .jhit { cursor: pointer; }
 .jinfo { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--soft, rgba(0,0,0,.04)); }
 .jinfo p { margin: 0 0 6px; }
+/* Mia-Farbsystem: wichtig = orange, dringend = rot */
+.mia-stufe { display: inline-block; font-size: .75rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #fff; border-radius: 999px; padding: 2px 10px; margin-bottom: 6px; }
+#mia-bubble.mia-wichtig { border: 3px solid #f97316; box-shadow: 0 0 0 4px rgba(249,115,22,.18), 0 8px 24px rgba(0,0,0,.18); }
+#mia-bubble.mia-wichtig .mia-stufe { background: #ea580c; }
+#mia-bubble.mia-dringend { border: 3px solid #dc2626; box-shadow: 0 0 0 4px rgba(220,38,38,.22), 0 8px 24px rgba(0,0,0,.2); animation: miaPuls 1.6s ease-in-out 3; }
+#mia-bubble.mia-dringend .mia-stufe { background: #dc2626; }
+#mia-bubble.mia-dringend #mia-text { color: #991b1b; font-weight: 600; }
+@keyframes miaPuls { 50% { box-shadow: 0 0 0 9px rgba(220,38,38,.12), 0 8px 24px rgba(0,0,0,.2); } }
+.miakarte .mk-zeile.mk-wichtig { border-left: 5px solid #f97316; padding-left: 10px; }
+.miakarte .mk-zeile.mk-dringend { border-left: 5px solid #dc2626; padding-left: 10px; background: rgba(220,38,38,.05); }
+.miakarte .mk-stufe { display: inline-block; font-size: .72rem; font-weight: 800; text-transform: uppercase; color: #fff; border-radius: 999px; padding: 1px 9px; }
+.miakarte .mk-wichtig .mk-stufe { background: #ea580c; }
+.miakarte .mk-dringend .mk-stufe { background: #dc2626; }
+@media (prefers-reduced-motion: reduce) { #mia-bubble.mia-dringend { animation: none; } }
