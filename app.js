@@ -5159,7 +5159,7 @@
       var n = fristTage(f); if (n === null || f.mia === 'nie' || n > (+f.vorlauf || 30) || f.spaet === todayISO()) return;
       if (f.mia === 'einmal') { if (n <= 0 ? f.m2 : f.m1) return; }
       var txt = (f.name || 'Frist') + ': ' + (n < 0 ? 'ist abgelaufen. Erneuere es so bald wie möglich.' : n === 0 ? 'läuft heute ab. Erneuere es jetzt.' : 'läuft bald ab. Plane die Erneuerung ein.') + ' ' + fmtDate(f.ablauf);
-      out.unshift({ k: 'frist_' + f.id, pose: 'eyes', text: txt });
+      out.unshift({ k: 'frist_' + f.id, pose: 'eyes', text: txt, stufe: n <= 7 ? 'dringend' : 'wichtig' }); // ab Warnbeginn orange, in den letzten 7 Tagen und nach Ablauf rot
       if (f.mia === 'einmal') { if (n <= 0) f.m2 = true; else f.m1 = true; save(); }
     });
   }
