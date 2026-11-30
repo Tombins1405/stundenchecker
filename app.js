@@ -5838,7 +5838,6 @@
         rows.push({ cells: ['', '', '', '', '', '', '', '', '', 'Summe', fh(sN / 60), fh(sU / 60), m.diaetenLeer ? '' : fh(sD), ''], bold: true });
         rows.push(['', '', '', '', '', '', '', '', '', 'davon Üst. 50 %', '', fh(sU50 / 60), '', '']);
         rows.push(['', '', '', '', '', '', '', '', '', 'davon Üst. 100 %', '', fh(sU100 / 60), '', '']);
-        if (sC) rows.push(['', '', '', '', '', '', '', '', '', '(bezahlt frei)', '(' + fh(sC / 60) + ')', '', '', '']);
       } else if (m.diaeten) rows.push({ cells: ['', '', '', '', '', '', '', '', '', 'Summe', '', '', m.diaetenLeer ? '' : fh(sD), ''], bold: true });
       var tCols = [{ w: 22 }, { w: 24 }, { w: 52 }, { w: 40 }, { w: 36 }, { w: 48, al: 'r' }, { w: 48, al: 'r' }, { w: 56 }, { w: 60 }, { w: 70 }, { w: 40, al: 'r' }, { w: 36, al: 'r' }, { w: 40, al: 'r' }, { w: 60 }];
       var tHead = ['KW', 'Tag', 'Datum', 'Beginn', 'Ende', 'km Beginn', 'km Ende', 'KFZ', owZ.one, 'Ruhepause', 'Normal Std.', 'Über-Std.', 'Tagesgeld Std.', 'Prämien'];
