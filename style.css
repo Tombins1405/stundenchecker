@@ -1146,3 +1146,5 @@ a.btn { text-decoration: none; display: inline-block; text-align: center; }
 .kfzf-c.an { box-shadow: 0 0 0 3px var(--accent, #1a73e8), 0 1px 3px rgba(0,0,0,.3); }
 .kfzf-c.an::after { content: ''; position: absolute; left: 9px; top: 5px; width: 8px; height: 13px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg); }
 .rbsub { margin-left: 26px; }
+.kfzf-c.besetzt { opacity: .28; box-shadow: 0 0 0 1px var(--line); cursor: not-allowed; }
+.kfzf-c.besetzt::after { content: ''; position: absolute; left: 50%; top: 3px; bottom: 3px; width: 3px; margin-left: -1.5px; background: #fff; transform: rotate(45deg); border-radius: 2px; }

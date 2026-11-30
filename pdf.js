@@ -42,7 +42,7 @@
         // Zelle: Text (mit \n für eigene Zeilen) oder { l: [{ t, c }] } mit Farbe je Zeile; c = [r, g, b]
         function zeilen(c, i, bold, rc) {
           var out = [], ls = (c && typeof c === 'object') ? (c.l || [{ t: c.t, c: c.c }]) : [{ t: c }];
-          ls.forEach(function (z) { String(z.t == null ? '' : z.t).split('\n').forEach(function (s0) { wrap(s0, fs, cols[i].w - 2 * px, bold).forEach(function (w0) { out.push({ t: w0, c: z.c || (c && c.c) || rc }); }); }); });
+          ls.forEach(function (z) { String(z.t == null ? '' : z.t).split('\n').forEach(function (s0) { wrap(s0, fs, cols[i].w - 2 * px, bold).forEach(function (w0) { var col = z.c !== undefined ? z.c : (c && typeof c === 'object' && c.c !== undefined ? c.c : rc); out.push({ t: w0, c: Array.isArray(col) ? col : null }); }); /* c: 'schwarz' = nie einfärben */ }); });
           return out.length ? out : [{ t: '' }];
         }
         function hoehe(cells, bold, ex, isHead) { var n = Math.max.apply(null, cells.map(function (c, i) { return zeilen(c, i, bold).length; })), h = n * lh + pad; if (!isHead && h < minRow) h = minRow; if (ex && ex.minH && h < ex.minH) h = ex.minH; return h; }
