@@ -3534,7 +3534,7 @@
 
     // Diäten
     var d = w.diaeten;
-    if (d.modell !== 'aus' && m.brutto > 0) {
+    if (d.modell !== 'aus' && m.brutto > 0 && !(day.ho && (day.diaeten === null || day.diaeten === undefined || day.diaeten === ''))) { // im Homeoffice keine Diäten (außer selbst eingetragen)
       var std;
       if (day.diaeten !== null && day.diaeten !== undefined && day.diaeten !== '' && !w.kvDiaet) std = +day.diaeten;
       else if (d.vorschlag === 'netto') std = m.netto / 60;
@@ -3869,6 +3869,7 @@
     // Manche Lohnzettel zeigen bei Diäten nur den Betrag in Euro, keine Stunden.
     { key: 'dEuro',    label: 'Diäten (Betrag in Euro)', unit: '€', pflicht: false, nurAlle: true, faktor: 'euro', hole: function (s) { return s.diaetenBetrag; } },
     // Dienstreisen (Baustein „Dienstreisen“): Betrag vom Lohnzettel gegen den Mindestanspruch laut Kollektivvertrag. Mehr zahlen darf die Firma immer.
+    { key: 'hoEuro',   label: 'Telearbeitspauschale (Euro)', unit: '€', ho: true, faktor: 'euro', hole: function () { return null; } },
     { key: 'rTag',     label: 'Dienstreise: Tagesgeld (Euro)', unit: '€', reise: 'tag', faktor: 'euro', hole: function () { return null; } },
     { key: 'rNacht',   label: 'Dienstreise: Nächtigungsgeld (Euro)', unit: '€', reise: 'nacht', faktor: 'euro', hole: function () { return null; } },
     { key: 'rKm',      label: 'Dienstreise: Kilometergeld (Euro)', unit: '€', reise: 'km', faktor: 'euro', hole: function () { return null; } },
@@ -3891,6 +3892,7 @@
     var ueberWeniger = !!(lz && hasNum(lz.ueber) && summe && +lz.ueber < (summe.ueberStd || 0) - 0.25); // Lohnzettel hat weniger Überstunden: vielleicht aufs Zeitausgleich-Konto gebucht, dann die Zeile gleich zeigen
     AB_ZEILEN.forEach(function (z) {
       var v = lz && lz[z.key], has = hasNum(v);
+      if (z.ho) { if (!(summe && summe.hoTage > 0) && !has) return; rows.push({ key: z.key, label: z.label, unit: '€', app: null, lz: has ? +v : null, diff: null, status: 'info' }); return; } // nur zur Info: die Firma muss sie nicht zahlen
       if (z.reise) {
         var rs = summe && summe.reise; if (!rs || (!(rs.tage > 0) && !has)) return;
         if (z.reise === 'tag' && rs.ohneTag && !has) return; // Tagesgeld = Diäten laut KV, steht schon in der Diäten-Zeile

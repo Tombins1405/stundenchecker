@@ -6,6 +6,7 @@
   function normMon(s) { return String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss'); }
   // Bezeichnung -> Zeile im Lohnzettel-Abgleich. Reihenfolge zählt. null = nicht übernehmen.
   var REGELN = [
+    [/telearbeit|homeoffice|^hopausch/, 'hoEuro'], // Telearbeitspauschale (Euro)
     [/feiertagsarbeit/, 'ftarbeit'],
     [/^(sonntags?|feiertags?|sonnundfeiertags?|sonnfeiertags?|sonnufeiertags?)zusch/, 'zuschlag'], // eigener Zuschlag für Sonn- und Feiertagsstunden
     [/zuschl|zusch|zuschlag/, null],
@@ -24,7 +25,7 @@
     [/diaten|aufwandsentsch|taggeld|tagesgeld|reisekosten|verpflegung|ubernacht|spesen|auslosung/, 'dStd'],
     [/^lohn$|^stundenlohn|^normalstunden|^arbeitszeit|^normalarbeitszeit|^gehalt|^lohn/, 'lohn']
   ];
-  var NAMEN = { lohn: 'Lohn', ueber: 'Überstunden', feiertag: 'Feiertagslohn', ftarbeit: 'Feiertagsarbeit (gearbeitete Stunden am Feiertag)', zuschlag: 'Sonn- und Feiertagszuschlag (Stunden mit Zuschlag)', ueberHoch: 'davon Überstunden mit höherem Zuschlag (Sonntag, Feiertag)', urlaub: 'Urlaub', krank: 'Krankenstand', pflege: 'Pflegefreistellung', dStd: 'Diäten (Stunden)', dEuro: 'Diäten (Betrag in Euro)', rTag: 'Dienstreise: Tagesgeld (Euro)', rNacht: 'Dienstreise: Nächtigungsgeld (Euro)', rKm: 'Dienstreise: Kilometergeld (Euro)', sonder: 'Sonderurlaub', zaKonto: 'Zeitausgleich-Konto (Zuwachs)', urlaubSaldo: 'Resturlaub (Arbeitstage)' };
+  var NAMEN = { lohn: 'Lohn', ueber: 'Überstunden', feiertag: 'Feiertagslohn', ftarbeit: 'Feiertagsarbeit (gearbeitete Stunden am Feiertag)', zuschlag: 'Sonn- und Feiertagszuschlag (Stunden mit Zuschlag)', ueberHoch: 'davon Überstunden mit höherem Zuschlag (Sonntag, Feiertag)', urlaub: 'Urlaub', krank: 'Krankenstand', pflege: 'Pflegefreistellung', dStd: 'Diäten (Stunden)', dEuro: 'Diäten (Betrag in Euro)', hoEuro: 'Telearbeitspauschale (Euro)', rTag: 'Dienstreise: Tagesgeld (Euro)', rNacht: 'Dienstreise: Nächtigungsgeld (Euro)', rKm: 'Dienstreise: Kilometergeld (Euro)', sonder: 'Sonderurlaub', zaKonto: 'Zeitausgleich-Konto (Zuwachs)', urlaubSaldo: 'Resturlaub (Arbeitstage)' };
   function zahl(s) { return parseFloat(String(s).replace(/\./g, '').replace(',', '.')); }
   function monat(lines) {
     for (var i = 0; i < lines.length; i++) {
@@ -151,6 +152,7 @@
       if (lines.foto && !rk && gelernt[n] === undefined) return; // Foto: nur Zeilen mit bekannter Bezeichnung, sonst entstehen Zeilen aus Lesefehlern
       var euroZ = rk && rk[1] === 'dStd' && /verpfleg|ubernacht|spesen|auslos/.test(n); if (euroZ && key === null && nums.length > 1) pos = nums.length - 1; // „12 Tage × 28,00 = 336,00“: der Betrag steht hinten
       var menge = zahl(nums[pos]); if (isNaN(menge)) return;
+      if (key === null && rk && rk[1] === 'hoEuro') { key = 'hoEuro'; pos = nums.length - 1; menge = zahl(nums[pos]); }
       if (key === null && rk && bauArt[n] === undefined) { if (rk[1] === 'dStd' && (nums.length === 1 || euroZ)) { key = 'dEuro'; } else if (menge <= 400) key = rk[1]; }
       if (gelernt['$reise'] && gelernt[n] === undefined && (key === 'dEuro' || key === 'dStd' || (!key && /kilometergeld|^kmgeld|kilometer|nachtig|nachtgeld|ubernacht|entfernungszul/.test(n)))) { key = /nacht|ubernacht|quartier|hotel/.test(n) ? 'rNacht' : /kilometer|kmgeld/.test(n) ? 'rKm' : 'rTag'; pos = nums.length - 1; menge = zahl(nums[pos]); } // Dienstreisen (Angestellte): Beträge in Euro, der Betrag steht hinten
       if (key && !(gelernt[n] !== undefined) && used[key]) key = null; // dieselbe Art nie zweimal vorbelegen
