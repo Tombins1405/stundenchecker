@@ -1205,8 +1205,23 @@
     if (!mx) { box.parentNode.hidden = true; return; }
     box.parentNode.hidden = false;
     var W = 340, H = 150, bw = 20, g = (W - 12 * bw) / 13, o = '<svg viewBox="0 0 ' + W + ' ' + (H + 22) + '" role="img" aria-label="' + y + '">';
-    hh.forEach(function (v, k) { var bh = Math.round(v / mx * (H - 18)), bx = g + k * (bw + g); o += '<rect class="jb' + (k + 1 === ui.m ? ' cur' : '') + '" x="' + bx + '" y="' + (H - bh) + '" width="' + bw + '" height="' + bh + '" rx="3"/>' + (v ? '<text x="' + (bx + bw / 2) + '" y="' + (H - bh - 4) + '">' + Math.round(v) + '</text>' : '') + '<text x="' + (bx + bw / 2) + '" y="' + (H + 15) + '">' + (k + 1) + '</text>'; });
-    box.innerHTML = o + '</svg>';
+    hh.forEach(function (v, k) { var bh = Math.round(v / mx * (H - 18)), bx = g + k * (bw + g); o += '<rect class="jb' + (k + 1 === ui.m ? ' cur' : '') + '" x="' + bx + '" y="' + (H - bh) + '" width="' + bw + '" height="' + bh + '" rx="3"/>' + (v ? '<text x="' + (bx + bw / 2) + '" y="' + (H - bh - 4) + '">' + Math.round(v) + '</text>' : '') + '<text x="' + (bx + bw / 2) + '" y="' + (H + 15) + '">' + (k + 1) + '</text>' + (v ? '<rect class="jhit" data-jm="' + (k + 1) + '" x="' + (bx - g / 2) + '" y="0" width="' + (bw + g) + '" height="' + (H + 22) + '" fill="transparent"/>' : ''); });
+    box.innerHTML = o + '</svg><div id="k-jahr-info" class="jinfo" hidden></div>';
+    box.onclick = function (ev) { var t = ev.target.closest && ev.target.closest('[data-jm]'); if (t) jahrInfo(y, +t.getAttribute('data-jm')); };
+  }
+  function jahrInfo(y, m) { // Antippen einer Säule: was steckt in dem Monat (Arbeit, Urlaub, Krank, Plus/Minus), Sprung zum Monat
+    var el = $('#k-jahr-info'), s = null; if (!el) return; try { s = E.calcMonth(data, y, m, todayISO(), { ohneSpaeter: true }).summe; } catch (e) { } if (!s) return;
+    var fertig = y < new Date().getFullYear() || (y === new Date().getFullYear() && m < new Date().getMonth() + 1), t = [];
+    t.push(abw1(abwLab('Gearbeitet: {0} h'), [fh(s.istStd || 0)]));
+    if (s.urlaub) t.push(abw1(abwLab('Urlaub: {0} Tage'), [s.urlaub]));
+    if (s.krank) t.push(abw1(abwLab('Krank: {0} Tage'), [s.krank]));
+    if (s.za) t.push(abw1(abwLab('Zeitausgleich: {0} Tage'), [s.za]));
+    if (s.feiertageBezahlt) t.push(abw1(abwLab('Feiertage: {0}'), [s.feiertageBezahlt]));
+    if (fertig) t.push(abw1(abwLab('Plus/Minus im Monat: {0} h'), [(s.ueberStd > 0 ? '+' : s.ueberStd < 0 ? '−' : '') + fh(Math.abs(s.ueberStd || 0))]));
+    el.innerHTML = '<p><strong>' + esc(MON[m - 1] + ' ' + y) + '</strong><br>' + esc(t.join(' · ')) + '</p>' + (s.urlaub || s.krank || s.za ? '<p class="sub">' + esc(abwLab('Urlaub, Krankenstand und Zeitausgleich zählen nicht als gearbeitete Stunden, deshalb ist die Säule dann niedriger.')) + '</p>' : '') +
+      '<button type="button" class="btn" id="k-jahr-go">' + esc(abwLab('Monat ansehen')) + '</button>';
+    el.hidden = false;
+    $('#k-jahr-go').onclick = function () { ui.y = y; ui.m = m; var sb = $('[data-seg="monat"]'); if (sb) sb.click(); renderMonat(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   }
   function renderStdKartei() {
     var box = $('#k-std'); if (!box) return;
@@ -2083,7 +2098,7 @@
     $('#e-an').value = an.t || '';
     $('#e-an-box').open = !!(an.t || an.w);
     anChips();
-    $('#e-an-ts').textContent = an.ts ? ('Eingetragen am ' + fmtStamp(an.ts) + (an.tm ? ', zuletzt geändert am ' + fmtStamp(an.tm) : '')) : '';
+    $('#e-an-ts').textContent = an.ts ? ('Eingetragen am ' + fmtStamp(an.ts) + (an.tm ? ', zuletzt geändert am ' + fmtStamp(an.tm) : '') + (an.tk ? ', ' + abw1(abwLab('Tippfehler ausgebessert am {0}'), [fmtStamp(an.tk)]) : '')) : '';
   }
   function anChips() {
     var d = ui.edDraft, an = d.an || {};
@@ -2094,13 +2109,26 @@
     var d = ui.edDraft; if (!d.an) d.an = {};
     if (v) d.an[k] = v; else delete d.an[k];
   }
+  function nurTippfehler(a, b) { // kleine Ausbesserung: gleiche Zahlen, höchstens ein paar Buchstaben anders
+    if (a === b) return false; if ((a.match(/\d+/g) || []).join(',') !== (b.match(/\d+/g) || []).join(',')) return false;
+    var n = a.length, m = b.length; if (Math.abs(n - m) > 4) return false; var p = [], i, j; for (j = 0; j <= m; j++) p[j] = j;
+    for (i = 1; i <= n; i++) { var q = [i]; for (j = 1; j <= m; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; }
+    return p[m] <= Math.max(3, Math.round(Math.max(n, m) * 0.05));
+  }
   function anFinal(out, alt) { // Zeitstempel setzen: beim ersten Eintrag "ts", bei späterer Änderung "tm"
     var an = out.an || {}, t = (an.t || '').trim(), w = an.w || '';
     if (!t && !w) { delete out.an; return; }
     var n = { w: w || undefined, t: t || undefined }, now = new Date().toISOString();
     var oa = (alt && alt.an) || null;
     if (!oa || (!oa.t && !oa.w)) n.ts = now;
-    else { n.ts = oa.ts || now; if (oa.st) n.st = oa.st; if ((oa.t || '') !== t || (oa.w || '') !== w) n.tm = now; else { if (oa.tm) n.tm = oa.tm; if (oa.sm) n.sm = oa.sm; } }
+    else {
+      n.ts = oa.ts || now; if (oa.st) n.st = oa.st;
+      var anders = (oa.t || '') !== t || (oa.w || '') !== w;
+      if (anders && (oa.w || '') === w && nurTippfehler(oa.t || '', t)) { // nur Tippfehler: Zeitpunkt der Eintragung bleibt, die Ausbesserung wird eigens vermerkt
+        if (oa.tm) n.tm = oa.tm; if (oa.sm) n.sm = oa.sm; n.tk = now; n.t0 = oa.t0 || oa.t;
+      } else if (anders) n.tm = now;
+      else { if (oa.tm) n.tm = oa.tm; if (oa.sm) n.sm = oa.sm; if (oa.tk) n.tk = oa.tk; if (oa.t0) n.t0 = oa.t0; }
+    }
     if (!n.w) delete n.w; if (!n.t) delete n.t;
     out.an = n;
   }
@@ -2109,19 +2137,19 @@
   function anListe() {
     return Object.keys(data.days).sort().filter(function (k) { var x = data.days[k].an; return x && (x.t || x.w); }).map(function (k) {
       var d = data.days[k], x = d.an;
-      return { datum: k, art: E.STATUS[d.status] ? E.STATUS[d.status].name : '', w: x.w ? AN_ART[x.w] : '', t: x.t || '', ts: x.ts ? fmtStamp(x.ts) : '', tm: x.tm ? fmtStamp(x.tm) : '', sv: (x.tm ? x.sm : x.st) ? fmtStamp(x.tm ? x.sm : x.st) : '' };
+      return { datum: k, art: E.STATUS[d.status] ? E.STATUS[d.status].name : '', w: x.w ? AN_ART[x.w] : '', t: x.t || '', ts: x.ts ? fmtStamp(x.ts) : '', tm: x.tm ? fmtStamp(x.tm) : '', tk: x.tk ? fmtStamp(x.tk) : '', sv: (x.tm ? x.sm : x.st) ? fmtStamp(x.tm ? x.sm : x.st) : '' };
     });
   }
   function anRender() {
     var box = $('#an-list'); if (!box) return;
     var l = anListe(), sh = abwSummeHtml(abwListe());
     box.innerHTML = sh + (l.length ? l.map(function (x) {
-      return '<div class="anrow"><strong>' + esc(fmtShort(x.datum)) + ' · ' + esc(x.art) + '</strong>' + (x.w ? '<div>' + esc(x.w) + '</div>' : '') + (x.t ? '<div>' + esc(x.t) + '</div>' : '') + '<small>Eingetragen am ' + esc(x.ts) + (x.tm ? ', geändert am ' + esc(x.tm) : '') + '</small>' + (x.sv ? '<small>Vom Server bestätigt am ' + esc(x.sv) + '</small>' : '') + '</div>';
+      return '<div class="anrow"><strong>' + esc(fmtShort(x.datum)) + ' · ' + esc(x.art) + '</strong>' + (x.w ? '<div>' + esc(x.w) + '</div>' : '') + (x.t ? '<div>' + esc(x.t) + '</div>' : '') + '<small>Eingetragen am ' + esc(x.ts) + (x.tm ? ', geändert am ' + esc(x.tm) : '') + (x.tk ? ', ' + esc(abw1(abwLab('Tippfehler ausgebessert am {0}'), [x.tk])) : '') + '</small>' + (x.sv ? '<small>Vom Server bestätigt am ' + esc(x.sv) + '</small>' : '') + '</div>';
     }).join('') : '<p class="hint">Noch keine Notizen. Du findest das Notizfeld in Erfassen bei jedem Tag.</p>');
   }
   function anText() {
     return 'Notizen zu meinen Arbeitstagen (aus dem Stunden-Checker)\n\n' + abwSummeText(abwListe()) + anListe().map(function (x) {
-      return fmtShort(x.datum) + ' · ' + x.art + (x.w ? '\n' + x.w : '') + (x.t ? '\n' + x.t : '') + '\nEingetragen am ' + x.ts + (x.tm ? ', geändert am ' + x.tm : '') + (x.sv ? '\nVom Server bestätigt am ' + x.sv : '');
+      return fmtShort(x.datum) + ' · ' + x.art + (x.w ? '\n' + x.w : '') + (x.t ? '\n' + x.t : '') + '\nEingetragen am ' + x.ts + (x.tm ? ', geändert am ' + x.tm : '') + (x.tk ? ', ' + abw1(abwLab('Tippfehler ausgebessert am {0}'), [x.tk]) : '') + (x.sv ? '\nVom Server bestätigt am ' + x.sv : '');
     }).join('\n\n');
   }
 
@@ -4316,8 +4344,8 @@
     if (t.tagName === 'INPUT' && id && id.indexOf('ab-') === 0) {
       var key = monthKey(), f = id.slice(3), o = data.abgleich[key] || (data.abgleich[key] = {});
       var num = parseFloat(String(t.value).replace(',', '.'));
-      o[f] = (t.value === '' || isNaN(num)) ? null : num; delete o.test;
-      var any = Object.keys(o).some(function (k) { return k !== 'test' && k !== 'gelesen' && o[k] != null; });
+      o[f] = (t.value === '' || isNaN(num)) ? null : num; delete o.test; if (f === 'brutto') delete o.bruttoLz; // selbst eingetragen: Lohnzettel-Einlesen überschreibt es nicht mehr
+      var any = Object.keys(o).some(function (k) { return k !== 'test' && k !== 'gelesen' && k !== 'bruttoLz' && o[k] != null; });
       if (!any) delete data.abgleich[key];
       save(); paintAbgleich();
       if (f === 'ueber' && ui.summe && !ui.abAlle) { // die Zeile „Zeitausgleich-Konto“ kommt dazu oder fällt weg, sobald die Überstunden vom Lohnzettel abweichen
@@ -6200,6 +6228,7 @@
       lm[z.norm] = it.key || '-'; if (it.key) sum[it.key] = (sum[it.key] || 0) + menge;
     });
     Object.keys(sum).forEach(function (k) { cur[k] = Math.round(sum[k] * 100) / 100; n++; }); if (n) cur.gelesen = true;
+    if (res.brutto && (cur.brutto == null || cur.brutto === '' || cur.bruttoLz)) { cur.brutto = res.brutto; cur.bruttoLz = true; n++; cur.gelesen = true; } // Bruttobezüge vom Lohnzettel (selbst eingetragene bleiben)
     if (res.satz && sum.lohn != null) { cur.satz = res.satz; n++; } if (res.dSatz && sum.dStd != null) { cur.dSatz = res.dSatz; n++; }
     (res.sonder || []).forEach(function (q) { // Sonderzahlung vom Lohnzettel: „Laut Lohnzettel“ in der Karte Sonderzahlungen vorbelegen
       var l = sndList(), e = l.filter(function (x) { return x.art === q.art && +x.jahr === mo.y; })[0];

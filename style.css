@@ -1117,3 +1117,7 @@ input.feld-fehler { border-color: var(--bad) !important; box-shadow: 0 0 0 2px r
 .reisebox .cmp td:first-child { white-space: nowrap; }
 .reisebox .rhint { color: var(--panel-dim); font-size: .86rem; margin: 6px 0 0; line-height: 1.4; }
 .reisebox .rhint strong { color: var(--panel-ink); }
+/* Jahr: Säule antippen */
+#k-jahr-chart .jhit { cursor: pointer; }
+.jinfo { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--soft, rgba(0,0,0,.04)); }
+.jinfo p { margin: 0 0 6px; }

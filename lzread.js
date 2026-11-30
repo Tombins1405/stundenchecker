@@ -81,6 +81,17 @@
   // Nur, wenn im ganzen Zettel keine Zahl mit Komma vorkommt (oder der Nutzer es so gelernt hat), und nur in Lohnzeilen:
   // Lohnart-Nummern vorne („3000 Gehalt“), Datum, Jahr, Postleitzahl, SV-Nummer, Personal- und Kostenstellen-Nummern bleiben, wie sie sind.
   var KOPF = /iban|bic\b|@|tel\.|sv-?nr|sv-?nummer|versicherungsn|geb\.|stra(ss|ß)e|\bstr\.|platz|gasse|weg\b|allee|lände|zeile\b|\bkai\b|\bring\b|gürtel|gmbh|\bkg\b|\bag\b|eintritt|austritt|ersteintr|datum|\bdn\b|\bdg\b|pers(onal)?\.?-?nr|personalnummer|kostenst|kst\b|abteil|tarif|bvk|beitragsgr|steuernr|uid|firmenbuch|seite|blatt|fortsetzung|telefon|fax|www|e-mail/i;
+  // Summe der Bruttobezüge des Monats (nicht SV-/Lohnsteuer-Brutto, nicht Jahressummen, nicht das Grundgehalt)
+  function bruttoSumme(lines) {
+    var best = null;
+    (lines || []).forEach(function (ln) {
+      var t = String(ln).toLowerCase().replace(/\u00a0/g, ' ').trim();
+      if (/\b(sv|lst|lohnsteuer|sozialvers|sonderz|jahr|kumul|bisher|steuerpfl|bemessung|netto)/.test(t)) return;
+      var m = /^(?:\d{1,6}\s+)?(?:summe\s+)?(brutto\s*bez(?:ü|ue)ge|bruttobez(?:ü|ue)ge|brutto\s+gesamt|gesamt\s*brutto|summe\s+brutto|bruttoentgelt\s+gesamt|brutto)\b[^\d]{0,25}?(\d{1,3}(?:\.\d{3})*,\d\d|\d+,\d\d)(?:\s|$|€)/.exec(t);
+      if (!m) return; var v = zahl(m[2]); if (v > 0 && (best === null || v > best)) best = v;
+    });
+    return best;
+  }
   function tsd(g) { g = g.replace(/^0+(?=\d)/, '') || '0'; return g.replace(/\B(?=(\d{3})+$)/g, '.'); } // 2415 → 2.415 (Tausenderpunkt wie auf normalen Lohnzetteln)
   function ohneKomma(lines, fmt) {
     var txt = lines.join('\n');
@@ -192,7 +203,7 @@
       if (ok0.an && me > 0 && sa > 0 && be > 0) [1, 100, 1000, 10000].some(function (dv) { if (sa / dv < 200 && Math.abs(me * sa / dv - be) <= 0.05) { sa = sa / dv; return true; } return false; }); // ohne Kommas: Satz mit mehr Nachkommastellen (14,3800) richtig stellen
       if (me > 0 && sa > 0 && sa < 200 && be > 0 && Math.abs(me * sa - be) <= 0.03) saetze[art] = Math.round(sa * 10000) / 10000;
     });
-    return { monat: monat(lines), zeilen: zeilen, sonder: sonder, satz: saetze.satz || null, dSatz: saetze.dSatz || null, aufroll: aufroll, ohneKomma: ok0.an, lines: lines };
+    return { monat: monat(lines), zeilen: zeilen, sonder: sonder, satz: saetze.satz || null, dSatz: saetze.dSatz || null, aufroll: aufroll, brutto: bruttoSumme(lines), ohneKomma: ok0.an, lines: lines };
   }
   // Aus pdf.js-Textstücken Zeilen bauen (gleiche Höhe = eine Zeile).
   function zeilenAus(items) {
