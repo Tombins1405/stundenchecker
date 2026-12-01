@@ -109,6 +109,17 @@
         db().collection('statistik').doc(anonId() + '_berichte').set({ monat: 'berichte', beruf: info.beruf || null, paket: info.paket || null, land: info.land || null, firma: fi, berichte: l, t: stamp() }).catch(function () {});
       } catch (e) {}
     },
+    // Zähler: nur Summen (wie viele Lohnzettel geprüft, wie viele Abweichungen, wie viel fehlt), je Beruf. Kein Name, keine E-Mail, keine Firma, keine einzelnen Zeilen.
+    // Läuft für alle, außer man schaltet es in den Einstellungen aus (data.profil.zaehlerNein). Je Gerät ein Dokument, wird überschrieben.
+    zaehler: function (z) {
+      if (!ON || !z) return;
+      try { if (localStorage.getItem('stundenchecker.probe.active') === '1') return; } catch (e) {}
+      try {
+        var info = (app().info && app().info()) || {}, sig = JSON.stringify([z, info.beruf, info.paket]), k = 'stundenchecker.zaehlsig';
+        if (rd(k) === sig) return; wr(k, sig);
+        db().collection('statistik').doc(anonId() + '_zaehler').set({ monat: 'zaehler', beruf: info.beruf || null, paket: info.paket || null, land: info.land || null, z: z, t: stamp() }).catch(function () {});
+      } catch (e) {}
+    },
     // Anonyme Abweichungs-Statistik, nur mit Einwilligung: Beruf, Zeilen, Status, Größe grob (0,5 h)
     statistik: function (monat, rows) {
       if (!ON || !consent().statistik || !rows || !rows.length) return;

@@ -738,6 +738,18 @@
   }
   // Zwei Blöcke, überall gleich: A = Aufzeichnung gegen Lohnzettel, B = Handhabung der Firma gegen Kollektivvertrag und Gesetz
   var ABW_A = 'Aufzeichnung gegen Lohnzettel', ABW_B = 'Handhabung der Firma gegen Kollektivvertrag und Gesetz', ABW_BV = 'Schätzung aus deinen Eingaben und Einstellungen, unter Vorbehalt. Prüfe bitte auch deine Eingaben.';
+  /* Zähler (anonym, nur Summen je Beruf): was die App aufgedeckt hat. Ausschaltbar in den Einstellungen bei „Mithelfen“. */
+  function zaehlerDaten() {
+    var l = abwListeAlle(), z = { lz: 0, monate: 0, a: 0, aEur: 0, aStd: 0, b: 0, bEur: 0, bStd: 0 }, mo = {};
+    Object.keys(data.days || {}).forEach(function (d) { mo[d.slice(0, 7)] = 1; }); z.monate = Object.keys(mo).length;
+    Object.keys(data.abgleich || {}).forEach(function (k) { if (data.abgleich[k] && Object.keys(data.abgleich[k]).length) z.lz++; });
+    l.forEach(function (x) { var b = abwIstB(x); if (b) z.b++; else z.a++; if (x.fehl > 0 && x.eur > 0) { if (b) z.bEur += x.eur; else z.aEur += x.eur; } else if (x.fehl > 0 && x.kat !== 'praemien' && x.kat !== 'sonder') { if (b) z.bStd += x.fehl; else z.aStd += x.fehl; } });
+    ['aEur', 'bEur', 'aStd', 'bStd'].forEach(function (k) { z[k] = Math.round(z[k]); }); /* grob gerundet */
+    return z;
+  }
+  function zaehlerSenden() { try { if ((data.profil || {}).zaehlerNein || !window.StundenInsights || !window.StundenInsights.zaehler || !data.settings.length) return; window.StundenInsights.zaehler(zaehlerDaten()); } catch (e) { } }
+  setTimeout(zaehlerSenden, 15000);
+  try { window.__zaehlerTest = zaehlerDaten; } catch (e) { }
   function abwIstB(x) { return x.kat === 'firma' || x.kat === 'kvref'; }
   function abwEuroPm(d) { return (d > 0 ? '+' : d < 0 ? '−' : '') + eur.format(Math.abs(d)); }
   function abwKvZeilen(l, lab) {
@@ -1201,7 +1213,7 @@
     $('#ab-result').innerHTML = html;
     abBericht(rows, given, lz, bad);
     var kz = $('#ab-korr'); if (kz && !kz.contains(document.activeElement) && kz.querySelector('.rg')) renderAbKorr();
-    if (given) { ins('abgleich_geprueft'); try { if (window.StundenInsights && mv.voll && !(ui.y > new Date().getFullYear() || (ui.y === new Date().getFullYear() && ui.m >= new Date().getMonth() + 1))) window.StundenInsights.statistik(monthKey(), rows.filter(function (r) { return r.status !== 'offen' && r.status !== 'info'; }).map(function (r) { return { z: r.key.indexOf('pr_') === 0 ? 'praemie' : r.key, s: r.status, d: r.diff == null ? null : Math.round(r.diff * 2) / 2, e: r.unit === '€' ? 1 : 0 }; }).concat(statBrutto())); } catch (e) {} }
+    if (given) { ins('abgleich_geprueft'); setTimeout(zaehlerSenden, 3000); try { if (window.StundenInsights && mv.voll && !(ui.y > new Date().getFullYear() || (ui.y === new Date().getFullYear() && ui.m >= new Date().getMonth() + 1))) window.StundenInsights.statistik(monthKey(), rows.filter(function (r) { return r.status !== 'offen' && r.status !== 'info'; }).map(function (r) { return { z: r.key.indexOf('pr_') === 0 ? 'praemie' : r.key, s: r.status, d: r.diff == null ? null : Math.round(r.diff * 2) / 2, e: r.unit === '€' ? 1 : 0 }; }).concat(statBrutto())); } catch (e) {} }
   }
 
 
@@ -2679,6 +2691,7 @@
     if (umfrageFaellig()) out.push({ k: 'umfrage', text: 'Du nutzt die App jetzt etwa einen Monat. Hilfst du mir mit drei kurzen Fragen, damit sie besser wird?' });
     fristenMia(out);
     swkMia(out);
+    if (data.settings.length && Object.keys(data.days).length >= 3 && !(data.profil && (data.profil.zaehlerInfo || data.profil.zaehlerNein))) out.push({ k: 'zaehlerinfo', text: 'Neu: Ich zähle anonym mit, wie viele Unterschiede die App bei dir findet. Nur die Summen je Beruf, ohne Namen, Firma und einzelne Zeilen. Daraus entsteht eine Statistik, die zeigt, was die App aufdeckt. Ausschalten kannst du das unter Einstellungen bei „Mithelfen“.' });
     festMia(out);
     if (praemFrageFaellig()) out.push({ k: 'praemhelfen', text: 'Du hast eigene Prämien angelegt. Darf ich ihre Namen anonym melden, ohne Beträge? Dann kann die App sie anderen in deinem Beruf vorschlagen. Das ist optional und jederzeit unter Einstellungen, „Mithelfen (optional)“, ausschaltbar.' });
     if (mitHelfenFaellig()) out.unshift({ k: 'mithelfen', text: 'Du testest die App gratis. Hilfst du mit, sie besser zu machen? Ich melde nur anonym, in welchem Beruf du bist und wie stark Lohnzettel und Aufzeichnung abweichen, dazu Fragen, die ich nicht beantworten kann. Keine Namen, kein Lohn, nur die gerundete Größe des Unterschieds. Du kannst es jederzeit unter Einstellungen, „Mithelfen (optional)“, ausschalten.' });
@@ -2783,6 +2796,7 @@
       if (!data.profil) data.profil = {}; data.profil.zuartFrage = true; save(); renderSettings(); neuZeichnen();
       toast('Umgestellt: Zuschläge werden jetzt nach Kollektivvertrag gerechnet. Prüfe die Prozentsätze in den Einstellungen.', 7000); return;
     }
+    if (k === 'zaehlerinfo') { var pz = data.profil || (data.profil = {}); pz.zaehlerInfo = true; save(); show('einstellungen'); setTimeout(function () { var e2 = $('#c-zaehl'); if (e2) { var lb = e2.closest('label') || e2; lb.scrollIntoView({ behavior: 'smooth', block: 'center' }); lb.classList.add('mia-treffer'); setTimeout(function () { lb.classList.remove('mia-treffer'); }, 2500); } }, 250); return; } /* zeigt den Schalter, damit man weiß, wo man es ausschaltet */
     if (k === 'mithelfen') { if (!data.profil) data.profil = {}; data.profil.consent = { statistik: true, miaFragen: true }; save(); try { window.StundenInsights.push(true); } catch (e) { } renderFeedback(); toast('Danke, das hilft sehr!'); return; }
     if (k === 'fberledigt') { var pf = data.profil || (data.profil = {}); pf.fbGesehen = (pf.fbGesehen || []).concat(ui.fbNeu || []); ui.fbNeu = []; save(); return; }
     if (k === 'newsfrage') { newsSet('an', true); newsSet('freq', 'woche'); toast('Gern. Wie oft, stellst du im Profil ein.'); return; }
@@ -3851,7 +3865,7 @@
     if ($('#c-stat')) $('#c-stat').checked = !!co.statistik;
     if ($('#c-lz')) $('#c-lz').checked = !!co.lohnzettel; if ($('#c-firma')) { $('#c-firma').checked = !!co.firma; $('#c-firma').disabled = !co.lohnzettel; }
     if ($('#c-mia')) $('#c-mia').checked = !!co.miaFragen;
-    if ($('#c-praem')) $('#c-praem').checked = !!co.praemien;
+    if ($('#c-praem')) $('#c-praem').checked = !!co.praemien; if ($('#c-zaehl')) $('#c-zaehl').checked = !(data.profil && data.profil.zaehlerNein);
   }
   function renderSettings() {
     profilFelder();
@@ -4572,6 +4586,7 @@
     on2('#c-firma', 'change', cons('firma'));
     on2('#c-mia', 'change', cons('miaFragen'));
     on2('#c-praem', 'change', function () { cons('praemien').call(this); praemMelden(); });
+    on2('#c-zaehl', 'change', function () { if (!data.profil) data.profil = {}; data.profil.zaehlerNein = !this.checked; save(); ins('zaehler_' + (this.checked ? 'an' : 'aus')); if (this.checked) zaehlerSenden(); });
     try { renderFeedback(); } catch (e) { }
     window.addEventListener('load', function () { try { renderFeedback(); } catch (e) { } }); // insights.js wird erst nach app.js geladen: Feedback-Knopf danach zeigen
     if (document.readyState === 'complete') { try { renderFeedback(); } catch (e) { } }
