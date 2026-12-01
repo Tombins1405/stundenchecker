@@ -2042,8 +2042,10 @@
       if (box) { box.hidden = !(d.status === 'arbeit' && kh); var kt = $('#e-kz-title'); if (kt) kt.textContent = tourK.zeit; }
       $('#e-kz').innerHTML = d.status === 'arbeit' ? kh : '';
     })();
-    var sg = $('#e-bis-sugg'), te = (d.status === 'arbeit' && d.von && !d.bis) ? typischesEnde(ui.edDate) : null;
-    sg.hidden = !te; if (te) { sg.textContent = 'Meistens bis ' + te + ' (übernehmen)'; sg.dataset.t = te; }
+    /* Ende des Tages fehlt, aber bei den Kunden steht schon ein Ende: das anbieten (geht vor dem „Meistens bis“) */
+    var kEnde = ''; if (d.status === 'arbeit' && d.von && !d.bis) ((d.kunden) || []).forEach(function (k) { ((k && (k.taet || [{ bis: k.bis }])) || []).forEach(function (t) { var b = t && t.bis; if (b && /^\d{1,2}:\d{2}$/.test(b)) { var vb = E.toMin ? E.toMin(b) : null, vv = E.toMin ? E.toMin(d.von) : null; if (!kEnde || ((vb - (vv || 0) + 1440) % 1440) > ((E.toMin(kEnde) - (vv || 0) + 1440) % 1440)) kEnde = b; } }); });
+    var sg = $('#e-bis-sugg'), te = (d.status === 'arbeit' && d.von && !d.bis) ? (kEnde || typischesEnde(ui.edDate)) : null;
+    sg.hidden = !te; if (te) { sg.textContent = kEnde ? abw1('Ende wie bei den Kunden: {0} (übernehmen)', [te]) : 'Meistens bis ' + te + ' (übernehmen)'; sg.dataset.t = te; }
     if (d.status !== 'arbeit') {
       if (r.creditMin) html = line('Gutgeschrieben', fh(r.creditMin / 60) + ' h', true) + '<p class="hint">Bezahlte Abwesenheit. Sie erzeugt keine Überstunden.</p>';
       else if (d.status === 'freistellung' && r.freiModus === 'za') html = '<p class="hint">Deine Firma zieht diesen Tag vom Zeitausgleich ab. Laut AK-Grundregel wäre er bezahlt.</p>';
@@ -2051,7 +2053,7 @@
       else if (d.status === 'za') html = '<p class="hint">Zeitausgleichstag: keine Arbeitsstunden. Das Zeitausgleichskonto kommt mit der Vollversion.</p>';
       else html = '<p class="hint">Dieser Tag zählt keine Stunden.</p>';
     } else if (d.von && !d.bis && !r.swMin) {
-      html = '<p class="hint"><strong>Dein Dienst läuft.</strong> Beginn ' + esc(d.von) + '. Speichere jetzt, und trage das Ende später ein. Der Tag zählt erst, wenn das Ende da ist.</p>';
+      html = kEnde ? '<p class="hint" style="color:var(--bad)">' + esc(abw1('Das Ende des Arbeitstags fehlt noch. Bei den Kunden steht schon {0}. Tippe beim Ende auf „übernehmen“, dann siehst du hier wieder die Zusammenfassung vom Tag.', [kEnde])) + '</p>' : '<p class="hint"><strong>Dein Dienst läuft.</strong> Beginn ' + esc(d.von) + '. Speichere jetzt, und trage das Ende später ein. Der Tag zählt erst, wenn das Ende da ist.</p>';
     } else if (!r.bruttoMin && !r.swMin) {
       html = '<p class="hint">Trage den Beginn ein. Das Ende kannst du später nachtragen.</p>';
     } else {
