@@ -2691,7 +2691,7 @@
     if (umfrageFaellig()) out.push({ k: 'umfrage', text: 'Du nutzt die App jetzt etwa einen Monat. Hilfst du mir mit drei kurzen Fragen, damit sie besser wird?' });
     fristenMia(out);
     swkMia(out);
-    if (data.settings.length && Object.keys(data.days).length >= 3 && !(data.profil && (data.profil.zaehlerInfo || data.profil.zaehlerNein))) out.push({ k: 'zaehlerinfo', text: 'Neu: Ich zähle anonym mit, wie viele Unterschiede die App bei dir findet. Nur die Summen je Beruf, ohne Namen, Firma und einzelne Zeilen. Daraus entsteht eine Statistik, die zeigt, was die App aufdeckt. Ausschalten kannst du das unter Einstellungen bei „Mithelfen“.' });
+    /* Zähler: Tester werden nicht eigens informiert (Entscheidung 01.12.2026); Schalter bei „Mithelfen“ und Datenschutzerklärung bleiben */
     festMia(out);
     if (praemFrageFaellig()) out.push({ k: 'praemhelfen', text: 'Du hast eigene Prämien angelegt. Darf ich ihre Namen anonym melden, ohne Beträge? Dann kann die App sie anderen in deinem Beruf vorschlagen. Das ist optional und jederzeit unter Einstellungen, „Mithelfen (optional)“, ausschaltbar.' });
     if (mitHelfenFaellig()) out.unshift({ k: 'mithelfen', text: 'Du testest die App gratis. Hilfst du mit, sie besser zu machen? Ich melde nur anonym, in welchem Beruf du bist und wie stark Lohnzettel und Aufzeichnung abweichen, dazu Fragen, die ich nicht beantworten kann. Keine Namen, kein Lohn, nur die gerundete Größe des Unterschieds. Du kannst es jederzeit unter Einstellungen, „Mithelfen (optional)“, ausschalten.' });
