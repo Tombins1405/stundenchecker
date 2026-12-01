@@ -3607,16 +3607,25 @@
   }
 
   /* ---------------------------------------------------------------- BUAK-Zeitraum */
-  function buakStart(dateStr) { var p = parseISO(dateStr); return (p.m >= 11 ? p.y : p.y - 1) + '-11-01'; }
-  function buakEnde(dateStr) { var s = parseISO(buakStart(dateStr)); return (s.y + 1) + '-10-31'; }
+  /* Schlechtwetter-Kontingent (BSchEG, BUAK): ab 1.11.2026 ein Topf von 320 Stunden je Jahr (1.11. bis 31.10.).
+     Bis 31.10.2026 getrennt: Winter 1.11. bis 30.4. höchstens 200 Stunden, Sommer 1.5. bis 31.10. höchstens 120 Stunden.
+     Quellen: buak.at (Schlechtwetter), BUAG-Novelle 2026. Übertrag alter Sommer-Reststunden in den Winter rechnet die App nicht. */
+  function buakZeitraum(dateStr) {
+    var p = parseISO(dateStr);
+    if (dateStr >= '2026-11-01') { var y0 = p.m >= 11 ? p.y : p.y - 1; return { von: y0 + '-11-01', bis: (y0 + 1) + '-10-31', std: BUAK_KONTINGENT, art: 'jahr' }; }
+    if (p.m >= 5 && p.m <= 10) return { von: p.y + '-05-01', bis: p.y + '-10-31', std: 120, art: 'sommer' };
+    var yw = p.m >= 11 ? p.y : p.y - 1; return { von: yw + '-11-01', bis: (yw + 1) + '-04-30', std: 200, art: 'winter' };
+  }
+  function buakStart(dateStr) { return buakZeitraum(dateStr).von; }
+  function buakEnde(dateStr) { return buakZeitraum(dateStr).bis; }
   function swVerbraucht(data, dateStr) {
-    var von = buakStart(dateStr), bis = buakEnde(dateStr), sum = 0;
+    var zr = buakZeitraum(dateStr), von = zr.von, bis = zr.bis, sum = 0;
     Object.keys(data.days || {}).forEach(function (k) {
-      if (k < von || k > bis) return;
+      if (k < von || k > bis || k > dateStr) return;
       var w = wertAt(data.settings, k);
       if (w.schlechtwetter) sum += Math.round((+data.days[k].sw || 0) * 60);
     });
-    return { vonDatum: von, bisDatum: bis, min: sum, kontingentStd: BUAK_KONTINGENT };
+    return { vonDatum: von, bisDatum: bis, min: sum, kontingentStd: zr.std, art: zr.art };
   }
 
 
@@ -3837,7 +3846,7 @@
       });
     }
     var dArr = Object.keys(dSum).map(function (k) { dSum[k].menge = r2(dSum[k].menge); dSum[k].euro = r2(dSum[k].euro); return dSum[k]; });
-    var sw = swVerbraucht(data, iso(y, m, 1));
+    var sw = swVerbraucht(data, iso(y, m, daysInMonth(y, m))); /* Stand bis Ende dieses Monats */
     return {
       jahr: y, monat: m, tage: tage, spaeter: spaeter,
       summe: {
@@ -4167,6 +4176,6 @@
     iso: iso, planLesen: planLesen, planReihe: planReihe, parseISO: parseISO, weekday: weekday, addDays: addDays, daysInMonth: daysInMonth, toMin: toMin,
     LAENDER_AT: LAENDER_AT, kvLand: kvLand, rundZeit: rundZeit, easter: easter, setRegion: setRegion, BUNDESLAENDER: BUNDESLAENDER, feiertage: feiertage, feiertagName: feiertagName, dayTyp: dayTyp,
     neuerWertesatz: neuerWertesatz, lgAnstehend: lgAnstehend, lgFuer: lgFuer, kvWert: function (w, dateStr, keys) { return wRef(w, { kvRef: keys || true }, dateStr); }, kvLohn: kvLohn, unterKv: unterKv, KV_REGELN: KV_REGELN, praemienDay: praemienDay, freiModus: freiModus, zaUeber: zaUeber, BERUFE: BERUFE, berufName: berufName, LOHNGRUPPEN: LOHNGRUPPEN, verfallFuer: function (k) { return verfallFuer(k); }, istTour: istTour, istBau: istBau, bausteine: bausteine, ortTyp: ortTyp, wertAt: wertAt, dayMinutes: dayMinutes, pausenIn: pausenIn, kundenZeiten: kundenZeiten, praemienDay: praemienDay, calcDay: calcDay,
-    parseSchnell: parseSchnell, wochenStd: wochenStd, tagesSoll: tagesSoll, sollTage: sollTage, istSollTag: istSollTag, calcMonth: calcMonth, allInDeckung: allInDeckung, reiseTag: reiseTag, reiseMonat: reiseMonat, reiseKvTag: reiseKvTag, REISE_KV: REISE_KV, REISE_LAND: REISE_LAND, KM_GELD: KM_GELD, sollFuer: sollFuer, swVerbraucht: swVerbraucht, buakStart: buakStart, h2: h2, r2: r2, clone: clone
+    parseSchnell: parseSchnell, buakZeitraum: buakZeitraum, swVerbraucht: swVerbraucht, wochenStd: wochenStd, tagesSoll: tagesSoll, sollTage: sollTage, istSollTag: istSollTag, calcMonth: calcMonth, allInDeckung: allInDeckung, reiseTag: reiseTag, reiseMonat: reiseMonat, reiseKvTag: reiseKvTag, REISE_KV: REISE_KV, REISE_LAND: REISE_LAND, KM_GELD: KM_GELD, sollFuer: sollFuer, swVerbraucht: swVerbraucht, buakStart: buakStart, h2: h2, r2: r2, clone: clone
   };
 });
