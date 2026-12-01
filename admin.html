@@ -235,7 +235,7 @@ document.addEventListener('change',function(ev){if(ev.target.id==='ab-s'){ABS=ev
 function run(){
  Promise.all([load('profiles','lastSeen'),load('feedback','t'),load('miaOffen','t'),load('statistik','t')]).then(function(r){
   var P=r[0],F=r[1],M=r[2],SA=r[3];try{dbDraw(P,SA)}catch(e){}var S=SA.filter(function(x){return x.monat!=='praemien'&&x.monat!=='lz'&&x.monat!=='berichte'&&x.monat!=='zaehler'});try{zlDraw(SA.filter(function(x){return x.monat==='zaehler'}))}catch(e){}prDraw(SA.filter(function(x){return x.monat==='praemien'}));try{bfDraw(SA.filter(function(x){return x.monat==='berichte'}))}catch(e){}lzDraw(SA.filter(function(x){return x.monat==='lz'}));
-  $('#ov').innerHTML='<p><b>'+P.length+'</b> Konten · <b>'+F.length+'</b> Rückmeldungen</p><p class="mut">Berufe: '+count(P,'beruf')+'</p><p class="mut">Sprachen: '+count(P,'lang')+'</p><p class="mut">Versionen: '+count(P,'version')+'</p>';
+  var VM=F.filter(function(x){return x.art==='vormerkung'});$('#ov').innerHTML='<p><b>'+P.length+'</b> Konten · <b>'+(F.length-VM.length)+'</b> Rückmeldungen · <b>'+VM.length+'</b> Vormerkungen ('+VM.filter(function(x){return /Tester: ja/.test(x.text||'')}).length+' wollen testen)</p><p class="mut">Berufe: '+count(P,'beruf')+'</p><p class="mut">Sprachen: '+count(P,'lang')+'</p><p class="mut">Versionen: '+count(P,'version')+'</p>';
   var all=sums(P,''),mia=sums(P,'mia_t_'),fun={};Object.keys(all).forEach(function(k){if(k.indexOf('mia_t_')!==0)fun[k]=all[k]});
   $('#fe').innerHTML=lst(fun);
   var mm={};['mia_frage','mia_antwort','mia_chip','mia_sprache','mia_offen'].forEach(function(k){if(all[k])mm[k]=all[k]});

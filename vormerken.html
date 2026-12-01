@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jetzt vormerken</title>
+<meta name="description" content="Stimmt dein Lohnzettel? Bald kostenlos: die App, die deine Stunden mit deinem Lohn- oder Gehaltszettel vergleicht. Derzeit nur für Arbeit in Österreich.">
+<link rel="icon" href="icon.svg">
+<style>
+:root{--bg:#eef3f9;--fg:#1c2330;--mut:#5b6678;--card:#fff;--line:#d9dee7;--ac:#1f6fd1;--ok:#1d8a3a;--bad:#c62828;--warnbg:#fff4e5;--warnfg:#7a4300}
+@media (prefers-color-scheme:dark){:root{--bg:#121820;--fg:#e8edf4;--mut:#9aa7ba;--card:#1a222d;--line:#2c3746;--ac:#7db3f0;--ok:#5fd17e;--bad:#ff7a7a;--warnbg:#3a2a12;--warnfg:#ffd9a8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding:18px 16px 40px}
+main{max-width:560px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 20px;box-shadow:0 6px 24px rgba(20,40,80,.08)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:560px;margin:0 auto 10px}
+.top select{font:inherit;font-size:.9rem;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+h1{font-size:1.6rem;line-height:1.25;margin:4px 0 10px}
+.at{display:inline-flex;align-items:center;gap:8px;background:var(--warnbg);color:var(--warnfg);border-radius:999px;padding:5px 12px;font-weight:600;font-size:.92rem;margin-bottom:12px}
+.at i{display:inline-block;width:22px;height:14px;border-radius:2px;background:linear-gradient(#c8102e 33%,#fff 33% 66%,#c8102e 66%);box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+label{display:block;font-weight:600;margin:16px 0 6px}
+input[type=email],select.f{width:100%;font:inherit;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg)}
+input:focus,select:focus{outline:3px solid rgba(31,111,209,.3);border-color:var(--ac)}
+.sw{display:flex;gap:12px;align-items:flex-start;margin:16px 0 0;font-weight:400;cursor:pointer}
+.sw input{appearance:none;-webkit-appearance:none;flex:0 0 52px;width:52px;height:30px;border-radius:999px;background:#9aa3b2;position:relative;cursor:pointer;transition:background .2s;margin:0}
+.sw input::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+.sw input:checked{background:var(--ok)}.sw input:checked::after{left:25px}
+.sw span{font-size:.95rem}
+button{width:100%;margin-top:22px;font:inherit;font-weight:700;font-size:1.1rem;padding:14px;border:0;border-radius:12px;background:var(--ac);color:#fff;cursor:pointer;box-shadow:0 4px 0 #154f99}
+button:disabled{opacity:.6}
+.msg{margin-top:14px;font-weight:600}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.hint{color:var(--mut);font-size:.88rem;margin-top:16px}
+a{color:var(--ac)}
+.done{text-align:center;padding:20px 0}.done b{display:block;font-size:3rem;color:var(--ok)}
+</style></head><body>
+<div class="top"><a href="./" class="nott" id="zurapp">←</a><select id="lang" aria-label="Sprache"></select></div>
+<main id="m">
+<span class="at"><i></i><span data-t="Derzeit nur für Arbeit in Österreich."></span></span>
+<h1 data-t="Stimmt dein Lohnzettel wirklich?"></h1>
+<p data-t="Bald gibt es eine kostenlose App, die deine Stunden mit deinem Lohn- oder Gehaltszettel vergleicht, nach deinem Kollektivvertrag. Merk dich jetzt vor, dann sagen wir dir Bescheid, sobald es losgeht."></p>
+<form id="f" novalidate>
+<label for="em" data-t="Deine E-Mail-Adresse"></label><input type="email" id="em" autocomplete="email" maxlength="120" required>
+<label for="be" data-t="Dein Beruf"></label><select id="be" class="f"></select>
+<label for="bl" data-t="Wo arbeitest du?"></label><select id="bl" class="f"></select>
+<label class="sw"><input type="checkbox" id="te"><span data-t="Ich möchte die App als Tester ausprobieren und Rückmeldung geben (optional)."></span></label>
+<label class="sw"><input type="checkbox" id="ok"><span><span data-t="Ihr dürft mir zum Start eine E-Mail schicken. Meine Angaben werden nur dafür verwendet."></span> <a href="datenschutz.html#vormerken" data-t="Datenschutz"></a></span></label>
+<button type="submit" id="go" data-t="Vormerken"></button>
+<p class="msg" id="msg" role="status"></p>
+</form>
+<p class="hint" data-t="Kostenlos und unverbindlich. Du kannst dich jederzeit wieder austragen lassen."></p>
+</main>
+<script src="engine.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var LANGS = [['de', 'Deutsch'], ['en', 'English'], ['pl', 'Polski'], ['hu', 'Magyar'], ['tr', 'Türkçe'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['hr', 'Hrvatski'], ['sr', 'Srpski'], ['it', 'Italiano'], ['ro', 'Română'], ['ru', 'Русский'], ['uk', 'Українська']];
+  var BL = ['Wien', 'Niederösterreich', 'Oberösterreich', 'Steiermark', 'Kärnten', 'Salzburg', 'Tirol', 'Vorarlberg', 'Burgenland'];
+  var L = 'de', D = {};
+  try { L = localStorage.getItem('stundenchecker.lang') || ''; } catch (e) { }
+  if (!L) { var nl = String(navigator.language || 'de').slice(0, 2); L = LANGS.some(function (x) { return x[0] === nl; }) ? nl : 'de'; }
+  function t(s) { return (L !== 'de' && D[s]) || s; }
+  function $(s) { return document.querySelector(s); }
+  function opt(v, txt, sel) { var o = document.createElement('option'); o.value = v; o.textContent = txt; if (sel) o.selected = true; return o; }
+  function fuellen() {
+    document.documentElement.lang = L;
+    document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = t(e.dataset.t); });
+    document.title = t('Jetzt vormerken'); $('#zurapp').textContent = '← ' + t('Zur App');
+    var be = $('#be'), bv = be.value; be.innerHTML = ''; be.appendChild(opt('', t('Bitte wählen')));
+    var B = (window.Engine && window.Engine.BERUFE) || {};
+    Object.keys(B).filter(function (k) { return k !== 'anderes'; }).map(function (k) { return [k, t(B[k].name)]; }).sort(function (a, b) { return a[1].localeCompare(b[1], L); }).concat([['anderes', t((B.anderes || {}).name || 'Etwas anderes')]]).forEach(function (x) { be.appendChild(opt(x[0], x[1], x[0] === bv)); });
+    var bl = $('#bl'), lv = bl.value; bl.innerHTML = ''; bl.appendChild(opt('', t('Bitte wählen')));
+    BL.forEach(function (x) { bl.appendChild(opt(x, t(x), x === lv)); }); bl.appendChild(opt('ausland', t('Außerhalb von Österreich'), lv === 'ausland'));
+  }
+  function laden(l, cb) {
+    if (l === 'de') { D = {}; cb(); return; }
+    var s = document.createElement('script'); s.src = 'lang-' + l + '.js'; s.onload = function () { D = (window.UI_LANGS && window.UI_LANGS[l]) || {}; cb(); }; s.onerror = function () { D = {}; cb(); }; document.head.appendChild(s);
+  }
+  var ls = $('#lang'); LANGS.forEach(function (x) { ls.appendChild(opt(x[0], x[1], x[0] === L)); });
+  ls.onchange = function () { L = ls.value; try { localStorage.setItem('stundenchecker.lang', L); } catch (e) { } laden(L, fuellen); };
+  laden(L, fuellen);
+  $('#bl').addEventListener('change', function () { var m = $('#msg'); if (this.value === 'ausland') { m.className = 'msg'; m.textContent = t('Die App gibt es derzeit nur für Arbeit in Österreich. Wir merken dich trotzdem gern für später vor.'); } else if (m.className === 'msg') m.textContent = ''; });
+  var db = null;
+  try { if (window.firebase && window.FIREBASE_CONFIG) { if (!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG); db = firebase.firestore(); } } catch (e) { db = null; }
+  $('#f').addEventListener('submit', function (ev) {
+    ev.preventDefault(); var m = $('#msg'), em = $('#em').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { m.className = 'msg bad'; m.textContent = t('Bitte gib eine gültige E-Mail-Adresse ein.'); $('#em').focus(); return; }
+    if (!$('#ok').checked) { m.className = 'msg bad'; m.textContent = t('Bitte bestätige, dass wir dir eine E-Mail schicken dürfen.'); return; }
+    if (window.__vormerkTest) { window.__vormerkTest({ email: em, beruf: $('#be').value, land: $('#bl').value, tester: $('#te').checked, lang: L }); return fertig(); }
+    if (!db) { m.className = 'msg bad'; m.textContent = t('Das hat nicht geklappt. Bitte versuch es gleich noch einmal.'); return; }
+    $('#go').disabled = true;
+    var B = (window.Engine && window.Engine.BERUFE) || {}, bn = $('#be').value ? (B[$('#be').value] || {}).name || $('#be').value : 'nicht angegeben';
+    /* gleiche Felder wie eine Rückmeldung, damit die bestehenden Datenbank-Regeln reichen; lesen kann das nur der Betreiber */
+    db.collection('feedback').add({ uid: null, email: em, art: 'vormerkung', text: 'Vormerkung | Beruf: ' + bn + ' | Arbeitsort: ' + ($('#bl').value || 'nicht angegeben') + ' | Tester: ' + ($('#te').checked ? 'ja' : 'nein') + ' | Sprache: ' + L, img: null, seite: null, view: 'vormerken', geraet: null, lang: L, version: null, t: firebase.firestore.FieldValue.serverTimestamp(), neu: true })
+      .then(function () { try { fetch('https://ntfy.sh/stundenchecker-admin-72ab2bfe2a9e265a', { method: 'POST', mode: 'no-cors', body: 'Neue Vormerkung', headers: { 'Title': 'Stunden-Checker' } }); } catch (e) { } fertig(); },
+        function () { $('#go').disabled = false; m.className = 'msg bad'; m.textContent = t('Das hat nicht geklappt. Bitte versuch es gleich noch einmal.'); });
+  });
+  function fertig() { $('#m').innerHTML = '<div class="done"><b>✓</b><h1></h1><p></p></div>'; $('#m h1').textContent = t('Danke! Du bist vorgemerkt.'); $('#m p').textContent = t('Wir melden uns per E-Mail, sobald es losgeht.'); }
+})();
+</script>
+</body></html>
