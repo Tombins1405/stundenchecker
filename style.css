@@ -1151,5 +1151,7 @@ a.btn { text-decoration: none; display: inline-block; text-align: center; }
 .rbnam-z { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .rbnam-z span { flex: 0 0 42%; font-size: .9rem; overflow-wrap: anywhere; }
 .rbnam-z input { flex: 1; min-width: 0; }
+.rbnam-t { margin: 12px 0 2px; font-weight: 600; font-size: .92rem; }
+.rbnam-z .btn { flex: 0 0 auto; margin: 0; }
 .kfzf-c.besetzt { opacity: .28; box-shadow: 0 0 0 1px var(--line); cursor: not-allowed; }
 .kfzf-c.besetzt::after { content: ''; position: absolute; left: 50%; top: 3px; bottom: 3px; width: 3px; margin-left: -1.5px; background: #fff; transform: rotate(45deg); border-radius: 2px; }
