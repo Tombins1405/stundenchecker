@@ -456,7 +456,7 @@
       if (!buakGilt(w)) html += '<div class="sw"><div class="row"><span>Ausfallstunden im Monat</span><strong class="num">' + fh(s.swStd) + ' h</strong></div></div>'; else
       html += '<div class="sw"><div class="row"><span>Schlechtwetter im Monat</span><strong class="num">' + fh(s.swStd) + ' h</strong></div>' +
         '<div class="bar" aria-hidden="true"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
-        '<div class="row"><span>' + esc(abw1('Zeitraum {0} bis {1}', [fmtDate(sw.von), fmtDate(sw.bis)])) + '</span><span class="num">' + fh(sw.verbrauchtStd) + ' von ' + sw.kontingentStd + ' h</span></div>' + swkHinweis(sw) + '</div>';
+        '<div class="row"><span>' + esc(abw1('Zeitraum {0} bis {1}', [fmtDate(sw.von), fmtDate(sw.bis)])) + '</span><span class="num">' + esc(abw1('{0} von {1} h', [fh(sw.verbrauchtStd), sw.kontingentStd])) + '</span></div>' + swkHinweis(sw) + '</div>';
     }
     var jetzt2 = new Date();
     if (E.iso(ui.y, ui.m, 1) <= todayISO()) html += weekBox(); // auch frühere Monate: Wochen durchblättern
@@ -5038,6 +5038,7 @@
     var d = uiDict(L); if (!d) return null; var key = de.trim(); if (!key) return null;
     var t = d[key]; if (t) return de.replace(key, t);
     var mm = /^Schritt (\d+) von (\d+)$/.exec(key); if (mm && d['Schritt {1} von {2}']) return de.replace(key, d['Schritt {1} von {2}'].replace('{1}', mm[1]).replace('{2}', mm[2]));
+    var mn = /^(\D*?)(\d+)(\D*)$/.exec(key); if (mn && d[mn[1] + '{0}' + mn[3]]) return de.replace(key, d[mn[1] + '{0}' + mn[3]].replace('{0}', mn[2])); /* nummerierte Beschriftungen wie „Kennzeichen 1“, „Pause 2 von“ */
     var rx = uiRx(L); if (!rx) return null; var ch = false;
     var out = de.replace(rx, function (k) { var v = d[k]; if (v) { ch = true; return v; } return k; });
     return ch ? out : null;
