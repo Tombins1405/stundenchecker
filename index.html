@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261203002916">
+<link rel="stylesheet" href="style.css?v=20261203102452">
 </head>
 <body>
 
@@ -301,6 +301,16 @@
           </div>
         </div>
 
+        <div class="field" id="e-dvgroup" hidden>
+          <span class="lbl">Arztbesuch oder Amtsweg während der Arbeitszeit (optional)</span>
+          <div id="e-dv"></div>
+        </div>
+        <div class="field" id="e-fotogroup" hidden>
+          <span class="lbl">Fotos zum Tag (optional, bleiben nur auf deinem Handy)</span>
+          <div id="e-fotos" class="fotos"></div>
+          <input type="file" id="e-fotoin" accept="image/*" multiple hidden>
+          <button type="button" class="btn" id="e-fotoadd">📷 + Foto</button>
+        </div>
         <div class="field" id="e-hogroup" hidden><label class="check" for="e-ho"><input type="checkbox" id="e-ho"><span>Heute im Homeoffice</span></label></div>
         <div class="field" id="e-reisegroup" hidden>
           <label for="e-reise">Dienstreise</label><select id="e-reise"></select>
@@ -721,6 +731,9 @@
       <h3 data-ico="mic">Eingabehilfen</h3>
       <label class="check" for="sq-set-text"><input type="checkbox" id="sq-set-text" checked><span>Karte „Schnell erfassen“ im Erfassen-Bereich anzeigen</span></label>
       <label class="check" for="sq-set-foto"><input type="checkbox" id="sq-set-foto" checked><span>Foto vom Tagesbericht einlesen erlauben</span></label>
+      <label class="check" for="ft-steh" id="ft-stehw"><input type="checkbox" id="ft-steh"><span>Stehzeit / Wartezeit als Tätigkeit zum Antippen</span></label>
+      <label class="check" for="ft-foto"><input type="checkbox" id="ft-foto"><span>Fotos zum Tag (bleiben nur auf deinem Handy)</span></label>
+      <label class="check" for="ft-dv"><input type="checkbox" id="ft-dv"><span>Arztbesuch oder Amtsweg während der Arbeitszeit eintragen</span></label>
     </div>
 
     <div class="card" id="s-ansicht">
@@ -829,21 +842,21 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr = []; window.addEventListener('error', function (e) { try { __scErr.push((e.message || '?') + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || 0)); } catch (x) { } });</script>
-<script>window.APP_VERSION="20261203002916";</script>
-<script src="engine.js?v=20261203002916"></script>
+<script>window.APP_VERSION="20261203102452";</script>
+<script src="engine.js?v=20261203102452"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261203002916"></script>
-<script src="timepicker.js?v=20261203002916"></script>
-<script src="datepicker.js?v=20261203002916"></script>
-<script src="selectpicker.js?v=20261203002916"></script>
-<script src="pdf.js?v=20261203002916"></script>
-<script src="lzread.js?v=20261203002916"></script>
-<script src="app.js?v=20261203002916"></script>
-<script src="auth.js?v=20261203002916"></script>
-<script src="sync.js?v=20261203002916"></script>
-<script src="insights.js?v=20261203002916"></script>
+<script src="firebase-config.js?v=20261203102452"></script>
+<script src="timepicker.js?v=20261203102452"></script>
+<script src="datepicker.js?v=20261203102452"></script>
+<script src="selectpicker.js?v=20261203102452"></script>
+<script src="pdf.js?v=20261203102452"></script>
+<script src="lzread.js?v=20261203102452"></script>
+<script src="app.js?v=20261203102452"></script>
+<script src="auth.js?v=20261203102452"></script>
+<script src="sync.js?v=20261203102452"></script>
+<script src="insights.js?v=20261203102452"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>

@@ -3345,7 +3345,7 @@
   // Vergleichsrechnung "nach Kollektivvertrag und Gesetz": dieselben Tage, aber ohne die Handhabung der Firma.
   // opts.kvRef = true (alle Regeln) oder eine Liste: 'zu' Zuschläge nach KV, 'betrieb' Betrieb geschlossen ist bezahlte Zeit,
   // 'frei' Freistellung durch die Firma ist bezahlt, 'rund' Zeiten ungerundet, 'lohn' mindestens der Lohn der hinterlegten Lohngruppe.
-  var KV_REGELN = ['zu', 'betrieb', 'frei', 'rund', 'lohn', 'diaet']; // 'diaet': Diäten nach den Werten des Kollektivvertrags, ohne die von Hand geänderten Diätenstunden
+  var KV_REGELN = ['zu', 'betrieb', 'frei', 'rund', 'lohn', 'diaet', 'dv']; // 'dv': Arztbesuch/Amtsweg nach Gesetz (bezahlt, wenn der Termin nur in der Arbeitszeit möglich war) // 'diaet': Diäten nach den Werten des Kollektivvertrags, ohne die von Hand geänderten Diätenstunden
   function kvLohn(w, dateStr) { // Mindestlohn laut hinterlegter Lohngruppe: { std, mon } oder null
     var lg0 = w && LOHNGRUPPEN[w.paket]; if (!lg0 || !w.lg) return null;
     var lg = lgFuer(lg0, dateStr || w.gueltigAb || '0000-00-00'), g = null; lg.gruppen.forEach(function (x) { if (x.id === w.lg) g = x; }); if (!g) return null;
@@ -3371,6 +3371,7 @@
     if (hat('zu') && w.zuschlag && w.zuschlag.art !== 'kv' && p && w.paket !== 'eigen' && p.werte && p.werte.zuschlag) kopie().zuschlag = clone(p.werte.zuschlag);
     if (hat('betrieb') && w.betriebFrei === 'ueberstunden') kopie().betriebFrei = 'urlaub';
     if (hat('frei')) kopie().kvFrei = true;
+    if (hat('dv')) kopie().kvDv = true;
     if (hat('rund') && w.runAn) kopie().runAn = false;
     if (hat('diaet') && p && w.paket !== 'eigen' && p.werte && p.werte.diaeten && w.diaeten && !diaetFremd(w)) {
       // Zählregeln des Kollektivvertrags, aber eigene Sätze bleiben, wenn sie gleich hoch oder höher sind (Bezahlung über dem Kollektivvertrag ist kein Unterschied).
@@ -3526,6 +3527,16 @@
     var ex = +day.extra; if (isNaN(ex) || ex < 0) ex = 0;
     if (status === 'ersatzruhe') ex = 0; // beim Ersatzruhetag ist "extra" schon die Gutschrift des Tages
     if (status !== 'ersatzruhe') res.extraMin = Math.round(ex * 60); res.creditMin = credBase + (status === 'ersatzruhe' ? 0 : res.extraMin) + (res.ftCreditMin || 0);
+
+    // Arztbesuch, Amtsweg oder anderer wichtiger persönlicher Grund während der Arbeitszeit (§ 1154b Abs. 5 ABGB, § 8 Abs. 3 AngG):
+    // bezahlt wird nur die notwendige Zeit, und nur soweit sie in die Normalarbeitszeit des Tages fällt. Nach Gesetz nur, wenn der Termin
+    // außerhalb der Arbeitszeit nicht möglich war; nach Firma so, wie die Firma es angegeben hat (offen = wie bezahlt).
+    var dv = day.dv;
+    if (status === 'arbeit' && dv && dv.von && dv.bis) {
+      var dvm = (toMin(dv.bis) - toMin(dv.von) + 1440) % 1440, dvRest = Math.max(0, sollMin - (m.netto || 0)), dvGeb = Math.min(dvm, dvRest);
+      res.dvMin = dvm; res.dvGrund = dv.grund || 'arzt'; res.dvGesetzMin = dv.noetig === false ? 0 : dvGeb; res.dvFirmaMin = dv.firma === 'nein' ? 0 : dvGeb;
+      res.dvCreditMin = w.kvDv ? res.dvGesetzMin : res.dvFirmaMin; res.creditMin += res.dvCreditMin;
+    }
 
     // Überstunden-Beitrag des Tages (Modell "tag-saldo": Arbeitsstunden minus Tagessoll, kürzere Tage gleichen aus)
     if (w.ueberstunden.modell === 'tag-saldo' && (res.wertMin > 0 || res.swMin > 0 || res.extraMin > 0)) {
@@ -3761,6 +3772,7 @@
       if (r.status === 'sonderurlaub') s.soMin += Math.min(r.creditMin, Math.round(sollFuer(w.ueberstunden, weekday(ds)) * 60));
       if (r.status === 'krank') s.krMin += r.creditMin;
       if (r.status === 'pflege') s.pfMin += r.creditMin;
+      if (r.dvCreditMin) { s.dvMin = (s.dvMin || 0) + r.dvCreditMin; s.dvTage = (s.dvTage || 0) + 1; }
       if (r.saldoMin !== null) s.ueberMin += r.saldoMin;
       praemienDay(days[ds], r, prList, w).forEach(function (x) { var a = prSum[x.id] || (prSum[x.id] = { id: x.id, name: x.name, einheit: x.einheit, menge: 0, euro: 0 }); a.menge += x.menge; a.euro += x.euro; });
       anyEntry = true;
@@ -3850,7 +3862,7 @@
     return {
       jahr: y, monat: m, tage: tage, spaeter: spaeter,
       summe: {
-        istStd: h2(s.istMin), lohnStd: h2(s.lohnMin), zuschlagStd: h2(s.zuschlagMin), ueberStd: h2(s.ueberMin), mehrStd: h2(s.mehrMin || 0), mehrFreiStd: h2(s.mehrFreiMin || 0), mehrPct: s.mehrPct != null ? s.mehrPct : 25, gleit: gleitModell, gleitQuartalStd: gleitModell && !(opts && opts.noQ) ? gleitQuartal(data, y, m, heute, opts) : null, gleitKontoStd: gleitModell && !(opts && (opts.noQ || opts.noK)) ? gleitKonto(data, y, m, heute, opts).konto : null, gleitVerfallStd: gleitModell && !(opts && (opts.noQ || opts.noK)) ? gleitKonto(data, y, m, heute, opts).verfall : null,
+        dvStd: h2(s.dvMin || 0), dvTage: s.dvTage || 0, istStd: h2(s.istMin), lohnStd: h2(s.lohnMin), zuschlagStd: h2(s.zuschlagMin), ueberStd: h2(s.ueberMin), mehrStd: h2(s.mehrMin || 0), mehrFreiStd: h2(s.mehrFreiMin || 0), mehrPct: s.mehrPct != null ? s.mehrPct : 25, gleit: gleitModell, gleitQuartalStd: gleitModell && !(opts && opts.noQ) ? gleitQuartal(data, y, m, heute, opts) : null, gleitKontoStd: gleitModell && !(opts && (opts.noQ || opts.noK)) ? gleitKonto(data, y, m, heute, opts).konto : null, gleitVerfallStd: gleitModell && !(opts && (opts.noQ || opts.noK)) ? gleitKonto(data, y, m, heute, opts).verfall : null,
         diaetenStd: r2(s.diaetenStd), diaetenBetrag: r2(s.diaetenBetrag), swStd: h2(s.swMin), dienste: dArr, dienstDef: dList.filter(function (p) { return p.name; }).map(function (p) { return { id: p.id, name: p.name, einheit: p.einheit, betrag: +p.betrag || 0 }; }), praemien: prArr, praemienDef: prList.filter(function (p) { return p.name; }).map(function (p) { return { id: p.id, name: p.name }; }), praemienEuro: r2(prEuro),
         arbeitstage: s.arbeitstage, urlaub: s.urlaub, krank: s.krank, pflege: s.pflege, schule: s.schule, za: s.za, freiTage: s.freiTage, betriebListe: s.betriebListe, freiListe: s.freiListe, zaUmr: (wertAt(settings, iso(y, m, n)) || {}).zaUmr || 'offen',
         feiertageBezahlt: s.feiertageBezahlt, sollStd: h2(s.sollMin || 0), sollAb: s.sollAb || 1,

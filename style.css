@@ -1188,3 +1188,12 @@ details.rbbox > summary small { font-weight: 500; color: var(--ink-2); }
 .rbprobe-vor { flex: 1; overflow: auto; padding: 8px; -webkit-overflow-scrolling: touch; }
 #rbp-in canvas { background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.2); margin: 0 auto 12px; }
 html.rbprobe-auf, html.rbprobe-auf body { overflow: hidden; }
+/* Arztbesuch/Amtsweg und Fotos zum Tag */
+.dvbox { border: 1.5px solid var(--line); border-radius: 10px; padding: 10px; background: var(--surface); }
+.dvres p { margin: 6px 0; }
+.fotos { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.foto1 { display: flex; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 6px; background: var(--surface); }
+.fotobild { flex: none; width: 72px; height: 72px; border-radius: 8px; background: var(--surface-2) center / cover no-repeat; font-size: .7rem; color: var(--ink-2); display: flex; align-items: center; justify-content: center; text-align: center; padding: 2px; }
+.fotoinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.fotoinfo input { width: 100%; }
+.chip-steh { border-color: var(--warn); font-weight: 700; }
