@@ -67,13 +67,22 @@
         rowsAll.forEach(function (r) { row(r.cells || r, !!r.bold, false, r.cells ? r : null); });
         y -= 8;
       }
+      else if (b.t === 'bilder') { /* Fotos, zwei nebeneinander, mit Beschriftung darunter */
+        var bw = (CW - 14) / 2, bh = Math.min(bw * 0.75, 220), rowY = y;
+        (b.items || []).forEach(function (it, i) {
+          var c0 = i % 2; if (c0 === 0) { need(bh + 30); rowY = y; }
+          var xb = M + c0 * (bw + 14), im = it.img; if (im) drawImg(im, xb, rowY - 4 - bh, bw, bh); else line(xb, rowY - 4 - bh / 2, xb + bw, rowY - 4 - bh / 2, 0.8);
+          text(xb, rowY - bh - 16, String(it.cap || '').slice(0, 70), 8, false, 'l', bw);
+          if (c0 === 1 || i === b.items.length - 1) y = rowY - bh - 26;
+        });
+      }
       else if (b.t === 'sig') { need(70); if (b.img) drawImg(b.img, M + 4, y - 40, 190, 38); y -= 36; line(M, y, M + 200, y, 0); line(PW - M - 200, y, PW - M, y, 0); text(M, y - 12, b.l || 'Unterschrift', 9, false); text(PW - M - 200, y - 12, b.r || 'Unterschrift Firma', 9, false); y -= 24; }
       else if (b.t === 'gap') { y -= b.h || 10; }
     });
     var objs = [], offs = [], out = '';
     function add(s) { objs.push(s); return objs.length; }
     add('<< /Type /Catalog /Pages 2 0 R >>'); add(''); add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'); add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
-    var imgNo = imgs.map(function (im) { var s = ''; for (var q = 0; q < im.data.length; q++) s += String.fromCharCode(im.data[q]); return add('<< /Type /XObject /Subtype /Image /Width ' + im.w + ' /Height ' + im.h + ' /ColorSpace /DeviceGray /BitsPerComponent 8 /Length ' + s.length + ' >>\nstream\n' + s + '\nendstream'); });
+    var imgNo = imgs.map(function (im) { var dd = im.jpeg || im.data, s = ''; for (var q = 0; q < dd.length; q++) s += String.fromCharCode(dd[q]); return add('<< /Type /XObject /Subtype /Image /Width ' + im.w + ' /Height ' + im.h + (im.jpeg ? ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode' : ' /ColorSpace /DeviceGray /BitsPerComponent 8') + ' /Length ' + s.length + ' >>\nstream\n' + s + '\nendstream'); }); /* Fotos als JPEG, Unterschrift als Graustufen */
     var xo = imgNo.length ? ' /XObject << ' + imgNo.map(function (n, q) { return '/Im' + q + ' ' + n + ' 0 R'; }).join(' ') + ' >>' : '';
     var kids = [];
     pages.forEach(function (p, i) {
