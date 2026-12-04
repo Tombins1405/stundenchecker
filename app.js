@@ -709,7 +709,8 @@
         out.push({ y: y, m: m, kat: 'ueber', fehl: r.diff < 0 ? -r.diff : 0, eur: ew, text: abw1('Überstunden: Du hast {0} h aufgeschrieben, auf dem Lohnzettel stehen {1} h (Unterschied {2} h).', [fh(r.app), fh(r.paid + r.konto), (r.diff > 0 ? '+' : '−') + fh(Math.abs(r.diff))]) + (r.diff < 0 && sw > 0 && Math.abs(Math.abs(r.diff) - sw) < 0.02 ? abw1(' Der Unterschied ist genau so groß wie deine Ausfallstunden ({0} h): Die Firma hat sie offenbar mit den Überstunden verrechnet.', [fh(sw)]) : ''), de: abw1('Überstunden: Du hast {0} h aufgeschrieben, auf dem Lohnzettel stehen {1} h (Unterschied {2} h).', [fh(r.app), fh(r.paid + r.konto), (r.diff > 0 ? '+' : '−') + fh(Math.abs(r.diff))], 1) + (r.diff < 0 && sw > 0 && Math.abs(Math.abs(r.diff) - sw) < 0.02 ? abw1(' Der Unterschied ist genau so groß wie deine Ausfallstunden ({0} h): Die Firma hat sie offenbar mit den Überstunden verrechnet.', [fh(sw)], 1) : '') });
       }
     });
-    ((data.profil && data.profil.sonder) || []).forEach(function (sz) {
+    ((data.profil && data.profil.sonder) || []).forEach(function (sz0) {
+      var g = sndGruppe(sz0); if (g[g.length - 1] !== sz0) return; var sz = { art: sz0.art, jahr: sz0.jahr, voll: sndVoll(g), ist: sndIstSumme(g) }; // eine Meldung je Art und Jahr, Teilzahlungen zusammen
       var an = E.sonderAnteil(data.profil.eintritt, +sz.jahr), soll = E.sonderSoll(sz.voll, an);
       if (soll !== null && hasN(sz.ist) && +sz.ist - soll < -0.5) { var art = (SND_ART.filter(function (x) { return x[0] === sz.art; })[0] || [0, 'Sonderzahlung'])[1]; out.push({ y: +sz.jahr, m: 12, kat: 'sonder', fehl: soll - +sz.ist, eur: soll - +sz.ist, text: abw1('{0} {1}: laut Vertrag {2}, auf dem Lohnzettel {3} (es fehlen {4}).', [abwLab(art), sz.jahr, eur.format(soll), eur.format(+sz.ist), eur.format(soll - +sz.ist)]), de: abw1('{0} {1}: laut Vertrag {2}, auf dem Lohnzettel {3} (es fehlen {4}).', [art, sz.jahr, eur.format(soll), eur.format(+sz.ist), eur.format(soll - +sz.ist)], 1) }); }
     });
@@ -989,22 +990,16 @@
     el.innerHTML = '<div class="abrow"><label class="what" for="ab-brutto">Brutto laut Lohnzettel (optional)</label>' +
       '<button type="button" class="info" id="ab-brutto-info" aria-label="Info"></button>' +
       '<div class="abline"><div class="abin"><input type="number" id="ab-brutto" inputmode="decimal" step="0.01" value="' + (v == null ? '' : esc(v)) + '" placeholder="vom Lohnzettel"><span>€</span></div>' +
-      '<div class="abapp">Deine Aufzeichnung<br><b>' + eur.format(est) + '</b></div><span class="chip" id="ab-brutto-chip"></span></div></div>';
+      '<div class="abapp" id="ab-bapp">Deine Aufzeichnung<br><b>' + eur.format(est) + '</b></div><span class="chip" id="ab-brutto-chip"></span></div></div>';
     var bi = $('#ab-brutto-info'); if (bi) { var bs = document.createElement('small'); bs.hidden = true; bs.textContent = 'Die Summe „Brutto“ auf dem Lohnzettel. Die App zieht die Sonderzahlungen ab und vergleicht den Rest mit ihrer Schätzung für den ganzen Monat. Nachzahlungen und Schlechtwetter-Entschädigung sind in der Schätzung nicht enthalten, ein Unterschied kann also einen guten Grund haben.'; bi._sm = bs; }
-    var o = data.abgleich[monthKey()] || {};
-    if (v != null || o.bruttoSonder != null) {
-      el.insertAdjacentHTML('beforeend', '<div class="abrow"><label class="what" for="ab-bruttoSonder">Davon Sonderzahlungen (optional)</label>' +
-        '<button type="button" class="info" id="ab-bsnd-info" aria-label="Info"></button>' +
-        '<div class="abline"><div class="abin"><input type="number" id="ab-bruttoSonder" inputmode="decimal" step="0.01" value="' + (o.bruttoSonder == null ? '' : esc(o.bruttoSonder)) + '" placeholder="0"><span>€</span></div>' +
-        '<div class="abapp" id="ab-blfd"></div></div>' +
-        (o.bruttoSonderL ? '<small class="absnd">' + esc(abwLab('Vom Lohnzettel: {0}').replace('{0}', o.bruttoSonderL)) + '</small>' : '') +
-        '<button type="button" class="linkbtn" id="ab-zusnd" style="align-self:flex-start">Zu den Sonderzahlungen</button></div>');
-      var si = $('#ab-bsnd-info'); if (si) { var ss = document.createElement('small'); ss.hidden = true; ss.textContent = 'Urlaubszuschuss, Weihnachtsremuneration, 13. und 14. Gehalt sind im Brutto auf dem Lohnzettel enthalten, in deiner Aufzeichnung aber nicht. Die App zieht sie deshalb vor dem Vergleich ab. Beim Einlesen trägt sie den Betrag selbst ein. Ob die Sonderzahlung selbst stimmt, siehst du weiter unten bei „Sonderzahlungen“.'; si._sm = ss; }
-      var zs = $('#ab-zusnd'); if (zs) zs.onclick = function () { var b = document.querySelector('.sndbox'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-    }
     paintBrutto();
   }
-  function bruttoLfd(o) { if (!o || o.brutto == null || o.brutto === '' || isNaN(+o.brutto)) return null; return Math.round((+o.brutto - (+o.bruttoSonder || 0)) * 100) / 100; } // Brutto vom Lohnzettel ohne Sonderzahlungen: nur das ist mit der Aufzeichnung vergleichbar
+  function sndImMonat(key) { // Sonderzahlungen, die mit diesem Lohnzettel ausbezahlt wurden (stecken im Brutto)
+    var l = ((data.profil && data.profil.sonder) || []).filter(function (x) { return x.mon === key && hasN(x.ist); });
+    if (l.length) return Math.round(l.reduce(function (a, x) { return a + +x.ist; }, 0) * 100) / 100;
+    var o = data.abgleich[key] || {}; return +o.bruttoSonder || 0; // ältere Einträge (vor dem Monat bei der Sonderzahlung)
+  }
+  function bruttoLfd(o, key) { if (!o || o.brutto == null || o.brutto === '' || isNaN(+o.brutto)) return null; return Math.round((+o.brutto - sndImMonat(key || monthKey())) * 100) / 100; } // Brutto vom Lohnzettel ohne Sonderzahlungen: nur das ist mit der Aufzeichnung vergleichbar
   function statBrutto() {
     var est = bruttoSchaetzung(), v = bruttoLfd(data.abgleich[monthKey()]); if (est === null || v == null) return [];
     var d = Math.round((v - est) * 100) / 100, a = Math.abs(d);
@@ -1012,8 +1007,8 @@
   }
   function paintBrutto() {
     var chip = $('#ab-brutto-chip'); if (!chip) return;
-    var est = bruttoSchaetzung(), o = data.abgleich[monthKey()] || {}, v = bruttoLfd(o), lf = $('#ab-blfd');
-    if (lf) lf.innerHTML = v != null && +o.bruttoSonder ? esc(abwLab('Brutto ohne Sonderzahlungen')) + '<br><b>' + eur.format(v) + '</b>' : '';
+    var est = bruttoSchaetzung(), o = data.abgleich[monthKey()] || {}, v = bruttoLfd(o), sz = sndImMonat(monthKey()), ap = $('#ab-bapp');
+    if (ap && est !== null) ap.innerHTML = sz ? esc(abwLab('Deine Aufzeichnung')) + ' ' + eur.format(est) + '<br>+ ' + esc(abwLab('Sonderzahlungen')) + ' ' + eur.format(sz) + '<br><b>= ' + eur.format(Math.round((est + sz) * 100) / 100) + '</b>' : esc(abwLab('Deine Aufzeichnung')) + '<br><b>' + eur.format(est) + '</b>';
     if (est === null || v == null) { chip.className = 'chip'; chip.textContent = ''; return; }
     var d = Math.round((v - est) * 100) / 100;
     if (Math.abs(d) <= 0.5) { chip.className = 'chip good'; chip.textContent = 'Passt'; }
@@ -1099,31 +1094,40 @@
   /* ---- Sonderzahlungen (13./14. Gehalt, Urlaubszuschuss, Weihnachtsgeld) ---- */
   var SND_ART = [['urlaub', 'Urlaubszuschuss / Urlaubsgeld'], ['weihnacht', 'Weihnachtsremuneration / Weihnachtsgeld'], ['d13', '13. Gehalt'], ['d14', '14. Gehalt'], ['andere', 'Andere Sonderzahlung']];
   function sndList() { if (!data.profil) data.profil = {}; if (!data.profil.sonder) data.profil.sonder = []; return data.profil.sonder; }
+  function sndGruppe(s) { // alle Auszahlungen derselben Art im selben Jahr zusammen (z. B. Weihnachtsgeld in zwei Teilen)
+    return ((data.profil && data.profil.sonder) || []).filter(function (x) { return x.art === s.art && +x.jahr === +s.jahr; });
+  }
+  function sndIstSumme(g) { var h = g.filter(function (x) { return hasN(x.ist); }); return h.length ? Math.round(h.reduce(function (a, x) { return a + +x.ist; }, 0) * 100) / 100 : null; }
+  function sndVoll(g) { var v = g.filter(function (x) { return hasN(x.voll); })[0]; return v ? +v.voll : null; }
   function renderSonder() {
     var el = $('#k-sonder'); if (!el) return;
-    var list = (data.profil && data.profil.sonder) || [], p = data.profil || {}, y0 = +todayISO().slice(0, 4);
+    var list = (data.profil && data.profil.sonder) || [], p = data.profil || {}, y0 = +todayISO().slice(0, 4), key = monthKey();
     if (!list.length) { el.innerHTML = '<p class="hint">Noch keine Sonderzahlung eingetragen.</p>'; return; }
-    el.innerHTML = list.map(function (s, i) {
-      var an = E.sonderAnteil(p.eintritt, +s.jahr), soll = E.sonderSoll(s.voll, an), chip = '';
-      if (soll !== null && hasN(s.ist)) { var d = Math.round((+s.ist - soll) * 100) / 100; chip = Math.abs(d) < 0.5 ? '<span class="chip good">Passt</span>' : (d < 0 ? '<span class="chip bad">Es fehlen ' + eur.format(-d) + '</span>' : '<span class="chip warn">Zu viel bezahlt ' + eur.format(d) + '</span>'); }
+    var ord = list.map(function (s, i) { return i; }).sort(function (a, b) { var x = list[a], y = list[b]; var jx = x.mon === key ? 0 : 1, jy = y.mon === key ? 0 : 1; if (jx !== jy) return jx - jy; if (+x.jahr !== +y.jahr) return +y.jahr - +x.jahr; return String(y.mon || '') < String(x.mon || '') ? -1 : 1; });
+    el.innerHTML = ord.map(function (i) {
+      var s = list[i], g = sndGruppe(s), letzte = g[g.length - 1] === s, an = E.sonderAnteil(p.eintritt, +s.jahr), soll = E.sonderSoll(sndVoll(g), an), ist = sndIstSumme(g), chip = '';
+      if (letzte && soll !== null && ist !== null) { var d = Math.round((ist - soll) * 100) / 100; chip = Math.abs(d) < 0.5 ? '<span class="chip good">Passt</span>' : (d < 0 ? '<span class="chip bad">Es fehlen ' + eur.format(-d) + '</span>' : '<span class="chip warn">Zu viel bezahlt ' + eur.format(d) + '</span>'); }
       var yo = ''; for (var y = y0 + 1; y >= y0 - 5; y--) yo += '<option value="' + y + '"' + (+s.jahr === y ? ' selected' : '') + '>' + y + '</option>';
-      return '<div class="sndrow" data-i="' + i + '"><div class="abx-top"><select data-f="art" aria-label="Art">' + SND_ART.map(function (a) { return '<option value="' + a[0] + '"' + (s.art === a[0] ? ' selected' : '') + '>' + esc(a[1]) + '</option>'; }).join('') + '</select><select data-f="jahr" aria-label="Jahr" style="max-width:90px">' + yo + '</select><button type="button" class="btn" data-act="x" aria-label="Entfernen">×</button></div>' +
-        '<div class="abx-val"><input type="number" data-f="voll" inputmode="decimal" step="0.01" value="' + (s.voll == null ? '' : esc(s.voll)) + '" placeholder="Betrag laut Vertrag (€ pro Jahr)" aria-label="Betrag laut Vertrag (€ pro Jahr)"></div>' +
-        (soll !== null ? '<p class="hint">Anteil im Jahr: ' + Math.round(an * 100) + ' %. Soll: <strong>' + eur.format(soll) + '</strong></p>' : '') +
-        '<div class="abx-val"><input type="number" data-f="ist" inputmode="decimal" step="0.01" value="' + (s.ist == null ? '' : esc(s.ist)) + '" placeholder="Laut Lohnzettel (€)" aria-label="Laut Lohnzettel (€)"></div>' + (chip ? '<p>' + chip + '</p>' : '') +
+      var mo = '<option value="">' + esc(abwLab('Monat?')) + '</option>' + MON.map(function (n, k) { var v = s.jahr + '-' + pad(k + 1); return '<option value="' + v + '"' + (s.mon === v ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+      return '<div class="sndrow' + (s.mon === key ? ' sndjetzt' : '') + '" data-i="' + i + '">' + (s.mon === key ? '<p class="sndtag">' + esc(abwLab('Auf diesem Lohnzettel, im Brutto oben enthalten')) + '</p>' : '') +
+        '<select data-f="art" aria-label="Art" class="sndart">' + SND_ART.map(function (a) { return '<option value="' + a[0] + '"' + (s.art === a[0] ? ' selected' : '') + '>' + esc(a[1]) + '</option>'; }).join('') + '</select>' +
+        '<div class="abx-top"><span class="sndlab">' + esc(abwLab('Ausbezahlt im')) + '</span><select data-f="mon" aria-label="' + esc(abwLab('Ausbezahlt im')) + '">' + mo + '</select><select data-f="jahr" aria-label="Jahr" style="max-width:90px">' + yo + '</select><button type="button" class="btn" data-act="x" aria-label="Löschen">×</button></div>' +
+        '<label class="sndfl">' + esc(abwLab('Laut Lohnzettel (€)')) + '</label><div class="abx-val"><input type="number" data-f="ist" inputmode="decimal" step="0.01" value="' + (s.ist == null ? '' : esc(s.ist)) + '" placeholder="Laut Lohnzettel (€)" aria-label="Laut Lohnzettel (€)"></div>' +
+        '<label class="sndfl">' + esc(abwLab('Laut Vertrag, ganzes Jahr (€, optional)')) + '</label><div class="abx-val"><input type="number" data-f="voll" inputmode="decimal" step="0.01" value="' + (s.voll == null ? '' : esc(s.voll)) + '" placeholder="Betrag laut Vertrag (€ pro Jahr)" aria-label="Betrag laut Vertrag (€ pro Jahr)"></div>' +
+        (letzte && soll !== null ? '<p class="hint">Anteil im Jahr: ' + Math.round(an * 100) + ' %. Soll: <strong>' + eur.format(soll) + '</strong>' + (g.length > 1 && ist !== null ? ' · ' + esc(abwLab('Zusammen bekommen: {0}').replace('{0}', eur.format(ist))) : '') + '</p>' : '') + (chip ? '<p>' + chip + '</p>' : '') +
         '<input type="text" data-f="notiz" maxlength="200" value="' + esc(s.notiz || '') + '" placeholder="Notiz" aria-label="Notiz"></div>';
     }).join('');
   }
   (function () {
     var el = $('#k-sonder'), add = $('#snd-add'); if (!el || !add) return;
-    add.addEventListener('click', function () { sndList().push({ art: 'weihnacht', jahr: +todayISO().slice(0, 4), voll: null, ist: null, notiz: '' }); delete data.profil.test; save(); renderSonder(); });
+    add.addEventListener('click', function () { sndList().push({ art: 'weihnacht', jahr: ui.y || +todayISO().slice(0, 4), mon: monthKey(), voll: null, ist: null, notiz: '' }); delete data.profil.test; save(); renderSonder(); paintBrutto(); });
     el.addEventListener('change', function (ev) {
       var t = ev.target, r = t.closest('.sndrow'); if (!r || !t.dataset.f) return; var s = sndList()[+r.dataset.i]; if (!s) return;
       var f = t.dataset.f;
-      if (f === 'voll' || f === 'ist') { var n = parseFloat(String(t.value).replace(',', '.')); s[f] = isNaN(n) ? null : n; } else if (f === 'jahr') s.jahr = +t.value; else s[f] = t.value;
-      delete data.profil.test; save(); try { t.blur(); } catch (e) {} setTimeout(renderSonder, 0);
+      if (f === 'voll' || f === 'ist') { var n = parseFloat(String(t.value).replace(',', '.')); s[f] = isNaN(n) ? null : n; } else if (f === 'jahr') { s.jahr = +t.value; if (s.mon) s.mon = s.jahr + s.mon.slice(4); } else if (f === 'mon') { if (t.value) s.mon = t.value; else delete s.mon; } else s[f] = t.value;
+      delete data.profil.test; save(); try { t.blur(); } catch (e) {} setTimeout(function () { renderSonder(); paintBrutto(); try { paintAbgleich(); } catch (x) { } }, 0);
     });
-    el.addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (b && b.dataset.act === 'x') { var r = b.closest('.sndrow'); sndList().splice(+r.dataset.i, 1); save(); renderSonder(); } });
+    el.addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (b && b.dataset.act === 'x') { var r = b.closest('.sndrow'); sndList().splice(+r.dataset.i, 1); save(); renderSonder(); paintBrutto(); } });
   })();
   function freiFrage(rows) { // Lohnzettel zeigt, dass die Firma die Freistellung anders verrechnet hat als eingestellt: Frage, ob die Tage richtig gestellt werden sollen
     var el = $('#ab-frei'); if (!el) return; el.innerHTML = '';
@@ -1295,7 +1299,7 @@
           var sm = E.calcMonth(data, y, i, todayISO(), { ohneSpaeter: true }).summe, bv = sm && sm.istStd ? E.bruttoVorschau(sm, wAt(y + '-' + (i < 10 ? '0' : '') + i + '-01'), false) : null;
           if (bv && bv.ok) est = bv.brutto;
         } catch (e) { }
-        var z = bruttoLfd(data.abgleich[y + '-' + (i < 10 ? '0' : '') + i]); if (z != null) lz = z; // ohne Sonderzahlungen, sonst ist der Vergleich schief
+        var z = bruttoLfd(data.abgleich[y + '-' + (i < 10 ? '0' : '') + i], y + '-' + (i < 10 ? '0' : '') + i); if (z != null) lz = z; // ohne Sonderzahlungen, sonst ist der Vergleich schief
       }
       rows.push({ est: est, lz: lz }); mx = Math.max(mx, est || 0, lz || 0);
     }
@@ -4422,7 +4426,6 @@
       var any = Object.keys(o).some(function (k) { return k !== 'test' && k !== 'gelesen' && k !== 'bruttoLz' && o[k] != null; });
       if (!any) delete data.abgleich[key];
       save(); paintAbgleich();
-      if (f === 'brutto' && !$('#ab-bruttoSonder') !== (o.brutto == null && o.bruttoSonder == null)) { renderAbBrutto(); var bb = $('#ab-brutto'); if (bb) { try { bb.focus(); } catch (e) { } } } // Zeile „Davon Sonderzahlungen“ kommt dazu
       if (f === 'ueber' && ui.summe && !ui.abAlle) { // die Zeile „Zeitausgleich-Konto“ kommt dazu oder fällt weg, sobald die Überstunden vom Lohnzettel abweichen
         var braucht = o.ueber != null && +o.ueber < (ui.summe.ueberStd || 0) - 0.25, hat = !!$('#ab-zaKonto');
         if (braucht !== hat && !(hat && o.zaKonto != null)) { renderAbgleich(ui.summe); var ue = $('#ab-ueber'); if (ue) { try { ue.focus(); } catch (e) { } } }
@@ -6739,12 +6742,12 @@
     });
     Object.keys(sum).forEach(function (k) { cur[k] = Math.round(sum[k] * 100) / 100; n++; }); if (n) cur.gelesen = true;
     if (res.brutto && (cur.brutto == null || cur.brutto === '' || cur.bruttoLz)) { cur.brutto = res.brutto; cur.bruttoLz = true; n++; cur.gelesen = true; }
-    if (res.brutto && cur.bruttoLz) { var snd = (res.sonder || []).filter(function (q) { return q.betrag > 0; }); cur.bruttoSonder = snd.length ? Math.round(snd.reduce(function (a, q) { return a + q.betrag; }, 0) * 100) / 100 : null; cur.bruttoSonderL = snd.map(function (q) { return q.label; }).join(', ') || null; } // Sonderzahlungen stecken im Brutto: für den Vergleich merken // Bruttobezüge vom Lohnzettel (selbst eingetragene bleiben)
+    delete cur.bruttoSonder; delete cur.bruttoSonderL; // jetzt bei der Sonderzahlung selbst (Monat der Auszahlung) // Bruttobezüge vom Lohnzettel (selbst eingetragene bleiben)
     if (res.satz && sum.lohn != null) { cur.satz = res.satz; n++; } if (res.dSatz && sum.dStd != null) { cur.dSatz = res.dSatz; n++; }
     (res.sonder || []).forEach(function (q) { // Sonderzahlung vom Lohnzettel: „Laut Lohnzettel“ in der Karte Sonderzahlungen vorbelegen
-      var l = sndList(), e = l.filter(function (x) { return x.art === q.art && +x.jahr === mo.y; })[0];
-      if (!e) { e = { art: q.art, jahr: mo.y, voll: null, ist: null, notiz: '' }; l.push(e); }
-      e.ist = q.betrag; n++; cur.gelesen = true;
+      var l = sndList(), e = l.filter(function (x) { return x.art === q.art && +x.jahr === mo.y && x.mon === key; })[0] || l.filter(function (x) { return x.art === q.art && +x.jahr === mo.y && !x.mon; })[0];
+      if (!e) { var vo = l.filter(function (x) { return x.art === q.art && +x.jahr === mo.y && x.voll != null; })[0]; e = { art: q.art, jahr: mo.y, voll: vo ? vo.voll : null, ist: null, notiz: '' }; l.push(e); } // zweite Auszahlung im selben Jahr (z. B. geteilt): eigene Zeile
+      e.ist = q.betrag; e.mon = key; n++; cur.gelesen = true;
     });
     if (res.aufroll && !(cur.korr || []).some(function (e) { return e.art === 'aufroll'; })) { // Aufrollung vom Lohnzettel: Monate mit niedrigerem Satz davor suchen
       var fr = abwListeAlle().filter(function (x) { return x.afr && x.afr.k < key; }).map(function (x) { return x.afr; }).sort(function (a, b) { return a.k < b.k ? -1 : 1; });

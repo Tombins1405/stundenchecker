@@ -1207,3 +1207,12 @@ html.rbprobe-auf, html.rbprobe-auf body { overflow: hidden; }
 .lzrow.lzinfo { flex-wrap: wrap; background: var(--surface-2); border-radius: 8px; padding: 6px 8px; }
 .lzrow.lzinfo small { flex-basis: 100%; color: var(--ink-2); }
 .abrow .absnd { color: var(--ink-2); font-size: .85rem; margin-top: 4px; }
+.sndbox { border-top: 1px solid var(--line,#ddd); padding-top: 12px; margin-top: 4px; }
+.sndrow.sndjetzt { border: 2px solid var(--accent, #1e6fd9); background: color-mix(in srgb, var(--accent, #1e6fd9) 6%, var(--surface, #fff)); }
+.sndrow .sndtag { margin: 0 0 6px; font-weight: 700; color: var(--accent, #1e6fd9); font-size: .9rem; }
+.sndrow .sndart { width: 100%; margin-bottom: 6px; }
+.sndrow .sndlab { font-size: .9rem; color: var(--ink-2); align-self: center; white-space: nowrap; }
+.sndrow .abx-top select[data-f="mon"] { flex: 1 1 auto; min-width: 0; }
+.sndrow .abx-top select[data-f="jahr"] { flex: 0 0 92px; }
+.sndrow .sndfl { display: block; font-size: .85rem; font-weight: 600; color: var(--ink-2); margin: 6px 0 2px; }
+#ab-bapp { font-size: .9rem; }
