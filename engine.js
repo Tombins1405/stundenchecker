@@ -4083,7 +4083,7 @@
   // Voraussichtliches Brutto eines Monats (Schätzung): Lohn, Überstunden, Mehrarbeit, Prämien und Dienste. Diäten werden getrennt ausgewiesen.
   // Nicht enthalten: Sonderzahlungen, Nachzahlungen, Schlechtwetter-Entschädigung und alle Abzüge (Netto hängt von vielen persönlichen Faktoren ab).
   // laufend = Monat läuft noch: Überstunden entstehen erst am Monatsende und werden dann nicht mitgezählt.
-  function bruttoVorschau(summe, w, laufend) {
+  function bruttoVorschau(summe, w, laufend, opt) { // opt.zaStd: Überstunden, die laut Lohnzettel aufs Zeitausgleich-Konto gingen (nicht ausbezahlt)
     if (!summe || summe.gleit) return { ok: false, grund: 'gleit' };
     var fix = w && +w.monatslohn > 0 ? +w.monatslohn : null, lohn = w && w.stundenlohn != null && !isNaN(+w.stundenlohn) && +w.stundenlohn > 0 ? +w.stundenlohn : null;
     if (fix === null && lohn === null) return { ok: false, grund: 'lohn' };
@@ -4094,12 +4094,14 @@
       lohnUeber = Math.round(+w.monatslohn / (+w.ueberstunden.ueberTeiler * (wo > 0 ? wo / vz : 1)) * 10000) / 10000;
     }
     if (fix !== null) teile.push({ key: 'lohn', euro: r2(fix) });
-    else teile.push({ key: 'lohn', euro: r2(((summe.normalStd || 0) + (summe.feiertagStd || 0) + (summe.urlaubStd || 0) + (summe.krankStd || 0) + (summe.pflegeStd || 0) + (summe.sonderStd || 0)) * lohn) });
+    else { var lstd = (summe.normalStd || 0) + (summe.feiertagStd || 0) + (summe.urlaubStd || 0) + (summe.krankStd || 0) + (summe.pflegeStd || 0) + (summe.sonderStd || 0); teile.push({ key: 'lohn', std: r2(lstd), satz: lohn, euro: r2(lstd * lohn) }); }
     var allIn = !!(w.allIn && fix !== null); // All-in: Überstunden und Zuschläge sind im Gehalt enthalten (Deckungsprüfung extra)
     if (!laufend && lohnUeber && !allIn) {
       var u = Math.max(0, (summe.ueberStd || 0) - (summe.mehrStd || 0) - (summe.mehrFreiStd || 0));
+      var zaS = opt && +opt.zaStd > 0 ? Math.min(u, +opt.zaStd) : 0; u = r2(u - zaS); // aufs Zeitausgleich-Konto: nicht als Überstunden ausbezahlt
       var hoch = Math.min(u, summe.ueberHochStd || 0);
-      if (u > 0) teile.push({ key: 'ueber', euro: r2((u - hoch) * lohnUeber * (1 + zus / 100) + hoch * lohnUeber) }); // Überstunden am Sonn- oder Feiertag: Grundlohn hier, der höhere Zuschlag steht in der Zuschlagszeile
+      if (u > 0) teile.push({ key: 'ueber', std: u, satz: lohnUeber, pct: zus, euro: r2((u - hoch) * lohnUeber * (1 + zus / 100) + hoch * lohnUeber) });
+      if (zaS > 0) teile.push({ key: 'zaZuschlag', std: zaS, satz: lohnUeber, pct: zus, euro: summe.zaUmr === 'getrennt' ? r2(zaS * lohnUeber * zus / 100) : 0, zaUmr: summe.zaUmr || 'offen' }); // Überstunden am Sonn- oder Feiertag: Grundlohn hier, der höhere Zuschlag steht in der Zuschlagszeile
       if ((summe.mehrStd || 0) > 0 && (lohn || lohnUeber)) teile.push({ key: 'mehr', euro: r2(summe.mehrStd * (lohn || lohnUeber) * (1 + (w.ueberstunden.mehrPct != null ? +w.ueberstunden.mehrPct : 25) / 100)) });
     }
     var lz1 = lohn || lohnUeber;

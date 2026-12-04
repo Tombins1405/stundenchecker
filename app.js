@@ -981,8 +981,25 @@
     return out;
   }
   function bruttoSchaetzung() {
-    var wm = wAt(ui.y + '-' + (ui.m < 10 ? '0' : '') + ui.m + '-01'), bv = ui.summe ? E.bruttoVorschau(ui.summe, wm, false) : null;
-    return bv && bv.ok ? bv.brutto : null;
+    var bv = bruttoTeile(); return bv && bv.ok ? bv.brutto : null;
+  }
+  function bruttoTeile() { // Schätzung mit allen Teilen; Überstunden, die laut Lohnzettel aufs Zeitausgleich-Konto gingen, zählen nicht als ausbezahlt
+    var wm = wAt(ui.y + '-' + (ui.m < 10 ? '0' : '') + ui.m + '-01'), lz = data.abgleich[monthKey()] || {}, za = hasN(lz.zaKonto) && +lz.zaKonto > 0 && ui.summe ? E.zaUeber(+lz.zaKonto, ui.summe.zaUmr) : 0;
+    return ui.summe ? E.bruttoVorschau(ui.summe, wm, false, { zaStd: za }) : null;
+  }
+  var BT_LAB = { lohn: 'Lohn (Normalstunden, Feiertage, Urlaub, Krankenstand)', ueber: 'Überstunden mit Zuschlag', mehr: 'Mehrstunden mit Zuschlag', ftarbeit: 'Feiertagsarbeit', zuschlag: 'Zuschläge', praemien: 'Prämien', dienste: 'Bereitschaft und Einsätze', zaZuschlag: 'Überstunden aufs Zeitausgleich-Konto' };
+  function bruttoRechengang() {
+    var bv = bruttoTeile(); if (!bv || !bv.ok) return '';
+    var f0 = function (v) { return new Intl.NumberFormat('de-AT', { maximumFractionDigits: 2 }).format(v); };
+    var z = bv.teile.map(function (t) {
+      var r = '';
+      if (t.key === 'lohn' && t.std != null) r = abw1('{0} h × {1}', [f0(t.std), eur.format(t.satz)]);
+      else if (t.key === 'ueber') r = abw1('{0} h × {1} + {2} % Zuschlag', [f0(t.std), eur.format(t.satz), f0(t.pct)]);
+      else if (t.key === 'zaZuschlag') r = t.zaUmr === 'getrennt' ? abw1('{0} h ins Zeitausgleich-Konto, ausbezahlt nur der Zuschlag {1} %', [f0(t.std), f0(t.pct)]) : abw1('{0} h ins Zeitausgleich-Konto, diesen Monat nicht ausbezahlt', [f0(t.std)]);
+      return '<tr><td>' + esc(abwLab(BT_LAB[t.key] || t.key)) + (r ? '<br><small>' + esc(r) + '</small>' : '') + '</td><td class="num">' + eur.format(t.euro) + '</td></tr>';
+    }).join('');
+    return '<details class="btrg"><summary>' + esc(abwLab('So rechnet die App das Brutto')) + '</summary><table class="tbl">' + z + '<tr class="sum"><td><b>' + esc(abwLab('Deine Aufzeichnung')) + '</b></td><td class="num"><b>' + eur.format(bv.brutto) + '</b></td></tr></table>' +
+      '<p class="hint">' + esc(abwLab('Urlaub und Feiertage bezahlt die Firma oft mit einem höheren Stundensatz (Durchschnitt mit regelmäßigen Überstunden). Die App rechnet sie hier mit deinem normalen Stundenlohn. Diäten sind nicht dabei, sie stehen auf dem Lohnzettel extra.')) + '</p></details>';
   }
   function renderAbBrutto() {
     var el = $('#ab-bruttowrap'); if (!el) return;
@@ -991,7 +1008,7 @@
     el.innerHTML = '<div class="abrow"><label class="what" for="ab-brutto">Brutto laut Lohnzettel (optional)</label>' +
       '<button type="button" class="info" id="ab-brutto-info" aria-label="Info"></button>' +
       '<div class="abline"><div class="abin"><input type="number" id="ab-brutto" inputmode="decimal" step="0.01" value="' + (v == null ? '' : esc(v)) + '" placeholder="vom Lohnzettel"><span>€</span></div>' +
-      '<div class="abapp" id="ab-bapp">Deine Aufzeichnung<br><b>' + eur.format(est) + '</b></div><span class="chip" id="ab-brutto-chip"></span></div></div>';
+      '<div class="abapp" id="ab-bapp">Deine Aufzeichnung<br><b>' + eur.format(est) + '</b></div><span class="chip" id="ab-brutto-chip"></span></div>' + bruttoRechengang() + '</div>';
     var bi = $('#ab-brutto-info'); if (bi) { var bs = document.createElement('small'); bs.hidden = true; bs.textContent = 'Die Summe „Brutto“ auf dem Lohnzettel. Die App zieht die Sonderzahlungen ab und vergleicht den Rest mit ihrer Schätzung für den ganzen Monat. Nachzahlungen und Schlechtwetter-Entschädigung sind in der Schätzung nicht enthalten, ein Unterschied kann also einen guten Grund haben.'; bi._sm = bs; }
     paintBrutto();
   }
@@ -1114,6 +1131,13 @@
         if (ist !== null) { var dk = Math.round((ist - kv.soll) * 100) / 100; kvz += ' ' + (dk < -0.5 ? '<span class="chip bad">' + esc(abwLab('Es fehlen {0}').replace('{0}', eur.format(-dk))) + '</span>' : dk > 0.5 ? '<span class="chip good">' + esc(abwLab('{0} mehr als laut Kollektivvertrag').replace('{0}', eur.format(dk))) + '</span>' : '<span class="chip good">Passt</span>'); }
         kvz += '<br><small>' + esc(abwLab('{0} × KV-Wochenlohn {1} + 25 % = {2} für ein ganzes Jahr ({3}).').replace('{0}', String(kv.wochen).replace('.', ',')).replace('{1}', eur.format(kv.woche)).replace('{2}', eur.format(kv.voll)).replace('{3}', kv.quelle)) +
           (kv.anteil < 1 ? ' ' + esc(abwLab('Du bist noch kein Jahr im Betrieb: anteilig {0} % vom Eintritt bis zum Stichtag {1}. Gerechnet nach Tagen, die Firma darf auch anders runden.').replace('{0}', String(Math.round(kv.anteil * 1000) / 10).replace('.', ',')).replace('{1}', fmtDate(kv.stichtag))) : '') + '</small></p>';
+        var wSt = wAt(kv.stichtag), eig = wSt && +wSt.stundenlohn > kv.std + 0.005 ? +wSt.stundenlohn : 0; // zweite Rechnung mit dem eigenen Stundenlohn (falls die Firma oder der Vertrag so rechnet)
+        if (eig) {
+          var vollE = Math.round(kv.wochen * eig * 40 * 1.25 * 100) / 100, sollE = Math.round(vollE * kv.anteil * 100) / 100;
+          kvz += '<p class="sndkv"><b>' + esc(abwLab('Mit deinem Stundenlohn {0} gerechnet: {1}').replace('{0}', eur.format(eig)).replace('{1}', eur.format(sollE))) + '</b>';
+          if (ist !== null) { var de = Math.round((ist - sollE) * 100) / 100; kvz += ' ' + (de < -0.5 ? '<span class="chip warn">' + esc(abwLab('{0} weniger').replace('{0}', eur.format(-de))) + '</span>' : '<span class="chip good">' + esc(de > 0.5 ? abwLab('{0} mehr').replace('{0}', eur.format(de)) : 'Passt') + '</span>'); }
+          kvz += '<br><small>' + esc(abwLab('{0} × 40 h × {1} + 25 % = {2} für ein ganzes Jahr. Der Kollektivvertrag verlangt nur den KV-Lohn. Ob dir mehr zusteht, steht in deinem Arbeitsvertrag oder Dienstzettel.').replace('{0}', String(kv.wochen).replace('.', ',')).replace('{1}', eur.format(eig)).replace('{2}', eur.format(vollE))) + '</small></p>';
+        }
       }
       if (letzte && soll !== null && ist !== null) { var d = Math.round((ist - soll) * 100) / 100; chip = Math.abs(d) < 0.5 ? '<span class="chip good">Passt</span>' : (d < 0 ? '<span class="chip bad">Es fehlen ' + eur.format(-d) + '</span>' : '<span class="chip warn">Zu viel bezahlt ' + eur.format(d) + '</span>'); }
       var yo = ''; for (var y = y0 + 1; y >= y0 - 5; y--) yo += '<option value="' + y + '"' + (+s.jahr === y ? ' selected' : '') + '>' + y + '</option>';
@@ -1158,7 +1182,7 @@
     var el = $('#ab-bericht'); if (!el) return;
     var sm = ui.summe || {};
     if (!given) { el.innerHTML = ''; return; }
-    var chipOf = { gleich: ['good', 'Passt'], klein: ['warn', 'Fast gleich'], mehr: ['bad', 'Unterschied'], weniger: ['bad', 'Unterschied'], offen: ['', 'Noch nicht eingetragen'] };
+    var chipOf = { gleich: ['good', 'Passt'], klein: ['warn', 'Fast gleich'], mehr: ['warn', 'Unterschied'], weniger: ['bad', 'Unterschied'], offen: ['', 'Noch nicht eingetragen'] };
     function val(x, u) { return u === '€' ? eur.format(x) : '<span>' + fh(x) + '</span> h'; }
     var tr = rows.filter(function (r) { return r.status !== 'info'; }).map(function (r) {
       var c = chipOf[r.status] || ['', ''], u = r.unit, lzv = r.lzGesamt != null ? r.lzGesamt : r.lz;
@@ -1176,7 +1200,8 @@
       var ZT = { offen: 'Weiß ich noch nicht', eingerechnet: '1 Überstunde = 1,5 Stunden Zeitausgleich (Zuschlag ist drin)', getrennt: '1 Überstunde = 1 Stunde Zeitausgleich, der Zuschlag wird ausbezahlt', ohne: '1 Überstunde = 1 Stunde Zeitausgleich, der Zuschlag wird nicht bezahlt' };
       how.push('<li><span>Zeitausgleich-Umrechnung</span>: <span>' + esc(ZT[sm.zaUmr] || ZT.offen) + '</span></li>');
     }
-    var todo = bad.map(function (r) { return '<li><span>Frag im Büro nach dieser Zeile:</span> <b>' + esc(r.label) + '</b></li>'; });
+    var todo = bad.map(function (r) { // weniger auf dem Lohnzettel: im Büro fragen; mehr: zuerst die eigenen Einträge prüfen (es ist zu deinen Gunsten)
+      return r.status === 'mehr' ? '<li><span>Auf dem Lohnzettel steht mehr als in deiner Aufzeichnung:</span> <b>' + esc(r.label) + '</b>. <span>Prüfe zuerst deine Einträge (vergessene Stunden, zu lange Pausen). Das ist zu deinen Gunsten, das Büro musst du dazu nicht fragen.</span></li>' : '<li><span>Frag im Büro nach dieser Zeile:</span> <b>' + esc(r.label) + '</b></li>'; });
     if (bad.length) {
       if (fl.some(function (x) { return x.modus === 'offen'; })) todo.push('<li><span>Frag, ob die Freistellung bezahlt oder vom Zeitausgleich abgezogen wurde.</span></li>');
       if (lz.zaKonto != null && (!sm.zaUmr || sm.zaUmr === 'offen')) todo.push('<li><span>Frag, wie der Zeitausgleich gutgeschrieben wird: 1:1,5 oder 1:1.</span></li>');
@@ -1200,7 +1225,7 @@
         given++;
         if (r.status === 'gleich') { txt = 'Passt'; cls += ' good'; }
         else if (r.status === 'klein') { txt = 'Fast gleich (' + (r.unit === '€' ? eur.format(Math.abs(r.diff)) : fh(Math.abs(r.diff)) + ' h') + ')'; cls += ' warn'; }
-        else { txt = 'Lohnzettel hat ' + (r.unit === '€' ? eur.format(Math.abs(r.diff)) : fh(Math.abs(r.diff)) + ' h') + ' ' + (r.diff < 0 ? 'weniger' : 'mehr'); cls += ' bad'; bad.push(r); }
+        else { txt = 'Lohnzettel hat ' + (r.unit === '€' ? eur.format(Math.abs(r.diff)) : fh(Math.abs(r.diff)) + ' h') + ' ' + (r.diff < 0 ? 'weniger' : 'mehr'); cls += r.diff < 0 || r.key === 'zaKonto' ? ' bad' : ' warn'; bad.push(r); } // weniger auf dem Lohnzettel rot, mehr orange
       }
       chip.className = cls; chip.textContent = txt;
       var rowEl = chip.closest('.abrow'); if (rowEl) Array.prototype.forEach.call(rowEl.querySelectorAll('.abnach'), function (o) { o.remove(); });
@@ -3159,7 +3184,7 @@
     notiz: "note for the day|notatka do dnia|megjegyzes a naphoz|gune not|poznamka ke dni|poznamka k dnu|biljeska uz dan|beleska uz dan|nota del giorno|notita pentru zi|заметка ко дню|нотатка до дня"
   };
   MIA_WO.forEach(function (e) { var x = MIA_WO_X[e.id]; if (x) e.k = e.k.concat(x.split('|')); });
-  var MIA_WO_FAQ = { 'Lohnzettel erklären': 'eingabehilfen', 'Tipps für den Steuerausgleich': 'extras', 'Deine Rechte im Beruf': 'extras', 'App installieren': 'installieren', 'Termine in den Handy-Kalender': 'berichte', 'Dienstplan und Schichten': 'dienstplan', 'AGB, Datenschutz und Impressum': 'rechtliches', 'Prämie anlegen': 'praemien', 'Überstunden und Zuschläge': 'ueberstunden', 'Diäten / Taggeld': 'diaeten', 'Lohn oder Beruf ändern': 'lohn', 'Urlaub oder Krankenstand': 'urlaub', 'Stunden eintragen': 'erfassen', 'Sicherung': 'sicherung', 'Fristen und Ausweise': 'fristen', 'Neuigkeiten': 'news', 'Lohnzettel prüfen': 'lohnzettel', 'Was ist die Lohngruppe und brauche ich sie?': 'einstufung', 'Gleitzeit': 'ueberstunden', 'Nachzahlung, Aufrollung, Sonderzahlungen': 'lohnzettel' , "Lohnzettel per Foto oder PDF einlesen": 'lzlesen', "Kamera und Fotos in der App": 'lzlesen', "Zwei Rechnungen: Kollektivvertrag und Firma": 'abweichungen', "Kollektivvertrag und Bundesland": 'kv', "Welche Berufe gibt es?": 'beruf', "Berichte als PDF und Diätenzettel": 'berichte', "Bericht senden klappt nicht": 'berichtpdf', "Schlechtwetter: wie viele Stunden gibt es?": 'swkont', "Berichte anpassen: Farben, Diäten-Spalte, zweiter Firmenname": 'berichte', "Berichte selbst zusammenstellen: Spalten, Namen, leer fürs Büro": 'berichte', "Stehzeit und Fotos als Nachweis": 'eingabehilfen', "Arztbesuch oder Amtsweg während der Arbeitszeit": 'eingabehilfen', "Urlaub, Zeitausgleich und Überstunden im Überblick": 'urlaubskartei', "Freie Tage planen (Brückentage)": 'freietage', "Mia gestalten: Figur, Kleidung, Farben, Stimme": 'mia', "Ausprobier-Modus": 'probe', "Was ich in der App brauche": 'aufzeichnen', "Betrieb geschlossen und feste freie Tage": 'betrieb', "Konto und mehrere Geräte": 'konto', "Rettungsdienst und Krankentransport": 'kv', "Notiz zum Tag: wer wollte den freien Tag?": 'notiz', "Mithelfen und Fragen an den Entwickler": 'mithelfen', "Schnell erfassen (Text, Sprache, Foto)": 'schnell' };
+  var MIA_WO_FAQ = { get 'Lohnzettel erklären'() { return data.profil && data.profil.ftLzErkl === true ? 'lzlesen' : 'eingabehilfen'; }, /* eingeschaltet: gleich zum Lohnzettel, sonst zum Schalter */ 'Tipps für den Steuerausgleich': 'extras', 'Deine Rechte im Beruf': 'extras', 'App installieren': 'installieren', 'Termine in den Handy-Kalender': 'berichte', 'Dienstplan und Schichten': 'dienstplan', 'AGB, Datenschutz und Impressum': 'rechtliches', 'Prämie anlegen': 'praemien', 'Überstunden und Zuschläge': 'ueberstunden', 'Diäten / Taggeld': 'diaeten', 'Lohn oder Beruf ändern': 'lohn', 'Urlaub oder Krankenstand': 'urlaub', 'Stunden eintragen': 'erfassen', 'Sicherung': 'sicherung', 'Fristen und Ausweise': 'fristen', 'Neuigkeiten': 'news', 'Lohnzettel prüfen': 'lohnzettel', 'Was ist die Lohngruppe und brauche ich sie?': 'einstufung', 'Gleitzeit': 'ueberstunden', 'Nachzahlung, Aufrollung, Sonderzahlungen': 'lohnzettel' , "Lohnzettel per Foto oder PDF einlesen": 'lzlesen', "Kamera und Fotos in der App": 'lzlesen', "Zwei Rechnungen: Kollektivvertrag und Firma": 'abweichungen', "Kollektivvertrag und Bundesland": 'kv', "Welche Berufe gibt es?": 'beruf', "Berichte als PDF und Diätenzettel": 'berichte', "Bericht senden klappt nicht": 'berichtpdf', "Schlechtwetter: wie viele Stunden gibt es?": 'swkont', "Berichte anpassen: Farben, Diäten-Spalte, zweiter Firmenname": 'berichte', "Berichte selbst zusammenstellen: Spalten, Namen, leer fürs Büro": 'berichte', "Stehzeit und Fotos als Nachweis": 'eingabehilfen', "Arztbesuch oder Amtsweg während der Arbeitszeit": 'eingabehilfen', "Urlaub, Zeitausgleich und Überstunden im Überblick": 'urlaubskartei', "Freie Tage planen (Brückentage)": 'freietage', "Mia gestalten: Figur, Kleidung, Farben, Stimme": 'mia', "Ausprobier-Modus": 'probe', "Was ich in der App brauche": 'aufzeichnen', "Betrieb geschlossen und feste freie Tage": 'betrieb', "Konto und mehrere Geräte": 'konto', "Rettungsdienst und Krankentransport": 'kv', "Notiz zum Tag: wer wollte den freien Tag?": 'notiz', "Mithelfen und Fragen an den Entwickler": 'mithelfen', "Schnell erfassen (Text, Sprache, Foto)": 'schnell' };
   function miaWoGet(id) { for (var i = 0; i < MIA_WO.length; i++) if (MIA_WO[i].id === id) return MIA_WO[i]; return null; }
   // Trifft ein Suchwort die Frage? Auch ohne Umlaute (pramie, diaten), mit doppelten Buchstaben und mit einem Tippfehler (urlab, lonzettel)
   function miaUf(x) { return x.replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u'); }
@@ -5094,7 +5119,7 @@
   document.addEventListener('change', function (ev) {
     var t = ev.target; if (!t || !t.id || !/^ft-(steh|foto|dv)$/.test(t.id)) return;
     var k = { 'ft-steh': 'ftSteh', 'ft-foto': 'ftFoto', 'ft-dv': 'ftDv', 'ft-lzerkl': 'ftLzErkl' }[t.id], p = data.profil || (data.profil = {}); p[k] = !!t.checked; save(); ins(t.id + (t.checked ? '_an' : '_aus')); ftApply();
-    if (t.checked) toast(abwLab({ 'ft-lzerkl': 'Eingeschaltet. Lies deinen Lohnzettel ein, dann findest du beim Lohnzettel den Knopf „Lohnzettel erklären“.', 'ft-steh': 'Eingeschaltet. Bei jeder Tätigkeit kannst du jetzt „Stehzeit“ antippen und dahinter schreiben, warum.', 'ft-foto': 'Eingeschaltet. Beim Tag unter „Mehr zum Tag“ findest du jetzt „Fotos zum Tag“.', 'ft-dv': 'Eingeschaltet. Beim Tag unter „Mehr zum Tag“ trägst du jetzt einen Arzttermin oder Amtsweg ein.' }[t.id]), 6000);
+    if (t.checked) toast(abwLab({ 'ft-lzerkl': 'Eingeschaltet. Lies deinen Lohnzettel ein, dann findest du beim Lohnzettel den Knopf „Lohnzettel erklären“ und beim Vergleichen „Lohnzettel daneben ansehen“.', 'ft-steh': 'Eingeschaltet. Bei jeder Tätigkeit kannst du jetzt „Stehzeit“ antippen und dahinter schreiben, warum.', 'ft-foto': 'Eingeschaltet. Beim Tag unter „Mehr zum Tag“ findest du jetzt „Fotos zum Tag“.', 'ft-dv': 'Eingeschaltet. Beim Tag unter „Mehr zum Tag“ trägst du jetzt einen Arzttermin oder Amtsweg ein.' }[t.id]), 6000);
   });
   function tagSicht() { /* nur ein- und ausblenden, nichts neu zeichnen */
     var p = data.profil || {}, d = ui.edDraft || {}, st = d.status || 'arbeit';
@@ -6781,12 +6806,22 @@
     if (!(data.profil && data.profil.ftLzErkl === true)) return; var q = lzUi.quelle, zel = lzUi.zellen, lines = lzUi.lines; if (!q || !q.bilder || !q.bilder.length) return;
     Promise.all(q.bilder.slice(0, 4).map(function (b) { return b.type === 'image/jpeg' && b.size < 900000 ? Promise.resolve(b) : lzBildKlein(b); })).then(function (bl) {
       return fput('lz_' + key, { bilder: bl, zellen: zel || null, lines: (lines || []).slice(0, 400).map(String), t: Date.now() });
-    }).then(function () { if (ui.view === 'lohn') lzErklKnopf(ui.y + '-' + pad(ui.m)); }, function () { });
+    }).then(function () { LZD.key = null; if (ui.view === 'lohn') lzErklKnopf(ui.y + '-' + pad(ui.m)); }, function () { });
   }
   function lzErklKnopf(key) {
     var b = $('#lz-erkl'), l = $('#lz-erkl-leer'); if (!b) return; var an = !!(data.profil && data.profil.ftLzErkl === true);
-    b.hidden = true; if (l) l.hidden = true; if (!an) return;
-    fget('lz_' + key).then(function (d) { if ((ui.y + '-' + pad(ui.m)) !== key) return; b.hidden = !d; if (l) l.hidden = !!d; });
+    b.hidden = true; if (l) l.hidden = true; if (!an) { lzDaneben(null, key); return; }
+    fget('lz_' + key).then(function (d) { if ((ui.y + '-' + pad(ui.m)) !== key) return; b.hidden = !d; if (l) l.hidden = !!d; lzDaneben(d, key); });
+  }
+  // Gespeicherten Lohnzettel beim Vergleichen daneben zeigen (bleibt oben stehen, mit Zoom)
+  var LZD = { urls: [], key: null, z: 1 };
+  function lzDaneben(d, key) {
+    var el = $('#ab-lzsrc'); if (!el) return;
+    if (LZD.key === key && el.firstChild && d) return; LZD.urls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) { } }); LZD.urls = []; LZD.key = key; LZD.z = 1; el.innerHTML = '';
+    if (!d || !d.bilder || !d.bilder.length) return;
+    LZD.urls = d.bilder.map(function (b) { return URL.createObjectURL(b); });
+    el.innerHTML = '<details class="lzsrc lzsrc-seite"><summary>📄 ' + esc(abwLab('Lohnzettel daneben ansehen')) + '</summary><div class="lzsrc-zoom"><button type="button" class="btn" data-z="-1" aria-label="−">−</button><b class="lzd-p">100 %</b><button type="button" class="btn" data-z="1" aria-label="+">+</button></div><div class="lzsrc-vor"><div class="lzd-in">' + LZD.urls.map(function (u) { return '<img src="' + u + '" alt="" style="width:100%;display:block">'; }).join('') + '</div></div></details>';
+    el.querySelector('.lzsrc-zoom').addEventListener('click', function (ev) { var t = ev.target.closest('button'); if (!t) return; LZD.z = Math.max(1, Math.min(3, LZD.z + (+t.dataset.z) * 0.5)); el.querySelector('.lzd-in').style.width = (LZD.z * 100) + '%'; el.querySelector('.lzd-p').textContent = Math.round(LZD.z * 100) + ' %'; });
   }
   function lzErklCtx(key) {
     var y = +key.slice(0, 4), m = +key.slice(5, 7), w = wAt(key + '-15'), app = {}, c = {};
@@ -6870,7 +6905,8 @@
     });
     Object.keys(sum).forEach(function (k) { cur[k] = Math.round(sum[k] * 100) / 100; n++; }); if (n) cur.gelesen = true;
     if (res.brutto && (cur.brutto == null || cur.brutto === '' || cur.bruttoLz)) { cur.brutto = res.brutto; cur.bruttoLz = true; n++; cur.gelesen = true; }
-    delete cur.bruttoSonder; delete cur.bruttoSonderL; // jetzt bei der Sonderzahlung selbst (Monat der Auszahlung) // Bruttobezüge vom Lohnzettel (selbst eingetragene bleiben)
+    delete cur.bruttoSonder; delete cur.bruttoSonderL; // jetzt bei der Sonderzahlung selbst (Monat der Auszahlung)
+    if (cur.gelesen && !hasN(cur.ueber) && !items.some(function (it) { return it.key === 'ueber'; })) { cur.ueber = 0; cur.ueberAuto0 = true; } // Lohnzettel gelesen, aber keine Überstunden-Zeile: dann sind es 0 bezahlte Überstunden // Bruttobezüge vom Lohnzettel (selbst eingetragene bleiben)
     if (res.satz && sum.lohn != null) { cur.satz = res.satz; n++; } if (res.dSatz && sum.dStd != null) { cur.dSatz = res.dSatz; n++; }
     (res.sonder || []).forEach(function (q) { // Sonderzahlung vom Lohnzettel: „Laut Lohnzettel“ in der Karte Sonderzahlungen vorbelegen
       var l = sndList(), e = l.filter(function (x) { return x.art === q.art && +x.jahr === mo.y && x.mon === key; })[0] || l.filter(function (x) { return x.art === q.art && +x.jahr === mo.y && !x.mon; })[0];

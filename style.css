@@ -1248,3 +1248,10 @@ body.lzx-offen { overflow: hidden; }
 .lzx-liste summary { cursor: pointer; font-weight: 700; padding: 8px 0; color: #1e6fd9; }
 .lzx-item { border: 1px solid var(--line, #ddd); border-radius: 12px; padding: 10px 12px; margin: 8px 0; background: var(--surface, #fff); }
 .lzx-item.bad { border-color: #c62828; }
+.btrg { margin-top: 8px; }
+.btrg summary { cursor: pointer; color: #1e6fd9; font-weight: 600; padding: 4px 0; }
+.btrg table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.btrg td { padding: 5px 4px; border-bottom: 1px solid var(--line, #e3e3e3); vertical-align: top; }
+.btrg td.num { text-align: right; white-space: nowrap; }
+.btrg tr.sum td { border-bottom: 0; }
+.lzsrc.lzsrc-seite { top: 64px; }
