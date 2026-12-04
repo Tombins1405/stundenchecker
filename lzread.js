@@ -25,7 +25,7 @@
     [/diaten|aufwandsentsch|taggeld|tagesgeld|reisekosten|verpflegung|ubernacht|spesen|auslosung/, 'dStd'],
     [/^lohn$|^stundenlohn|^normalstunden|^arbeitszeit|^normalarbeitszeit|^gehalt|^lohn/, 'lohn']
   ];
-  var NAMEN = { lohn: 'Lohn', ueber: 'Überstunden', feiertag: 'Feiertagslohn', ftarbeit: 'Feiertagsarbeit (gearbeitete Stunden am Feiertag)', zuschlag: 'Sonn- und Feiertagszuschlag (Stunden mit Zuschlag)', ueberHoch: 'davon Überstunden mit höherem Zuschlag (Sonntag, Feiertag)', urlaub: 'Urlaub', krank: 'Krankenstand', pflege: 'Pflegefreistellung', dStd: 'Diäten (Stunden)', dEuro: 'Diäten (Betrag in Euro)', hoEuro: 'Telearbeitspauschale (Euro)', rTag: 'Dienstreise: Tagesgeld (Euro)', rNacht: 'Dienstreise: Nächtigungsgeld (Euro)', rKm: 'Dienstreise: Kilometergeld (Euro)', sonder: 'Sonderurlaub', zaKonto: 'Zeitausgleich-Konto (Zuwachs)', urlaubSaldo: 'Resturlaub (Arbeitstage)' };
+  var NAMEN = { lohn: 'Lohn', ueber: 'Überstunden', feiertag: 'Feiertagslohn', ftarbeit: 'Feiertagsarbeit (gearbeitete Stunden am Feiertag)', zuschlag: 'Sonn- und Feiertagszuschlag (Stunden mit Zuschlag)', ueberHoch: 'davon Überstunden mit höherem Zuschlag (Sonntag, Feiertag)', urlaub: 'Urlaub', krank: 'Krankenstand', pflege: 'Pflegefreistellung', dStd: 'Diäten (Stunden)', dEuro: 'Diäten (Betrag in Euro)', hoEuro: 'Telearbeitspauschale (Euro)', zaSaldo: 'Zeitausgleich: Stand am Monatsende (Stunden)', rTag: 'Dienstreise: Tagesgeld (Euro)', rNacht: 'Dienstreise: Nächtigungsgeld (Euro)', rKm: 'Dienstreise: Kilometergeld (Euro)', sonder: 'Sonderurlaub', zaKonto: 'Zeitausgleich-Konto (Zuwachs)', urlaubSaldo: 'Resturlaub (Arbeitstage)' };
   function zahl(s) { return parseFloat(String(s).replace(/\./g, '').replace(',', '.')); }
   function monat(lines) {
     for (var i = 0; i < lines.length; i++) {
@@ -116,18 +116,21 @@
     var bz = bauZeilen(lines), bauArt = {}; if (bz) { bz.bau.forEach(function (x) { bauArt[norm(x.label)] = x.key; }); lines = bz; }
     var zeilen = [], seen = {};
     lines.forEach(function (ln) {
-      var m = /^(.*?)\s+(\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+,\d{1,2})\s*(?:h|Std\.?)(?:\s|$)/i.exec(ln.trim());
-      if (!m) return;
+      var m = /^(.*?)\s+([-−–]?)(\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+,\d{1,2})\s*(?:h|Std\.?)(?:\s|$)/i.exec(ln.trim());
+      if (!m) return; var vz = m[2]; m = [m[0], m[1] + (vz ? ' ' + vz : ''), m[3]]; /* „monatl. Veränderung -1,50 h“: das Minus gehört zur Zahl */
       var label = m[1].replace(/\s+/g, ' ').trim().replace(/^\d{1,6}\s+(?=[A-Za-zÄÖÜäöüß])/, ''), n = norm(label); // Lohnart-Nummer vorne gehört nicht zur Bezeichnung
       if (n.length < 3 || /^(bem|sv|lst|bv)/.test(n)) return;
       var key = null;
       if (gelernt[n] !== undefined) key = gelernt[n] === '-' ? null : gelernt[n];
       else if (bauArt[n] !== undefined) key = bauArt[n];
       else for (var i = 0; i < REGELN.length; i++) if (REGELN[i][0].test(n)) { key = REGELN[i][1]; break; }
+      var konto = /^(anfangsstand|anfangssaldo|endsaldo|saldo|stand|monatlveranderung)$/.test(n); /* Zeilen aus dem Block „Zeitausgleich“ (Stunden) */
+      if (konto && gelernt[n] === undefined && /^(endsaldo|saldo)$/.test(n)) key = 'zaSaldo'; /* Stand am Monatsende kommt in die Zeitausgleich-Kartei */
       if (key === null && gelernt[n] === undefined && /^(anfangs|endsaldo|urlaubsanspruch|urlaubsverbrauch|urlaubssaldo|resturlaub)/.test(n)) return; // Kontostände zeigt die App nicht als Zeile
       var menge = zahl(m[2]); if (isNaN(menge)) return;
       if (key === 'zaKonto' && /[-−–]\s*$/.test(m[1])) menge = -menge; // „monatl. Veränderung -5,00 h“ ist ein Abzug vom Konto
       if (key === 'zaKonto' || bauArt[n] !== undefined) { label = label.replace(/\s*[-−–]\s*$/, ''); n = norm(label); }
+      if ((key === 'zaSaldo' || key === null || key === 'zaKonto') && konto) { label = 'Zeitausgleich: ' + label.replace(/\s*[-−–]\s*$/, '').replace(/\s*-\s*/g, '-'); if (key === 'zaSaldo' || /saldo/.test(n)) { if (/[-−–]\s*$/.test(m[1])) menge = -menge; } } /* genauer benennen, woher die Zahl kommt */
       var dup = n + '|' + menge; if (seen[dup]) return; seen[dup] = 1;
       if (bauArt[n] !== undefined && key && zeilen.some(function (q) { return q.key === key; })) key = null; // dieselbe Art nur einmal
       var zl = { label: label, norm: n, menge: menge, key: key }; if (bauArt[n] !== undefined) { zl.unsicher = true; zl.nums = [String(menge).replace('.', ',')]; zl.pos = 0; }
@@ -136,14 +139,14 @@
     });
     // Urlaubsstand in Arbeitstagen („End - Saldo 2,34 Arbeitstage“, „Resturlaub 2,34 Tage“): geht in die Urlaubskartei
     var us = false;
-    lines.forEach(function (ln) {
-      if (us) return;
-      var mu = /^(.*?)\s+(\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+,\d{1,2})\s*(?:arbeitstag\w*|tage?\b)/i.exec(String(ln).trim());
-      if (!mu) return;
-      var nu = norm(mu[1]);
-      if (!/^(endsaldo|resturlaub|urlaubssaldo|urlaubsstand|restanspruch)$/.test(nu)) return;
-      var vu = zahl(mu[2]); if (isNaN(vu) || vu > 400) return;
-      us = true; zeilen.push({ label: 'Resturlaub (Arbeitstage)', norm: 'resturlaubarbeitstage', menge: vu, key: 'urlaubSaldo' });
+    lines.forEach(function (ln) { /* auch wenn Zeitausgleich (links) und Urlaub (rechts) in derselben Zeile stehen: „End - Saldo 35,50 h 0,00 End - Saldo 8,58 Arbeitstage“ */
+      if (us) return; var t = String(ln).trim(), re = /(\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+,\d{1,2})\s*(?:arbeitstag\w*|tage?\b)/gi, mu;
+      while (!us && (mu = re.exec(t))) {
+        var vor = t.slice(0, mu.index).replace(/^.*\d(?:[.,]\d+)?\s*(?:h\b|€)?\s*/, ''), nu = norm(vor);
+        if (!/^(endsaldo|resturlaub|urlaubssaldo|urlaubsstand|restanspruch|saldo)$/.test(nu)) continue;
+        var vu = zahl(mu[1]); if (isNaN(vu) || vu > 400) continue;
+        us = true; zeilen.push({ label: 'Urlaub: ' + (nu === 'resturlaub' ? 'Resturlaub' : vor.replace(/\s*-\s*/g, '-').trim()) + ' (Arbeitstage)', norm: 'resturlaubarbeitstage', menge: vu, key: 'urlaubSaldo' });
+      }
     });
     // Zeilen ohne „h“ (zum Beispiel „Lohn 160,00 13,34 2.134,82“): der Nutzer wählt einmal die Art und die Zahl, die App merkt es sich
     var NUM = /\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+,\d{1,2}/g, PERS = /iban|bic\b|@|tel\.|sv-?nr|geb\.|stra(ss|ß)e|\bstr\.|platz|gasse|weg\b|allee|lände|zeile\b|\bkai\b|\bring\b|gürtel|gmbh|\bag\b/i, schon = {};
@@ -153,7 +156,7 @@
     lines.forEach(function (ln) {
       if (/€/.test(ln) || PERS.test(ln)) return;
       var nums = String(ln).match(NUM); if (!nums) return;
-      var i0 = String(ln).search(NUM), label = String(ln).slice(0, i0).replace(/^[\s\d.,:\-–/]+/, '').replace(/\s+/g, ' ').trim();
+      var i0 = String(ln).search(NUM), neg0 = /[-−–]\s?$/.test(String(ln).slice(0, i0)), label = String(ln).slice(0, i0).replace(/^[\s\d.,:\-–/]+/, '').replace(/\s*[-−–]\s*$/, '').replace(/\s+/g, ' ').trim();
       if (!/[A-Za-zÄÖÜäöüß]{3}/.test(label) || label.length > 48 || /§/.test(label)) return; // Zeilen mit Paragraf sind Steuerangaben, keine Lohnzeilen
       var n = norm(label); if (n.length < 3 || schon[n] || /^(bem|sv|lst|bv)/.test(n)) return;
       var key = null, pos = 0, rk = null;
@@ -162,7 +165,7 @@
       else { for (var i = 0; i < REGELN.length; i++) if (REGELN[i][0].test(n)) { rk = REGELN[i]; break; } if (rk && rk[1] === null) return; }
       if (lines.foto && !rk && gelernt[n] === undefined) return; // Foto: nur Zeilen mit bekannter Bezeichnung, sonst entstehen Zeilen aus Lesefehlern
       var euroZ = rk && rk[1] === 'dStd' && /verpfleg|ubernacht|spesen|auslos/.test(n); if (euroZ && key === null && nums.length > 1) pos = nums.length - 1; // „12 Tage × 28,00 = 336,00“: der Betrag steht hinten
-      var menge = zahl(nums[pos]); if (isNaN(menge)) return;
+      var menge = zahl(nums[pos]); if (isNaN(menge)) return; if (neg0 && pos === 0) { menge = -menge; nums = nums.slice(); nums[0] = '-' + nums[0]; } /* „Service-Entgelt (e-card) -26,85“, „Veränderung -1,50“ */
       if (key === null && rk && rk[1] === 'hoEuro') { key = 'hoEuro'; pos = nums.length - 1; menge = zahl(nums[pos]); }
       if (key === null && rk && bauArt[n] === undefined) { if (rk[1] === 'dStd' && (nums.length === 1 || euroZ)) { key = 'dEuro'; } else if (menge <= 400) key = rk[1]; }
       if (gelernt['$reise'] && gelernt[n] === undefined && (key === 'dEuro' || key === 'dStd' || (!key && /kilometergeld|^kmgeld|kilometer|nachtig|nachtgeld|ubernacht|entfernungszul/.test(n)))) { key = /nacht|ubernacht|quartier|hotel/.test(n) ? 'rNacht' : /kilometer|kmgeld/.test(n) ? 'rKm' : 'rTag'; pos = nums.length - 1; menge = zahl(nums[pos]); } // Dienstreisen (Angestellte): Beträge in Euro, der Betrag steht hinten
@@ -176,7 +179,7 @@
     // Sonderzahlungen (Urlaubszuschuss, Weihnachtsremuneration, 13./14. Gehalt): Zeile ohne Stunden, der Euro-Betrag steht am Zeilenende („Urlaubszuschuss 1 804,15“)
     var sonder = [];
     lines.forEach(function (ln) {
-      var t = String(ln).trim(), mb = /(\d+(?:[. \u00a0]\d{3})*,\d{2})\s*€?\s*$/.exec(t); if (!mb || PERS.test(t)) return;
+      var t = String(ln).trim(), mb = /(\d+(?:[. \u00a0]{1,3}\d{3})*,\d{2})\s*€?\s*$/.exec(t); if (!mb || PERS.test(t)) return;
       var lab = norm(t.slice(0, mb.index)), art = /^urlaubszuschuss|^urlaubsgeld|^urlaubsbeihilfe/.test(lab) ? 'urlaub' : /^weihnachts(remuneration|geld|zuwendung)|^weihnachtsgratifikation/.test(lab) ? 'weihnacht' : /^13(gehalt|monatsgehalt|monatslohn)|^dreizehnt/.test(lab) ? 'd13' : /^14(gehalt|monatsgehalt|monatslohn)|^vierzehnt/.test(lab) ? 'd14' : /^sonderzahlung/.test(lab) ? 'andere' : null;
       if (!art || /\d{1,3},\d{2}\s*h\b/i.test(t)) return;
       var b = zahl(mb[1].replace(/[ \u00a0]/g, '')); if (isNaN(b) || b <= 0) return;

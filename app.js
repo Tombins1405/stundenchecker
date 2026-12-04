@@ -6604,7 +6604,7 @@
   function lzGelernt() { var g = Object.assign({}, lzProfil().lzMap || {}), w = wAt(todayISO()); if (w && E.bausteine(w).reisen && !(w.diaeten && w.diaeten.modell !== 'aus')) g['$reise'] = true; return g; } // Dienstreisen ohne Diätenmodell: Taggeld, Nächtigung und Kilometergeld sind Euro-Beträge
   function miaKopf() { try { return '<div class="lzfig">' + miaSvg(miaCfg().figur, miaFor(), '') + '</div>'; } catch (e) { return ''; } }
   function lzOpen(step) { lzUi.step = step || (lzProfil().lzLesen === true ? 'datei' : 'erlaubnis'); lzRender(); $('#lz-dlg').hidden = false; }
-  function lzClose() { $('#lz-dlg').hidden = true; lzUi.buf = null; lzUi.pwOk = null; lzUi.pwMem = null; lzUi.queue = []; }
+  function lzClose() { $('#lz-dlg').hidden = true; lzUi.buf = null; lzUi.quelle = null; lzUi.srcZoom = 1; lzUi.pwOk = null; lzUi.pwMem = null; lzUi.queue = []; }
   function lzBtn(txt, id, cls) { return '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '" id="' + id + '">' + txt + '</button>'; }
   function lzRender() {
     var h = $('#lz-h'), b = $('#lz-body'), bt = $('#lz-btns'), s = lzUi.step, svg = '';
@@ -6672,11 +6672,28 @@
       h.textContent = 'Eingelesene Lohnzetteldaten';
       var fmtH = r.ohneKomma && !(lzProfil().lzMap || {})['$format'] ? '<div class="notice" id="lz-fmt">' + miaKopf() + '<p>' + esc(abwLab('Auf diesem Lohnzettel stehen die Zahlen ohne Komma. Ich habe die letzten zwei Stellen als Kommastellen gelesen (zum Beispiel 241584 als 2.415,84). Lohnart-Nummern, Datum und Personalnummern habe ich nicht verändert. Stimmen die Zahlen unten?')) + '</p><div class="btns"><button type="button" class="btn primary" id="lz-fmt-ok">' + esc(abwLab('Ja, stimmt')) + '</button><button type="button" class="btn" id="lz-fmt-nein">' + esc(abwLab('Nein, ohne Kommastellen lesen')) + '</button></div></div>' : '';
       var opts = [['', 'Nicht übernehmen']].concat(Object.keys(window.StundenLz.NAMEN).map(function (k) { return [k, window.StundenLz.NAMEN[k]]; }));
-      b.innerHTML = svg + fmtH + '<div class="field"><span class="lbl">Für welchen Monat ist dieser Lohnzettel?</span><div class="grid2"><select id="lz-mo" aria-label="Monat">' + [ 'Monat wählen'].concat(MON).map(function (mn, k) { return '<option value="' + k + '"' + (k === mo.m ? ' selected' : '') + '>' + mn + '</option>'; }).join('') + '</select><select id="lz-jr" aria-label="Jahr">' + [0, 1, 2, 3].map(function (d) { return new Date().getFullYear() - 2 + d; }).concat([mo.y]).filter(function (y, k, ar) { return ar.indexOf(y) === k; }).sort().map(function (y) { return '<option value="' + y + '"' + (y === mo.y ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></div></div>' + (r.foto ? '<div class="notice warn">Vom Foto gelesen. Dabei können einzelne Ziffern falsch erkannt werden. Vergleiche bitte jede Zahl mit deinem Lohnzettel und bessere sie hier aus.</div>' : '<p>Die Zahlen kommen direkt aus deinem Lohnzettel. Bitte schau nur, ob jede Zeile zur richtigen Art passt.</p>') + (r.zeilen.some(function (z) { return z.nums && z.nums.length > 1; }) ? '<p>Steht in einer Zeile mehr als eine Zahl, wähle die Stundenzahl aus.</p>' : '') +
-        (r.zeilen.length ? r.zeilen.map(function (z, i) { return '<div class="lzrow"><span>' + esc(z.label) + '' + '</span>' + (z.nums && z.nums.length > 1 ? '<select data-lzp="' + i + '" aria-label="' + esc(z.label) + '">' + z.nums.map(function (nn, k) { return '<option value="' + k + '"' + (k === z.pos ? ' selected' : '') + '>' + esc(nn) + '</option>'; }).join('') + '</select>' : '<input type="text" inputmode="decimal" class="lzv" data-lzv="' + i + '" value="' + esc(z.unsicher ? z.nums[0] : String(z.menge).replace('.', ',')) + '" aria-label="Wert">') + '<select data-lzz="' + i + '" aria-label="' + esc(z.label) + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + ((z.key || '') === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>' + (r.foto && z.pruef === true ? '<small class="lzok">✓ Rechenprobe stimmt: Menge mal Satz ergibt den Betrag</small>' : r.foto && z.pruef === false ? '<small class="lzbad">' + esc(z.pruefSoll != null ? abw1('Bitte genau vergleichen: Die Rechenprobe geht hier nicht auf. Aus Satz und Betrag ergäben sich {0}.', [String(z.pruefSoll).replace('.', ',')]) : abwLab('Bitte genau vergleichen: Die Rechenprobe geht hier nicht auf. Eine der Zahlen ist vielleicht falsch gelesen.')) + '</small>' : '') + '</div>'; }).join('') : '<p>Ich habe keine Stundenzeilen gefunden. Du kannst die Zeilen von Hand im Abgleich eintragen.</p>') + (r.zeilen.length ? '<label class="check"><input type="checkbox" id="lz-stimmt"><span>Ich habe alle Werte mit meinem Lohnzettel verglichen. Alles stimmt.</span></label>' : '');
+      var qv = lzUi.quelle ? '<details class="lzsrc" id="lz-src"' + (lzUi.srcZu ? '' : ' open') + '><summary>📄 ' + esc(abwLab('Lohnzettel daneben ansehen')) + '</summary><div class="lzsrc-zoom"><button type="button" class="btn" id="lzs-k" aria-label="' + esc(abwLab('Kleiner')) + '">−</button><b id="lzs-p" class="nott">100 %</b><button type="button" class="btn" id="lzs-g" aria-label="' + esc(abwLab('Größer')) + '">+</button></div><div class="lzsrc-vor" id="lzs-vor"><div id="lzs-in"></div></div></details>' : '';
+      var SZN = { urlaub: 'Urlaubszuschuss', weihnacht: 'Weihnachtsremuneration', d13: '13. Gehalt', d14: '14. Gehalt', andere: 'Sonderzahlung' };
+      var szH = (r.sonder || []).map(function (q) { return '<div class="lzrow lzinfo"><span>' + esc(q.label) + '</span><b class="nott">' + esc(eur.format(q.betrag)) + '</b><small>' + esc(abw1('Erkannt als {0}. Kommt beim Übernehmen in die Karte „Sonderzahlungen“.', [abwLab(SZN[q.art] || 'Sonderzahlung')])) + '</small></div>'; }).join('') + (r.aufroll ? '<div class="lzrow lzinfo"><span>' + esc(abwLab('Aufrollung')) + '</span><b class="nott">' + esc(eur.format(r.aufroll.betrag)) + '</b><small>' + esc(abwLab('Kommt beim Übernehmen zu den Korrekturen dieses Monats.')) + '</small></div>' : '');
+      b.innerHTML = svg + qv + fmtH + '<div class="field"><span class="lbl">Für welchen Monat ist dieser Lohnzettel?</span><div class="grid2"><select id="lz-mo" aria-label="Monat">' + [ 'Monat wählen'].concat(MON).map(function (mn, k) { return '<option value="' + k + '"' + (k === mo.m ? ' selected' : '') + '>' + mn + '</option>'; }).join('') + '</select><select id="lz-jr" aria-label="Jahr">' + [0, 1, 2, 3].map(function (d) { return new Date().getFullYear() - 2 + d; }).concat([mo.y]).filter(function (y, k, ar) { return ar.indexOf(y) === k; }).sort().map(function (y) { return '<option value="' + y + '"' + (y === mo.y ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></div></div>' + (r.foto ? '<div class="notice warn">Vom Foto gelesen. Dabei können einzelne Ziffern falsch erkannt werden. Vergleiche bitte jede Zahl mit deinem Lohnzettel und bessere sie hier aus.</div>' : '<p>Die Zahlen kommen direkt aus deinem Lohnzettel. Bitte schau nur, ob jede Zeile zur richtigen Art passt.</p>') + (r.zeilen.some(function (z) { return z.nums && z.nums.length > 1; }) ? '<p>Steht in einer Zeile mehr als eine Zahl, wähle die Stundenzahl aus.</p>' : '') +
+        (r.zeilen.length ? r.zeilen.map(function (z, i) { return '<div class="lzrow"><span>' + esc(z.label) + '' + '</span>' + (z.nums && z.nums.length > 1 ? '<select data-lzp="' + i + '" aria-label="' + esc(z.label) + '">' + z.nums.map(function (nn, k) { return '<option value="' + k + '"' + (k === z.pos ? ' selected' : '') + '>' + esc(nn) + '</option>'; }).join('') + '</select>' : '<input type="text" inputmode="decimal" class="lzv" data-lzv="' + i + '" value="' + esc(z.unsicher ? z.nums[0] : String(z.menge).replace('.', ',')) + '" aria-label="Wert">') + '<select data-lzz="' + i + '" aria-label="' + esc(z.label) + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + ((z.key || '') === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>' + (r.foto && z.pruef === true ? '<small class="lzok">✓ Rechenprobe stimmt: Menge mal Satz ergibt den Betrag</small>' : r.foto && z.pruef === false ? '<small class="lzbad">' + esc(z.pruefSoll != null ? abw1('Bitte genau vergleichen: Die Rechenprobe geht hier nicht auf. Aus Satz und Betrag ergäben sich {0}.', [String(z.pruefSoll).replace('.', ',')]) : abwLab('Bitte genau vergleichen: Die Rechenprobe geht hier nicht auf. Eine der Zahlen ist vielleicht falsch gelesen.')) + '</small>' : '') + '</div>'; }).join('') : '<p>Ich habe keine Stundenzeilen gefunden. Du kannst die Zeilen von Hand im Abgleich eintragen.</p>') + szH + (r.zeilen.length ? '<label class="check"><input type="checkbox" id="lz-stimmt"><span>Ich habe alle Werte mit meinem Lohnzettel verglichen. Alles stimmt.</span></label>' : '');
       bt.innerHTML = (r.zeilen.length ? lzBtn('Übernehmen', 'lz-apply', 'primary') : '') + lzBtn('Abbrechen', 'lz-cancel');
       if ($('#lz-apply')) $('#lz-apply').disabled = true;
+      lzQuelle();
     }
+  }
+  function lzQuelle() { /* der Lohnzettel selbst, oben im Prüffenster mitlaufend, mit Zoom */
+    var q = lzUi.quelle, inn = $('#lzs-in'), vor = $('#lzs-vor'); if (!q || !inn || !vor) return;
+    var z = lzUi.srcZoom || 1, st = [1, 1.5, 2, 3];
+    function zeichnen() {
+      inn.style.width = (z * 100) + '%'; $('#lzs-p').textContent = Math.round(z * 100) + ' %'; $('#lzs-k').disabled = z <= 1; $('#lzs-g').disabled = z >= 3;
+      if (q.pdf) { try { window.StundenLz.zeigePdf(q.pdf.slice(0), inn, Math.max(300, vor.clientWidth - 8) * z).catch(function () { }); } catch (x) { } }
+      else if (q.bilder && !inn.childNodes.length) q.bilder.forEach(function (f) { var im = document.createElement('img'); im.src = URL.createObjectURL(f); im.alt = ''; im.style.width = '100%'; im.style.display = 'block'; inn.appendChild(im); });
+    }
+    $('#lzs-k').onclick = function () { z = lzUi.srcZoom = st[Math.max(0, st.indexOf(z) - 1)]; zeichnen(); };
+    $('#lzs-g').onclick = function () { z = lzUi.srcZoom = st[Math.min(st.length - 1, st.indexOf(z) + 1)]; zeichnen(); };
+    $('#lz-src').addEventListener('toggle', function () { lzUi.srcZu = !this.open; });
+    zeichnen();
   }
   function lzLabels(lines) {
     var out = [], seen = {};
@@ -6883,6 +6900,7 @@
     lzUi.step = 'warten'; lzRender();
     var fr = new FileReader();
     fr.onload = function () {
+      try { lzUi.quelle = { pdf: fr.result.slice(0) }; } catch (x) { lzUi.quelle = null; } /* Kopie zum Danebenhalten beim Prüfen (nur hier am Handy) */
       window.StundenLz.lesePdf(fr.result, lzFragePw).then(function (o) {
         if (!o.hatText) { // eingescanntes PDF: Seiten wie ein Foto lesen
           lzUi.fotoLauf = true; lzRender();
@@ -6896,7 +6914,7 @@
   }
   // Fotos: alle gewählten Bilder sind Seiten desselben Lohnzettels. Nie ohne Prüfung übernehmen.
   function lzFotos(files) {
-    lzUi.queue = []; lzUi.erg = []; lzUi.step = 'warten'; lzUi.fotoLauf = true; lzRender();
+    lzUi.queue = []; lzUi.erg = []; lzUi.step = 'warten'; lzUi.fotoLauf = true; lzUi.quelle = { bilder: [].slice.call(files) }; lzRender();
     window.StundenLz.leseFotos(files).then(function (o) { lzUi.fotoLauf = false; ins('lz_foto'); lzGelesen(o); }, function () { lzUi.fotoLauf = false; lzUi.step = 'fehler'; lzRender(); });
   }
   function lzGelesen(o) {
