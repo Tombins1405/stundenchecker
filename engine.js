@@ -4034,6 +4034,23 @@
     var rest = 12 - m + 1 - (d > 1 ? (d - 1) / daysInMonth(y, m) : 0);
     return Math.max(0, Math.min(1, Math.round(rest / 12 * 10000) / 10000));
   }
+  // Sonderzahlung laut Kollektivvertrag, wo die Regel hinterlegt und geprüft ist. Sonst null (dann nur „laut Vertrag“ zum Eintragen).
+  // Güterbeförderung Arbeiter 2026, Art. XIII: Urlaubszuschuss (fällig 1.6.) und Weihnachtsremuneration (fällig 1.12.) je 4,33 KV-Normalwochenlöhne + 25 %;
+  // wer am Stichtag noch kein Jahr im Betrieb ist, bekommt den aliquoten Teil vom Eintritt bis zum Stichtag (Ziffer 3). Quelle: wko.at Kollektivvertrag Güterbeförderungsgewerbe Arbeiter 2026.
+  var KV_SONDER = {
+    gueter: { quelle: 'KV Güterbeförderung Arbeiter, Art. XIII', urlaub: '06-01', weihnacht: '12-01', wochen: 4.33, plus: 0.25, wochenStd: 40 }
+  };
+  function sonderKv(w, art, jahr, eintritt) {
+    var r = w && KV_SONDER[w.paket]; if (!r || !r[art] || w.lehrling) return null;
+    var stich = jahr + '-' + r[art], kl = kvLohn(w, stich); if (!kl || !(kl.std > 0)) return null;
+    var woche = r2(kl.std * r.wochenStd), voll = r2(r.wochen * woche * (1 + r.plus)), anteil = 1;
+    if (eintritt && /^\d{4}-\d{2}-\d{2}$/.test(eintritt)) {
+      var t = function (d) { return Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)); };
+      var vor = (jahr - 1) + '-' + r[art];
+      if (eintritt >= stich) anteil = 0; else if (eintritt > vor) anteil = (t(stich) - t(eintritt)) / (t(stich) - t(vor));
+    }
+    return { voll: voll, anteil: anteil, soll: r2(voll * anteil), woche: woche, std: kl.std, wochen: r.wochen, plus: r.plus, stichtag: stich, quelle: r.quelle };
+  }
   function sonderSoll(betrag, anteil) { return hasNum(betrag) ? r2(+betrag * (anteil == null ? 1 : anteil)) : null; }
 
   // Wert der Unterschiede in Euro (brutto, grobe Schätzung). Positiv = dir fehlt Geld, negativ = zu viel bezahlt.
@@ -4184,7 +4201,7 @@
   }
 
   return {
-    abgleich: abgleich, abgleichEuro: abgleichEuro, bruttoVorschau: bruttoVorschau, tagesZeilen: tagesZeilen, lzMitKorr: lzMitKorr, aufrollSumme: aufrollSumme, sonderAnteil: sonderAnteil, sonderSoll: sonderSoll, korrEuroZeile: korrEuroZeile, urlaubKartei: urlaubKartei, PAKETE: PAKETE, STATUS: STATUS, BUAK_KONTINGENT: BUAK_KONTINGENT,
+    abgleich: abgleich, abgleichEuro: abgleichEuro, bruttoVorschau: bruttoVorschau, tagesZeilen: tagesZeilen, lzMitKorr: lzMitKorr, aufrollSumme: aufrollSumme, sonderAnteil: sonderAnteil, sonderSoll: sonderSoll, sonderKv: sonderKv, korrEuroZeile: korrEuroZeile, urlaubKartei: urlaubKartei, PAKETE: PAKETE, STATUS: STATUS, BUAK_KONTINGENT: BUAK_KONTINGENT,
     iso: iso, planLesen: planLesen, planReihe: planReihe, parseISO: parseISO, weekday: weekday, addDays: addDays, daysInMonth: daysInMonth, toMin: toMin,
     LAENDER_AT: LAENDER_AT, kvLand: kvLand, rundZeit: rundZeit, easter: easter, setRegion: setRegion, BUNDESLAENDER: BUNDESLAENDER, feiertage: feiertage, feiertagName: feiertagName, dayTyp: dayTyp,
     neuerWertesatz: neuerWertesatz, lgAnstehend: lgAnstehend, lgFuer: lgFuer, kvWert: function (w, dateStr, keys) { return wRef(w, { kvRef: keys || true }, dateStr); }, kvLohn: kvLohn, unterKv: unterKv, KV_REGELN: KV_REGELN, praemienDay: praemienDay, freiModus: freiModus, zaUeber: zaUeber, BERUFE: BERUFE, berufName: berufName, LOHNGRUPPEN: LOHNGRUPPEN, verfallFuer: function (k) { return verfallFuer(k); }, istTour: istTour, istBau: istBau, bausteine: bausteine, ortTyp: ortTyp, wertAt: wertAt, dayMinutes: dayMinutes, pausenIn: pausenIn, kundenZeiten: kundenZeiten, praemienDay: praemienDay, calcDay: calcDay,

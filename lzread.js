@@ -238,9 +238,10 @@
         task.onPassword = function (cb, grund) { fragePasswort(grund === 2 ? 'falsch' : 'noetig').then(function (pw) { cb(pw); }, function () { fail(new Error('abgebrochen')); }); };
         task.promise.then(function (doc) {
           var all = [], allCells = [], p = Promise.resolve();
-          for (var i = 1; i <= doc.numPages; i++) (function (n) { p = p.then(function () { return doc.getPage(n).then(function (pg) { return pg.getTextContent(); }).then(function (tc) { var zl = zeilenAus(tc.items); allCells = allCells.concat(zl.cells || []); all = all.concat(zl); }); }); })(i);
+          var zellen = [];
+          for (var i = 1; i <= doc.numPages; i++) (function (n) { p = p.then(function () { return doc.getPage(n).then(function (pg) { return pg.getTextContent().then(function (tc) { var zl = zeilenAus(tc.items); allCells = allCells.concat(zl.cells || []); all = all.concat(zl); if (n <= 3) zellen = zellen.concat(zellenPos(tc.items, pg, n - 1)); }); }); }); })(i);
           p.then(function () {
-            all.cells = allCells; var o = { lines: all, hatText: all.join('').replace(/\s/g, '').length > 50 };
+            all.cells = allCells; var o = { lines: all, zellen: zellen, hatText: all.join('').replace(/\s/g, '').length > 50 };
             if (!(opt && opt.bilder)) return ok(o);
             // Seiten gleich als Bilder mitgeben (zum Danebenhalten beim Prüfen); das Kennwort ist hier schon eingegeben. Klappt das nicht, geht es ohne Bilder weiter.
             seitenBilder(doc, 3, 1400).then(function (b) { o.bilder = b; ok(o); }, function () { ok(o); });
@@ -248,6 +249,17 @@
         }, fail);
       });
     });
+  }
+  // Wo steht welches Wort auf der Seite? Für „Lohnzettel erklären“ (blaue Markierungen). Werte von 0 bis 1, oben links = 0/0.
+  function zellenPos(items, pg, seite) {
+    var vp = pg.getViewport({ scale: 1 }), out = [], r4 = function (v) { return Math.round(Math.max(0, Math.min(1, v)) * 10000) / 10000; };
+    (items || []).forEach(function (it) {
+      if (!it.str || !it.str.trim() || !it.transform) return;
+      var h = Math.abs(it.height || it.transform[3] || 8), w = Math.abs(it.width || 0), x = it.transform[4], y = it.transform[5];
+      var a = vp.convertToViewportPoint(x, y + h), b = vp.convertToViewportPoint(x + w, y - h * 0.22);
+      out.push({ s: String(it.str).replace(/\s+/g, ' ').trim(), p: seite, x0: r4(Math.min(a[0], b[0]) / vp.width), y0: r4(Math.min(a[1], b[1]) / vp.height), x1: r4(Math.max(a[0], b[0]) / vp.width), y1: r4(Math.max(a[1], b[1]) / vp.height) });
+    });
+    return out;
   }
   function seitenBilder(doc, max, breite) {
     var out = [], chain = Promise.resolve(), n = Math.min(doc.numPages, max);

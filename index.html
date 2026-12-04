@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261204165505">
+<link rel="stylesheet" href="style.css?v=20261204200533">
 </head>
 <body>
 
@@ -190,7 +190,8 @@
       <h3 data-ico="scan">Lohnzettel automatisch lesen</h3>
       <label class="check"><input type="checkbox" id="lz-chk"> Der Stunden-Checker darf meinen Lohnzettel auf diesem Handy lesen</label>
       <p class="hint">Nur auf deinem Gerät, nichts wird hochgeladen. Du bestätigst jede Zeile.</p>
-      <div class="btns"><button type="button" class="btn" id="lz-start">Lohnzettel lesen</button></div>
+      <div class="btns"><button type="button" class="btn" id="lz-start">Lohnzettel lesen</button><button type="button" class="btn primary" id="lz-erkl" hidden>📄 Lohnzettel erklären</button></div>
+      <p class="hint" id="lz-erkl-leer" hidden>Lies den Lohnzettel für diesen Monat ein, dann erkläre ich ihn dir.</p>
       <button type="button" class="linkbtn" id="lz-wipe" style="align-self:flex-start">Alle Lohnzettel-Eingaben aller Monate löschen</button>
       <button type="button" class="linkbtn" id="lz-forget" style="align-self:flex-start">Gemerkte Zeilenbezeichnungen löschen</button>
     </div>
@@ -735,6 +736,7 @@
       <label class="check" for="ft-steh" id="ft-stehw"><input type="checkbox" id="ft-steh"><span>Stehzeit / Wartezeit als Tätigkeit zum Antippen</span></label>
       <label class="check" for="ft-foto"><input type="checkbox" id="ft-foto"><span>Fotos zum Tag (bleiben nur auf deinem Handy)</span></label>
       <label class="check" for="ft-dv"><input type="checkbox" id="ft-dv"><span>Arztbesuch oder Amtsweg während der Arbeitszeit eintragen</span></label>
+      <label class="check" for="ft-lzerkl"><input type="checkbox" id="ft-lzerkl"><span>Lohnzettel erklären (das Bild bleibt nur auf deinem Handy)</span></label>
     </div>
 
     <div class="card" id="s-ansicht">
@@ -843,21 +845,22 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr = []; window.addEventListener('error', function (e) { try { __scErr.push((e.message || '?') + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || 0)); } catch (x) { } });</script>
-<script>window.APP_VERSION="20261204165505";</script>
-<script src="engine.js?v=20261204165505"></script>
+<script>window.APP_VERSION="20261204200533";</script>
+<script src="engine.js?v=20261204200533"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261204165505"></script>
-<script src="timepicker.js?v=20261204165505"></script>
-<script src="datepicker.js?v=20261204165505"></script>
-<script src="selectpicker.js?v=20261204165505"></script>
-<script src="pdf.js?v=20261204165505"></script>
-<script src="lzread.js?v=20261204165505"></script>
-<script src="app.js?v=20261204165505"></script>
-<script src="auth.js?v=20261204165505"></script>
-<script src="sync.js?v=20261204165505"></script>
-<script src="insights.js?v=20261204165505"></script>
+<script src="firebase-config.js?v=20261204200533"></script>
+<script src="timepicker.js?v=20261204200533"></script>
+<script src="datepicker.js?v=20261204200533"></script>
+<script src="selectpicker.js?v=20261204200533"></script>
+<script src="pdf.js?v=20261204200533"></script>
+<script src="lzread.js?v=20261204200533"></script>
+<script src="lzerklaer.js?v=20261204200533"></script>
+<script src="app.js?v=20261204200533"></script>
+<script src="auth.js?v=20261204200533"></script>
+<script src="sync.js?v=20261204200533"></script>
+<script src="insights.js?v=20261204200533"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>

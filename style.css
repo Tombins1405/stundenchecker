@@ -1216,3 +1216,35 @@ html.rbprobe-auf, html.rbprobe-auf body { overflow: hidden; }
 .sndrow .abx-top select[data-f="jahr"] { flex: 0 0 92px; }
 .sndrow .sndfl { display: block; font-size: .85rem; font-weight: 600; color: var(--ink-2); margin: 6px 0 2px; }
 #ab-bapp { font-size: .9rem; }
+.sndrow .sndkv { margin: 8px 0 4px; font-size: .92rem; }
+.sndrow .sndkv small { display: block; color: var(--ink-2); font-size: .82rem; margin-top: 3px; line-height: 1.35; }
+/* Lohnzettel erklären */
+body.lzx-offen { overflow: hidden; }
+.lzx { position: fixed; inset: 0; z-index: 900; background: var(--bg, #f3f5f9); display: flex; flex-direction: column; overflow-y: auto; padding: 10px 12px 24px; gap: 8px; }
+.lzx-kopf { display: flex; align-items: center; gap: 6px; position: sticky; top: -10px; background: var(--bg, #f3f5f9); padding: 8px 0; z-index: 3; }
+.lzx-kopf h3 { margin: 0; font-size: 1.02rem; }
+.lzx-kopf .lzx-sp { flex: 1; }
+.lzx-kopf .btn { min-width: 42px; padding: 6px 10px; }
+.lzx-kopf b { font-size: .85rem; min-width: 44px; text-align: center; }
+.lzx-tipp { margin: 0; color: var(--ink-2); font-size: .9rem; }
+.lzx-vor { overflow: auto; border-radius: 12px; border: 1px solid var(--line, #ddd); background: #fff; max-height: 62vh; }
+.lzx-in { width: 100%; }
+.lzx-seite { position: relative; }
+.lzx-seite img { width: 100%; display: block; }
+.lzx-seite + .lzx-seite { border-top: 3px dashed var(--line, #ccc); }
+.lzx-m { position: absolute; padding: 0; margin: 0; min-width: 0; min-height: 0; border: 2px solid #1e6fd9; background: rgba(30, 111, 217, .13); border-radius: 4px; cursor: pointer; box-shadow: none; }
+.lzx-m.wert { border-style: dashed; background: rgba(30, 111, 217, .07); }
+.lzx-m.bad { border-color: #c62828; background: rgba(198, 40, 40, .12); }
+.lzx-m.aktiv { background: rgba(30, 111, 217, .32); outline: 3px solid rgba(30, 111, 217, .45); }
+.lzx-m.bad.aktiv { background: rgba(198, 40, 40, .3); outline-color: rgba(198, 40, 40, .45); }
+.lzx-info { position: sticky; bottom: 0; z-index: 4; background: var(--surface, #fff); border: 2px solid #1e6fd9; border-radius: 14px; padding: 12px 14px; box-shadow: 0 -6px 18px rgba(0,0,0,.12); max-height: 46vh; overflow-y: auto; }
+.lzx-info h4, .lzx-item h4 { margin: 0 0 6px; font-size: 1.05rem; color: #1e6fd9; }
+.lzx-info p, .lzx-item p { margin: 4px 0; line-height: 1.4; }
+.lzx-auf { font-size: .9rem; color: var(--ink-2); }
+.lzx-rg, .lzx-vg { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, #1e6fd9 7%, var(--surface, #fff)); font-size: .92rem; }
+.lzx-rg b, .lzx-vg b { display: block; margin-bottom: 2px; }
+.lzx-vg.bad { background: color-mix(in srgb, #c62828 9%, var(--surface, #fff)); color: #b71c1c; }
+.lzx-q { font-size: .8rem; color: var(--ink-2); }
+.lzx-liste summary { cursor: pointer; font-weight: 700; padding: 8px 0; color: #1e6fd9; }
+.lzx-item { border: 1px solid var(--line, #ddd); border-radius: 12px; padding: 10px 12px; margin: 8px 0; background: var(--surface, #fff); }
+.lzx-item.bad { border-color: #c62828; }
