@@ -4,7 +4,10 @@
    Rechtsstand 2026, Quellen stehen bei jedem Eintrag. */
 (function (root) {
   'use strict';
-  function norm(s) { return String(s || '').toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss').replace(/[.:]/g, '').replace(/\s+/g, ' ').trim(); }
+  function norm(s) { // klein, ohne Umlaute; typische Lesefehler der Texterkennung ausgleichen (Ifd = lfd, SVSZ = SV SZ, 0 statt O in Wörtern)
+    return String(s || '').toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss').replace(/[.:]/g, '')
+      .replace(/\b[il1]fd\b/g, 'lfd').replace(/\bsv(sz|lfd)\b/g, 'sv $1').replace(/([a-z])0([a-z])/g, '$1o$2').replace(/\s+/g, ' ').trim();
+  }
   var NUM = /^[-−–+]?\s?\d{1,3}(?:[ . ]\d{3})*,\d{1,5}-?$|^[-−–+]?\d+,\d{1,5}-?$|^[-−–+]?\d+-?$/;
   function zahl(s) { s = String(s).replace(/ /g, ' ').trim(); var neg = /^[-−–]/.test(s) || /-$/.test(s); s = s.replace(/[-−–+]/g, '').replace(/[ .]/g, '').replace(',', '.'); var v = parseFloat(s); return isNaN(v) ? null : (neg ? -v : v); }
   function istZahl(s) { return NUM.test(String(s).replace(/ /g, ' ').trim()); }
@@ -20,13 +23,13 @@
 
   // Begriffe. Reihenfolge zählt: das Genauere zuerst. q = Quelle.
   var B = [
-    { id: 'ueZ', re: /(uberst\w*|ust|mehrarbeit)\s*(\d+\s*%|zuschl|zs\b)|zuschlag\w*\s*(uberst|ust)|68\s*\(?\s*2|^(50|100)\s*%/, titel: 'Überstundenzuschlag',
+    { id: 'ueZ', re: /(uberst\w*|ust)\s*(\d+\s*%|zuschl|zs\b)|zuschlag\w*\s*(uberst|ust)|68\s*\(?\s*2|^(50|100)\s*%/, titel: 'Überstundenzuschlag',
       t: ['Aufschlag auf deinen Stundenlohn für jede Überstunde. Laut Arbeitszeitgesetz sind das mindestens 50 %.', 'Steuerfrei sind 2026 die Zuschläge für die ersten 15 Überstunden im Monat, höchstens 170 €. Der Rest wird normal versteuert. Deshalb stehen die Zuschläge oft in zwei Zeilen.'],
       q: '§ 10 Arbeitszeitgesetz, § 68 Abs. 2 und § 124b Z 440 EStG', calc: 'mal', vgl: null },
     { id: 'ftArb', re: /feiertagsarbeit/, titel: 'Feiertagsarbeit',
       t: ['Bezahlung für Arbeit an einem Feiertag, zusätzlich zum Feiertagsentgelt.', 'Zusammen mit Schmutz-, Erschwernis- und Gefahrenzulagen sowie Sonntags-, Feiertags- und Nachtzuschlägen sind bis 400 € im Monat steuerfrei.'],
       q: '§ 9 Abs. 5 Arbeitsruhegesetz, § 68 Abs. 1 EStG', calc: 'mal' },
-    { id: 'ueG', re: /^(uberst\w*|ust|mehrarbeit|mehrstunden)\b/, titel: 'Überstunden',
+    { id: 'ueG', re: /^(uberst\w*|ust)\b/, titel: 'Überstunden',
       t: ['Die Überstunden selbst, bezahlt mit deinem normalen Stundenlohn. Der Aufschlag dafür steht in einer eigenen Zeile.'], q: '§ 10 Arbeitszeitgesetz', calc: 'mal', vgl: 'ueber' },
     { id: 'zaVer', re: /veranderung/, titel: 'Veränderung im Monat',
       t: ['Wie sich das Konto in diesem Monat verändert hat. Plus heißt: dazugekommen. Minus heißt: genommen oder ausbezahlt.'], calc: 'wert' },
@@ -43,7 +46,22 @@
     { id: 'sonder', re: /urlaubszuschuss|urlaubsbeihilfe|urlaubsgeld|weihnachtsrem\w*|weihnachtsgeld|weihnachtszuwendung|^1[34]\s?\w*\s?(gehalt|bezug|monatsgehalt)|sonderzahlung/, titel: 'Sonderzahlung',
       t: ['Urlaubszuschuss und Weihnachtsremuneration (13. und 14. Gehalt) gibt es nicht per Gesetz, sondern laut Kollektivvertrag oder Arbeitsvertrag.', 'Sie werden günstiger besteuert: die ersten 620 € sind steuerfrei, darüber 6 %, solange sie im Jahressechstel bleiben.'],
       q: '§ 67 Abs. 1 EStG', calc: 'sonder' },
-    { id: 'lohn', re: /^(lohn|grundlohn|stundenlohn|normalstunden|normallohn|monatslohn|gehalt|grundgehalt|monatsgehalt|regielohn|zeitlohn)$|^lohn(?=\s|$)/, titel: 'Lohn',
+    { id: 'ds', re: /\bds\b|durchschnitt/, titel: 'Durchschnitt (DS)',
+      t: ['DS heißt Durchschnitt. Für Urlaub und Feiertage bekommst du so viel, wie du sonst verdient hättest. Regelmäßige Überstunden und Zulagen der letzten Zeit werden dafür als Aufschlag dazugerechnet. Über welchen Zeitraum, steht meist dabei, zum Beispiel 3 Monate.'],
+      q: '§ 6 Urlaubsgesetz, § 9 Arbeitsruhegesetz, Generalkollektivvertrag über den Begriff des Urlaubsentgelts', calc: 'mal' },
+    { id: 'mehr', re: /^mehrstunden|^mehrarbeit|^mehrstd/, titel: 'Mehrstunden (Teilzeit)',
+      t: ['Stunden über deine vereinbarte Teilzeit, aber noch unter der Vollzeit. Laut Gesetz gibt es dafür 25 % Zuschlag, außer sie werden innerhalb von 3 Monaten 1:1 als Zeitausgleich abgegolten. Dein Kollektivvertrag kann Besseres regeln.', 'Bei Vollzeit mit kürzerer Wochenzeit im Kollektivvertrag (zum Beispiel 38,5 Stunden) heißen die Stunden bis 40 ebenfalls Mehrarbeit, wie sie bezahlt werden, regelt der Kollektivvertrag.'],
+      q: '§ 19d Abs. 3a und 3b Arbeitszeitgesetz', calc: 'mal', vgl: null },
+    { id: 'sonderurlaub', re: /sonderurlaub|dienstverhinderung|freistellung/, titel: 'Sonderurlaub (Dienstverhinderung)',
+      t: ['Bezahlte Freistellung aus einem wichtigen persönlichen Grund, zum Beispiel Hochzeit, Todesfall, Umzug oder Arztbesuch. Welche Gründe wie viele Tage bringen, steht im Kollektivvertrag.'], q: '§ 1154b ABGB, § 8 Abs. 3 Angestelltengesetz', calc: 'mal', vgl: 'sonder' },
+    { id: 'schlecht', re: /schlechtwetter|sw-?entsch/, titel: 'Schlechtwetterentschädigung',
+      t: ['Am Bau: Fällt Arbeit wegen Schlechtwetter aus, bekommst du für diese Stunden 60 % deines Lohns. Die Firma holt sich das von der BUAK zurück.'], q: 'Bauarbeiter-Schlechtwetterentschädigungsgesetz', calc: 'mal' },
+    { id: 'buak', re: /buak/, titel: 'BUAK', t: ['Bauarbeiter-Urlaubs- und Abfertigungskasse. Am Bau laufen Urlaub und Abfertigung über diese Kasse.'], q: 'Bauarbeiter-Urlaubs- und Abfertigungsgesetz', calc: 'wert' },
+    { id: 'sez', re: /schmutz|erschwern|gefahren/, titel: 'Schmutz-, Erschwernis- oder Gefahrenzulage',
+      t: ['Zulage für schmutzige, schwere oder gefährliche Arbeit, wenn dein Kollektivvertrag oder Vertrag sie vorsieht. Zusammen mit Sonntags-, Feiertags- und Nachtzuschlägen sind bis 400 € im Monat steuerfrei.'], q: '§ 68 Abs. 1 EStG', calc: 'mal' },
+    { id: 'sfn', re: /^(nacht|sonntag|sonn-|sonnund|feiertagszuschl)\w*\s*(zuschl|zs)|nachtzuschl|sonntagszuschl/, titel: 'Sonntags-, Feiertags- oder Nachtzuschlag',
+      t: ['Aufschlag für Arbeit in der Nacht, am Sonntag oder am Feiertag, so wie es dein Kollektivvertrag regelt. Zusammen mit Schmutz-, Erschwernis- und Gefahrenzulagen sind bis 400 € im Monat steuerfrei.'], q: '§ 68 Abs. 1 EStG', calc: 'mal' },
+    { id: 'lohn', re: /^(lohn|grundlohn|stundenlohn|normalstunden|normallohn|monatslohn|gehalt|grundgehalt|monatsgehalt|regielohn|akkordlohn|leistungslohn|zeitlohn)$|^lohn(?=\s|$)/, titel: 'Lohn',
       t: ['Deine bezahlten Normalstunden mal deinem Stundenlohn.'], calc: 'mal', vgl: 'lohn' },
     { id: 'feiertag', re: /^feiertag\w*/, titel: 'Feiertagsentgelt',
       t: ['Bezahlung für Feiertage, an denen du frei hast. Du bekommst so viel, wie wenn du gearbeitet hättest. Deshalb kann der Stundensatz höher sein als dein normaler Lohn.'], q: '§ 9 Abs. 1 Arbeitsruhegesetz', calc: 'mal', vgl: 'feiertag' },
@@ -93,20 +111,30 @@
   }
   function box(zellen, ids) { var b = null; ids.forEach(function (i) { var c = zellen[i]; if (!b) b = { p: c.p, x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1 }; else { b.x0 = Math.min(b.x0, c.x0); b.y0 = Math.min(b.y0, c.y0); b.x1 = Math.max(b.x1, c.x1); b.y1 = Math.max(b.y1, c.y1); } }); return b; }
   // Begriff in einer Zelle? Zahlen am Ende der Zelle („Lohn 168,00“) werden abgetrennt.
-  function treffer(txt) {
-    var lab = String(txt).replace(/\s[-−–+]?\d[\d .,]*-?\s*(h|%|€|std\.?)?\s*$/i, '').trim(), n = norm(lab); if (n.length < 2 || istZahl(lab) || /abrechnung|lohnzettel|gehaltszettel|seite \d/.test(n)) return null;
+  // Gelernt: Zuordnungen aus dem Einlesen (Lohnzettel-Zeile → Art) und aus „Was ist das?“ in der Erklär-Ansicht
+  var VON_KEY = { lohn: 'lohn', ueber: 'ueG', feiertag: 'feiertag', urlaub: 'urlaubE', krank: 'krank', dStd: 'diaet', dEuro: 'diaet', zaKonto: 'zaVer', zaSaldo: 'saldo', urlaubSaldo: 'saldo', sonder: 'sonderurlaub', zuschlag: 'sfn', ftarbeit: 'ftArb', mehr: 'mehr' };
+  function nachId(id) { for (var i = 0; i < B.length; i++) if (B[i].id === id) return B[i]; return null; }
+  function treffer(txt, ctx) {
+    var h = treffer0(txt); if (h) return h; ctx = ctx || {};
+    var lab = String(txt).replace(/\s[-−–+]?\d[\d .,]*-?\s*(h|%|€|std\.?)?\s*$/i, '').replace(/^\d{3,5}\s*(?=[A-Za-zÄÖÜäöü])/, '').trim(), k = ctx.lernNorm ? ctx.lernNorm(lab) : norm(lab).replace(/[^a-z0-9]/g, '');
+    if (!k || k.length < 3) return null;
+    var id = (ctx.erklMap && ctx.erklMap[k]) || (ctx.gelernt && VON_KEY[ctx.gelernt[k]]); var b = id && nachId(id);
+    return b ? { b: b, lab: lab, gelernt: true } : null;
+  }
+  function treffer0(txt) {
+    var lab = String(txt).replace(/\s[-−–+]?\d[\d .,]*-?\s*(h|%|€|std\.?)?\s*$/i, '').replace(/^\d{3,5}\s*(?=[A-Za-zÄÖÜäöü])/, '').trim(), n = norm(lab); // „1100 Grundlohn“, „1000REGIELOHN“: Lohnart-Nummer weg if (n.length < 2 || istZahl(lab) || /abrechnung|lohnzettel|gehaltszettel|seite \d/.test(n)) return null;
     for (var i = 0; i < B.length; i++) if (B[i].re.test(n)) return { b: B[i], lab: lab };
     return null;
   }
   // Werte zum Begriff: rechts daneben in derselben Zeile, sonst direkt darunter (Tabelle mit Spaltenköpfen)
   function werte(zellen, rows, ri, pos, eigen) {
     var r = rows[ri], ids = [], vals = [], einh = [], j;
-    var z0 = zerlege(String(zellen[r.c[pos]].s).slice(eigen.length)); if (!z0.rest) { vals = vals.concat(z0.vals); einh = einh.concat(z0.einh); }
+    var basis = String(zellen[r.c[pos]].s).replace(/^\s*\d{3,5}\s*(?=[A-Za-zÄÖÜäöü])/, ''), roh = '', z0 = zerlege(basis.slice(eigen.length)); if (!z0.rest) { vals = vals.concat(z0.vals); einh = einh.concat(z0.einh); roh += basis.slice(eigen.length); }
     for (j = pos + 1; j < r.c.length; j++) {
       var z = zerlege(zellen[r.c[j]].s); if (z.rest) break;
-      vals = vals.concat(z.vals); einh = einh.concat(z.einh); ids.push(r.c[j]);
+      vals = vals.concat(z.vals); einh = einh.concat(z.einh); ids.push(r.c[j]); roh += ' ' + zellen[r.c[j]].s;
     }
-    if (vals.length) return { v: vals, ids: ids, einh: einh };
+    if (vals.length) return { v: vals, ids: ids, einh: einh, ohneKomma: vals.length >= 2 && !/,/.test(roh) && /^\s*\d+(\s+\d+){1,2}\s*$/.test(roh) };
     // darunter: nächste Zeile derselben Seite, Zahl mit überlappender Breite
     var c0 = zellen[r.c[pos]], n = rows[ri + 1];
     if (n && n.p === r.p && n.cy - r.cy < (c0.y1 - c0.y0) * 3.2) {
@@ -116,6 +144,7 @@
     }
     return { v: [], ids: [], einh: einh };
   }
+  var STD_B = { mehr: 1, ueZ: 1, ueG: 1, schlecht: 1, sonderurlaub: 1, lohn: 1, feiertag: 1, urlaubE: 1, krank: 1, ftArb: 1, sfn: 1 }; // Mengen in Stunden
   var art = function (n) { return /urlaub/.test(n) ? 'urlaub' : /weihnacht/.test(n) ? 'weihnacht' : /^13/.test(n) ? '13' : /^14/.test(n) ? '14' : null; };
 
   // Hauptfunktion. ctx: { t(text, werte) übersetzt, eur(v), fh(v), app: {lohn, ueber, dStd, …} Stunden laut Aufzeichnung,
@@ -126,9 +155,21 @@
     var rows = zeilen(zellen || []), out = [], benutzt = {};
     rows.forEach(function (r, ri) {
       r.c.forEach(function (ci, pos) {
-        if (benutzt[ci]) return; var c = zellen[ci], h = treffer(c.s); if (!h) return;
+        if (benutzt[ci]) return; var c = zellen[ci], h = treffer(c.s, ctx); if (!h) return;
         var w = werte(zellen, rows, ri, pos, h.lab); benutzt[ci] = 1; w.ids.forEach(function (k) { benutzt[k] = 1; });
-        out.push({ b: h.b, lab: h.lab, n: norm(h.lab), v: w.v, einh: w.einh, unten: !!w.unten, box: box(zellen, [ci]), wbox: w.ids.length ? box(zellen, w.ids) : null, cy: r.cy, x0: c.x0, x1: c.x1, p: r.p });
+        out.push({ b: h.b, lab: h.lab, n: norm(h.lab), v: w.v, ok3: w.ohneKomma, einh: w.einh, unten: !!w.unten, box: box(zellen, [ci]), wbox: w.ids.length ? box(zellen, w.ids) : null, cy: r.cy, x0: c.x0, x1: c.x1, p: r.p });
+      });
+    });
+    // Unbekannte Zeilen: Text mit Beträgen oder Stunden daneben, den die App nicht kennt. Grau markieren und fragen, was es ist.
+    var unbek = [], KOPF = /^(bezeichnung|menge|satz|betrag|einheiten|bezuge|abzuge|lohnart|la|text|summe|seite|datum|zeitraum|monat|jahr)$/;
+    rows.forEach(function (r, ri) {
+      r.c.forEach(function (ci, pos) {
+        if (benutzt[ci]) return; var c = zellen[ci], z = zerlege(c.s); if (!z.rest || z.rest.length < 3 || !/[a-zäöü]{3}/i.test(z.rest)) return;
+        var lab = String(c.s).replace(/\s[-−–+]?\d[\d .,]*-?\s*(h|%|€|std\.?)?\s*$/i, '').replace(/^\d{3,5}\s*(?=[A-Za-zÄÖÜäöü])/, '').trim(); if (KOPF.test(norm(lab)) || /\d{4,}/.test(lab)) return;
+        var lk = ctx.lernNorm ? ctx.lernNorm(lab) : norm(lab).replace(/[^a-z0-9]/g, ''); if (ctx.erklMap && ctx.erklMap[lk] === '-') return; // „nicht mehr fragen“
+        var w = werte(zellen, rows, ri, pos, lab); if (!w.v.length || w.unten) return;
+        var roh = r.c.slice(pos, pos + 1 + w.ids.length).map(function (k) { return zellen[k].s; }).join(' '); if (!/\d,\d/.test(roh)) return; // nur echte Beträge/Stunden (Komma), keine Adressen oder Nummern
+        benutzt[ci] = 1; unbek.push({ lab: lab, v: w.v, box: box(zellen, [ci]), wbox: w.ids.length ? box(zellen, w.ids) : null, p: r.p, cy: r.cy });
       });
     });
     // Konten (Zeitausgleich, Urlaub): Anfangsstand + Veränderung = End-Saldo in derselben Spalte prüfen
@@ -142,10 +183,18 @@
       var einh = m.einh.join(' ').toLowerCase(), stdE = /h|std/.test(einh), tageE = /tag|at/.test(einh) || /arbeitstag/.test(m.n);
       if (b.calc === 'mal' && v.length >= 3) {
         var me = v[0], sa = v[v.length - 2], be = v[v.length - 1];
-        if (me && sa) { var pr = r2(me * sa); ok = Math.abs(pr - be) <= 0.03; rg.push(t('{0} × {1} = {2}', [fz(me) + (stdE || b.vgl ? ' h' : ''), eur(sa), eur(pr)]) + ' ' + (ok ? t('✓ stimmt') : t('auf dem Lohnzettel {0}', [eur(be)]))); }
+        var tageD = b.id === 'diaet' && sa > 5; // Taggeld je Tag (z. B. 27,60 €), nicht je Stunde
+        if (me && sa) { var pr = r2(me * sa); ok = Math.abs(pr - be) <= Math.max(0.03, Math.abs(me) * 0.005 + 0.01); /* Satz auf dem Zettel ist gerundet */ rg.push(t('{0} × {1} = {2}', [fz(me) + (tageD ? ' ' + t('Tage') : stdE || b.vgl || STD_B[b.id] ? ' h' : ''), eur(sa), eur(pr)]) + ' ' + (ok ? t('✓ stimmt') : t('auf dem Lohnzettel {0}', [eur(be)]))); }
         if (b.id === 'ueZ' && ctx.stundenlohn && sa) { var pz = Math.round(sa / ctx.stundenlohn * 100); if (pz > 0 && pz <= 200) rg.push(t('Zuschlag je Stunde {0} = {1} % von deinem Stundenlohn {2}', [eur(sa), pz, eur(ctx.stundenlohn)])); }
-      } else if (b.calc === 'mal' && v.length === 2) { rg.push(t('{0} × {1}', [fz(v[0]) + (stdE ? ' h' : ''), eur(v[1])])); }
-      if (b.vgl && ctx.app && ctx.app[b.vgl] != null && v.length) {
+      } else if (b.calc === 'mal' && v.length === 2) {
+        var m0 = v[0], s0 = v[1];
+        if (m.ok3) { m0 = v[0] / 10; s0 = v[1] / 100; v = [m0, s0]; txt.push(t('Auf diesem Lohnzettel stehen die Zahlen ohne Komma: Stunden mit einer, Satz mit zwei Nachkommastellen.')); } // Bau: „1735 1930“ = 173,5 h zu 19,30 €
+        rg.push(t('{0} × {1} = {2}', [fz(m0) + (stdE || m.ok3 || b.vgl || STD_B[b.id] ? ' h' : ''), eur(s0), eur(r2(m0 * s0))]));
+      }
+      if (b.id === 'lohn' && v.length === 1) txt[0] = t('Dein fixer Monatsbetrag (Gehalt oder Monatslohn) für die Normalarbeitszeit.');
+      if (/\bstfr\b/.test(m.n)) txt.push(t('„stfr.“ heißt steuerfrei.')); if (/\bstpfl\b/.test(m.n)) txt.push(t('„stpfl.“ heißt steuerpflichtig.'));
+      if (/\bsfn\b/.test(m.n)) txt.push(t('SFN heißt Sonntag, Feiertag, Nacht. Diese Zuschläge sind zusammen mit Schmutz-, Erschwernis- und Gefahrenzulagen bis 400 € im Monat steuerfrei.'));
+      if (b.vgl && ctx.app && ctx.app[b.vgl] != null && v.length && !(b.id === 'diaet' && v.length >= 2 && v[v.length - 2] > 5)) {
         var ist = v[0], ap = ctx.app[b.vgl], d = mehr(ist, ap);
         vg.push(t('Deine Aufzeichnung: {0} h, Lohnzettel: {1} h', [fz(ap), fz(ist)]) + ' · ' + (d === 0 ? t('✓ gleich') : d > 0 ? t('Lohnzettel hat {0} h mehr', [fz(r2(ist - ap))]) : t('Lohnzettel hat {0} h weniger', [fz(r2(ap - ist))])));
       }
@@ -191,6 +240,7 @@
       if (b.calc === 'einst' && ctx.kvStd) vg.push(t('Laut deinen Einstellungen: {0}. Mindestlohn {1} je Stunde.', [ctx.kvName || '', eur(ctx.kvStd)]));
       res[i] = { id: 'm' + i, art: b.id, titel: t(b.titel), lab: m.lab, werte: v, text: txt, rechnung: rg, vergleich: vg, ok: ok, quelle: b.q || '', box: m.box, wbox: m.wbox, p: m.p };
     });
+    unbek.forEach(function (u, j) { res.push({ id: 'u' + j, art: 'unbekannt', unbekannt: true, lernKey: ctx.lernNorm ? ctx.lernNorm(u.lab) : norm(u.lab).replace(/[^a-z0-9]/g, ''), titel: t('Unbekannte Zeile'), lab: u.lab, werte: u.v, text: [t('Diese Zeile kenne ich noch nicht. Sag mir, was es ist, dann erkläre ich sie dir ab jetzt immer.')], rechnung: [], vergleich: [], ok: null, quelle: '', box: u.box, wbox: u.wbox, p: u.p }); });
     return res;
   }
   // Für Fotos ohne Positionen: Textzeilen wie Zellen behandeln (ohne Markierung auf dem Bild)

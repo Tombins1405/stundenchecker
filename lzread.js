@@ -17,7 +17,7 @@
     [/zs$/, null], // „Überstunden 50% ZS“: Zuschlag auf dieselben Stunden, zählt nicht noch einmal
     [/sonderurlaub/, 'sonder'],
     [/^uberstunden|^uberstd|^mehrarbeit|^ust/, 'ueber'],
-    [/(feiertag|urlaub)\w*ds$|durchschnitt/, null], // „Feiertagsentgelt DS“ und „Urlaubsentgelt DS“: Zuschlag auf den Durchschnitt (Menge = Tage oder Einheiten, Satz = Aufschlag), keine Stunden
+    [/(feiertag|urlaub)\w*ds$|(feiertag|urlaub)\w*entgeltds|durchschnitt/, null], // auch „Urlaubsentgelt DS Std./3-Mo“ (Sage DPW) // „Feiertagsentgelt DS“ und „Urlaubsentgelt DS“: Zuschlag auf den Durchschnitt (Menge = Tage oder Einheiten, Satz = Aufschlag), keine Stunden
     [/feiertag/, 'feiertag'],
     [/urlaub/, 'urlaub'],
     [/krank|entgeltfortzahlung|krst/, 'krank'],
@@ -497,19 +497,47 @@
   }
   function bildLadenImg(file) { return new Promise(function (ok, fail) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { ok({ q: im, w: im.naturalWidth, h: im.naturalHeight }); setTimeout(function () { URL.revokeObjectURL(u); }, 1000); }; im.onerror = function () { URL.revokeObjectURL(u); fail(new Error('Bild')); }; im.src = u; }); }
   var ocrW = null, ocrNr = 0, ocrWait = {};
-  function ocrText(bytes, basis) {
+  function ocrVoll(bytes, basis) { return ocrText(bytes, basis, true); } // { text, tsv, winkel }
+  // Wörter aus der Texterkennung (TSV) zu Zellen mit Stelle zusammenfassen: nahe Wörter einer Zeile = ein Begriff, große Lücke = neue Spalte.
+  // Werte von 0 bis 1 bezogen auf das Foto; die kleine Geraderückung der Texterkennung wird zurückgedreht.
+  function tsvZellen(tsv, seite, winkel) {
+    var rows = String(tsv || '').split(/\r?\n/), W = 0, H = 0, woerter = [];
+    rows.forEach(function (r) {
+      var c = r.split('\t'); if (c.length < 12) return; var lv = +c[0];
+      if (lv === 1) { W = +c[8]; H = +c[9]; return; }
+      if (lv !== 5) return; var tx = c.slice(11).join(' ').trim(); if (!tx || +c[10] < 15) return;
+      woerter.push({ k: c[2] + '.' + c[3] + '.' + c[4], x: +c[6], y: +c[7], w: +c[8], h: +c[9], t: tx });
+    });
+    if (!W || !H || !woerter.length) return [];
+    var zl = {}, ord = []; woerter.forEach(function (o) { if (!zl[o.k]) { zl[o.k] = []; ord.push(o.k); } zl[o.k].push(o); });
+    var cos = Math.cos(winkel || 0), sin = Math.sin(winkel || 0), cx = W / 2, cy = H / 2;
+    var zur = function (x, y) { if (!winkel) return [x, y]; var dx = x - cx, dy = y - cy; return [cx + dx * cos + dy * sin, cy - dx * sin + dy * cos]; };
+    var out = [], r4 = function (v) { return Math.round(Math.max(0, Math.min(1, v)) * 10000) / 10000; };
+    ord.forEach(function (k) {
+      var ws = zl[k].sort(function (a, b) { return a.x - b.x; }), hs = ws.map(function (o) { return o.h; }).sort(function (a, b) { return a - b; }), mh = hs[(hs.length / 2) | 0] || 10, grp = [];
+      ws.forEach(function (o) { var g = grp[grp.length - 1], zahlA = /\d/.test(o.t); if (g && o.x - (g.x + g.w) < mh * 0.9 && !(zahlA && g.zahl === false && o.x - (g.x + g.w) > mh * 0.5)) { g.t += ' ' + o.t; g.w = o.x + o.w - g.x; g.y = Math.min(g.y, o.y); g.h = Math.max(g.y + g.h, o.y + o.h) - g.y; if (zahlA === false) g.zahl = false; } else grp.push({ x: o.x, y: o.y, w: o.w, h: o.h, t: o.t, zahl: zahlA }); });
+      grp.forEach(function (g) {
+        var t = g.t.replace(/(\d)[.,](\d\d)\s?[hH](?=\s|$)/g, '$1,$2 h'); if (!/^\s*[-−–+]?\d/.test(t)) t = t.replace(/[A-Za-zÄÖÜäöüß]{5,}/g, fotoWort);
+        var a = zur(g.x, g.y), b = zur(g.x + g.w, g.y + g.h), c2 = zur(g.x + g.w, g.y), d2 = zur(g.x, g.y + g.h);
+        var xs = [a[0], b[0], c2[0], d2[0]], ys = [a[1], b[1], c2[1], d2[1]];
+        out.push({ s: t, p: seite, x0: r4(Math.min.apply(null, xs) / W), y0: r4(Math.min.apply(null, ys) / H), x1: r4(Math.max.apply(null, xs) / W), y1: r4(Math.max.apply(null, ys) / H) });
+      });
+    });
+    return out;
+  }
+  function ocrText(bytes, basis, voll) {
     return new Promise(function (ok, fail) {
       try {
-        if (!ocrW) { ocrW = new Worker((basis || '') + 'lib/ocr/worker.js'); ocrW.onmessage = function (ev) { var d = ev.data || {}, w = ocrWait[d.id]; if (!w) return; delete ocrWait[d.id]; if (d.ok) w[0](d.text); else w[1](new Error(d.msg || 'Texterkennung')); }; ocrW.onerror = function (e) { Object.keys(ocrWait).forEach(function (k) { ocrWait[k][1](new Error('Texterkennung konnte nicht starten')); }); ocrWait = {}; ocrW = null; }; }
-        var id = ++ocrNr; ocrWait[id] = [ok, fail]; ocrW.postMessage({ id: id, bytes: bytes }, [bytes.buffer]);
+        if (!ocrW) { ocrW = new Worker((basis || '') + 'lib/ocr/worker.js'); ocrW.onmessage = function (ev) { var d = ev.data || {}, w = ocrWait[d.id]; if (!w) return; delete ocrWait[d.id]; if (d.ok) w[0](w[2] ? d : d.text); else w[1](new Error(d.msg || 'Texterkennung')); }; ocrW.onerror = function (e) { Object.keys(ocrWait).forEach(function (k) { ocrWait[k][1](new Error('Texterkennung konnte nicht starten')); }); ocrWait = {}; ocrW = null; }; }
+        var id = ++ocrNr; ocrWait[id] = [ok, fail, !!voll]; ocrW.postMessage({ id: id, bytes: bytes }, [bytes.buffer]);
       } catch (e) { fail(e); }
     });
   }
   // Ein oder mehrere Fotos (Seiten desselben Lohnzettels) lesen. Alles bleibt auf dem Gerät.
   function leseFotos(files, basis) {
-    var all = [], p = Promise.resolve();
-    Array.prototype.forEach.call(files, function (f) { p = p.then(function () { return bildLaden(f); }).then(function (b) { return fotoVorbereiten(b.q, b.w, b.h); }).then(function (by) { return ocrText(by, basis); }).then(function (t) { all = all.concat(fotoZeilen(t)); }); });
-    return p.then(function () { all.foto = true; all.cells = []; return { lines: all, foto: true, hatText: all.join('').replace(/\s/g, '').length > 50 }; });
+    var all = [], zellen = [], p = Promise.resolve();
+    Array.prototype.forEach.call(files, function (f, nr) { p = p.then(function () { return bildLaden(f); }).then(function (b) { return fotoVorbereiten(b.q, b.w, b.h); }).then(function (by) { return ocrVoll(by, basis); }).then(function (r) { all = all.concat(fotoZeilen(r.text)); try { zellen = zellen.concat(tsvZellen(r.tsv, nr, r.winkel)); } catch (e) { } }); });
+    return p.then(function () { all.foto = true; all.cells = []; return { lines: all, zellen: zellen, foto: true, hatText: all.join('').replace(/\s/g, '').length > 50 }; });
   }
   // Eingescanntes PDF (ohne Text): Seiten als Bild zeichnen und wie ein Foto lesen.
   function lesePdfBild(buf, fragePasswort, basis) {
@@ -518,15 +546,15 @@
         var task = lib.getDocument({ data: buf.slice(0) });
         task.onPassword = function (cb, grund) { fragePasswort(grund === 2 ? 'falsch' : 'noetig').then(function (pw) { cb(pw); }, function () { fail(new Error('abgebrochen')); }); };
         task.promise.then(function (doc) {
-          var all = [], p = Promise.resolve(), n = Math.min(doc.numPages, 4);
+          var all = [], zellen = [], p = Promise.resolve(), n = Math.min(doc.numPages, 4);
           for (var i = 1; i <= n; i++) (function (nr) {
             p = p.then(function () { return doc.getPage(nr); }).then(function (pg) {
               var v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 2400 / Math.max(v0.width, v0.height) });
               var c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
               return pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise.then(function () { return fotoVorbereiten(c, c.width, c.height); });
-            }).then(function (by) { return ocrText(by, basis); }).then(function (t) { all = all.concat(fotoZeilen(t)); });
+            }).then(function (by) { return ocrVoll(by, basis); }).then(function (r) { all = all.concat(fotoZeilen(r.text)); if (nr <= 3) try { zellen = zellen.concat(tsvZellen(r.tsv, nr - 1, r.winkel)); } catch (e) { } });
           })(i);
-          p.then(function () { all.foto = true; all.cells = []; ok({ lines: all, foto: true, hatText: all.join('').replace(/\s/g, '').length > 50 }); }, fail);
+          p.then(function () { all.foto = true; all.cells = []; ok({ lines: all, zellen: zellen, foto: true, hatText: all.join('').replace(/\s/g, '').length > 50 }); }, fail);
         }, fail);
       });
     });
@@ -549,6 +577,6 @@
     [/successfactors|\bsap\b/i, 'SAP'], [/p\s*&\s*i\s+loga|\bloga\b/i, 'P&I LOGA'], [/\badp\b/i, 'ADP'], [/personio/i, 'Personio'], [/lexware/i, 'Lexware'],
     [/agenda[\s\-]*(lohn|software)/i, 'Agenda'], [/addison/i, 'Addison'], [/edlohn|eurodata/i, 'eurodata'], [/winline|mesonic/i, 'Mesonic WinLine'], [/abacus/i, 'Abacus'], [/workday/i, 'Workday']];
   function programm(lines) { var t = (lines || []).map(String).join(' \n '); for (var i = 0; i < PROG.length; i++) if (PROG[i][0].test(t)) return PROG[i][1]; return null; }
-  var api = { programm: programm, leseRoh: leseRoh, bauZeilen: bauZeilen, fotoZeilen: fotoZeilen, leseFotos: leseFotos, lesePdfBild: lesePdfBild, rechenprobe: rechenprobe, kopf: kopf,  zeigePdf: zeigePdf, pdfBilder: pdfBilder, parse: parse, norm: norm, zahl: zahl, NAMEN: NAMEN, zeilenAus: zeilenAus, lesePdf: lesePdf };
+  var api = { tsvZellen: tsvZellen, programm: programm, leseRoh: leseRoh, bauZeilen: bauZeilen, fotoZeilen: fotoZeilen, leseFotos: leseFotos, lesePdfBild: lesePdfBild, rechenprobe: rechenprobe, kopf: kopf,  zeigePdf: zeigePdf, pdfBilder: pdfBilder, parse: parse, norm: norm, zahl: zahl, NAMEN: NAMEN, zeilenAus: zeilenAus, lesePdf: lesePdf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.StundenLz = api;
 })(typeof window !== 'undefined' ? window : globalThis);

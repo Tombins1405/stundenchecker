@@ -1255,3 +1255,9 @@ body.lzx-offen { overflow: hidden; }
 .btrg td.num { text-align: right; white-space: nowrap; }
 .btrg tr.sum td { border-bottom: 0; }
 .lzsrc.lzsrc-seite { top: 64px; }
+.lzx-m.unb { border-color: #8a8f98; border-style: dashed; background: rgba(120, 125, 135, .14); }
+.lzx-m.unb.aktiv { background: rgba(120, 125, 135, .32); outline-color: rgba(120, 125, 135, .45); }
+.lzx-info h4.unb, .lzx-item h4.unb { color: #5f6570; }
+.lzx-item.unb { border-style: dashed; }
+.lzx-lern { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.lzx-lern select { width: 100%; }
