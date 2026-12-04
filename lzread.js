@@ -116,8 +116,8 @@
     var bz = bauZeilen(lines), bauArt = {}; if (bz) { bz.bau.forEach(function (x) { bauArt[norm(x.label)] = x.key; }); lines = bz; }
     var zeilen = [], seen = {};
     lines.forEach(function (ln) {
-      var m = /^(.*?)\s+([-−–]?)(\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+,\d{1,2})\s*(?:h|Std\.?)(?:\s|$)/i.exec(ln.trim());
-      if (!m) return; var vz = m[2]; m = [m[0], m[1] + (vz ? ' ' + vz : ''), m[3]]; /* „monatl. Veränderung -1,50 h“: das Minus gehört zur Zahl */
+      var m = /^(.*?)\s+([-−–‐‑‒﹣－]\s?)?(\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+,\d{1,2})\s*([-−–‐‑‒﹣－]?)\s*(?:h|Std\.?)(?:\s|$)/i.exec(ln.trim());
+      if (!m) return; var neg = !!(m[2] || m[4]); m = [m[0], m[1], m[3]]; /* „monatl. Veränderung -1,50 h“, „- 1,50 h“ oder „1,50- h“: das Minus gehört immer zur Zahl */
       var label = m[1].replace(/\s+/g, ' ').trim().replace(/^\d{1,6}\s+(?=[A-Za-zÄÖÜäöüß])/, ''), n = norm(label); // Lohnart-Nummer vorne gehört nicht zur Bezeichnung
       if (n.length < 3 || /^(bem|sv|lst|bv)/.test(n)) return;
       var key = null;
@@ -127,10 +127,9 @@
       var konto = /^(anfangsstand|anfangssaldo|endsaldo|saldo|stand|monatlveranderung)$/.test(n); /* Zeilen aus dem Block „Zeitausgleich“ (Stunden) */
       if (konto && gelernt[n] === undefined && /^(endsaldo|saldo)$/.test(n)) key = 'zaSaldo'; /* Stand am Monatsende kommt in die Zeitausgleich-Kartei */
       if (key === null && gelernt[n] === undefined && /^(anfangs|endsaldo|urlaubsanspruch|urlaubsverbrauch|urlaubssaldo|resturlaub)/.test(n)) return; // Kontostände zeigt die App nicht als Zeile
-      var menge = zahl(m[2]); if (isNaN(menge)) return;
-      if (key === 'zaKonto' && /[-−–]\s*$/.test(m[1])) menge = -menge; // „monatl. Veränderung -5,00 h“ ist ein Abzug vom Konto
+      var menge = zahl(m[2]); if (isNaN(menge)) return; if (neg) menge = -Math.abs(menge); // „monatl. Veränderung -5,00 h“ ist ein Abzug vom Konto
       if (key === 'zaKonto' || bauArt[n] !== undefined) { label = label.replace(/\s*[-−–]\s*$/, ''); n = norm(label); }
-      if ((key === 'zaSaldo' || key === null || key === 'zaKonto') && konto) { label = 'Zeitausgleich: ' + label.replace(/\s*[-−–]\s*$/, '').replace(/\s*-\s*/g, '-'); if (key === 'zaSaldo' || /saldo/.test(n)) { if (/[-−–]\s*$/.test(m[1])) menge = -menge; } } /* genauer benennen, woher die Zahl kommt */
+      if ((key === 'zaSaldo' || key === null || key === 'zaKonto') && konto) { label = 'Zeitausgleich: ' + label.replace(/\s*[-−–]\s*$/, '').replace(/\s*-\s*/g, '-'); } /* genauer benennen, woher die Zahl kommt */
       var dup = n + '|' + menge; if (seen[dup]) return; seen[dup] = 1;
       if (bauArt[n] !== undefined && key && zeilen.some(function (q) { return q.key === key; })) key = null; // dieselbe Art nur einmal
       var zl = { label: label, norm: n, menge: menge, key: key }; if (bauArt[n] !== undefined) { zl.unsicher = true; zl.nums = [String(menge).replace('.', ',')]; zl.pos = 0; }
@@ -156,7 +155,7 @@
     lines.forEach(function (ln) {
       if (/€/.test(ln) || PERS.test(ln)) return;
       var nums = String(ln).match(NUM); if (!nums) return;
-      var i0 = String(ln).search(NUM), neg0 = /[-−–]\s?$/.test(String(ln).slice(0, i0)), label = String(ln).slice(0, i0).replace(/^[\s\d.,:\-–/]+/, '').replace(/\s*[-−–]\s*$/, '').replace(/\s+/g, ' ').trim();
+      var i0 = String(ln).search(NUM), neg0 = /[-−–‐‑‒﹣－]\s?$/.test(String(ln).slice(0, i0)), label = String(ln).slice(0, i0).replace(/^[\s\d.,:\-–/]+/, '').replace(/\s*[-−–‐‑‒﹣－]\s*$/, '').replace(/\s+/g, ' ').trim();
       if (!/[A-Za-zÄÖÜäöüß]{3}/.test(label) || label.length > 48 || /§/.test(label)) return; // Zeilen mit Paragraf sind Steuerangaben, keine Lohnzeilen
       var n = norm(label); if (n.length < 3 || schon[n] || /^(bem|sv|lst|bv)/.test(n)) return;
       var key = null, pos = 0, rk = null;
@@ -228,7 +227,7 @@
     return libP;
   }
   // Datei lesen. fragePasswort(grund) liefert ein Promise mit dem Kennwort oder lehnt ab. Das Kennwort bleibt nur im Arbeitsspeicher.
-  function lesePdf(buf, fragePasswort, basis) {
+  function lesePdf(buf, fragePasswort, basis, opt) {
     return ladeLib(basis).then(function (lib) {
       return new Promise(function (ok, fail) {
         var task = lib.getDocument({ data: buf.slice(0) });
@@ -236,10 +235,31 @@
         task.promise.then(function (doc) {
           var all = [], allCells = [], p = Promise.resolve();
           for (var i = 1; i <= doc.numPages; i++) (function (n) { p = p.then(function () { return doc.getPage(n).then(function (pg) { return pg.getTextContent(); }).then(function (tc) { var zl = zeilenAus(tc.items); allCells = allCells.concat(zl.cells || []); all = all.concat(zl); }); }); })(i);
-          p.then(function () { all.cells = allCells; ok({ lines: all, hatText: all.join('').replace(/\s/g, '').length > 50 }); }, fail);
+          p.then(function () {
+            all.cells = allCells; var o = { lines: all, hatText: all.join('').replace(/\s/g, '').length > 50 };
+            if (!(opt && opt.bilder)) return ok(o);
+            // Seiten gleich als Bilder mitgeben (zum Danebenhalten beim Prüfen); das Kennwort ist hier schon eingegeben. Klappt das nicht, geht es ohne Bilder weiter.
+            seitenBilder(doc, 3, 1400).then(function (b) { o.bilder = b; ok(o); }, function () { ok(o); });
+          }, fail);
         }, fail);
       });
     });
+  }
+  function seitenBilder(doc, max, breite) {
+    var out = [], chain = Promise.resolve(), n = Math.min(doc.numPages, max);
+    for (var i = 1; i <= n; i++) (function (nr) {
+      chain = chain.then(function () {
+        return doc.getPage(nr).then(function (pg) {
+          var v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: breite / v0.width });
+          var c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+          var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+          return pg.render({ canvasContext: x, viewport: vp }).promise.then(function () {
+            return new Promise(function (ok, fail) { c.toBlob(function (b) { if (b) { out.push(b); ok(); } else fail(new Error('bild')); }, 'image/jpeg', 0.85); });
+          });
+        });
+      });
+    })(i);
+    return chain.then(function () { return out; });
   }
   // PDF-Seiten als Bilder in einen Behälter zeichnen (Vorschau). Auf jedem Gerät gleich, ohne das PDF-Fenster des Browsers.
   function zeigePdf(bytes, behaelter, breite, basis) {

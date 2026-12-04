@@ -6604,7 +6604,7 @@
   function lzGelernt() { var g = Object.assign({}, lzProfil().lzMap || {}), w = wAt(todayISO()); if (w && E.bausteine(w).reisen && !(w.diaeten && w.diaeten.modell !== 'aus')) g['$reise'] = true; return g; } // Dienstreisen ohne Diätenmodell: Taggeld, Nächtigung und Kilometergeld sind Euro-Beträge
   function miaKopf() { try { return '<div class="lzfig">' + miaSvg(miaCfg().figur, miaFor(), '') + '</div>'; } catch (e) { return ''; } }
   function lzOpen(step) { lzUi.step = step || (lzProfil().lzLesen === true ? 'datei' : 'erlaubnis'); lzRender(); $('#lz-dlg').hidden = false; }
-  function lzClose() { $('#lz-dlg').hidden = true; lzUi.buf = null; lzUi.quelle = null; lzUi.srcZoom = 1; lzUi.pwOk = null; lzUi.pwMem = null; lzUi.queue = []; }
+  function lzClose() { $('#lz-dlg').hidden = true; lzUi.buf = null; try { (lzUi.quelle && lzUi.quelle.urls || []).forEach(function (u) { URL.revokeObjectURL(u); }); } catch (x) { } lzUi.quelle = null; lzUi.srcZoom = 1; lzUi.pwOk = null; lzUi.pwMem = null; lzUi.queue = []; }
   function lzBtn(txt, id, cls) { return '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '" id="' + id + '">' + txt + '</button>'; }
   function lzRender() {
     var h = $('#lz-h'), b = $('#lz-body'), bt = $('#lz-btns'), s = lzUi.step, svg = '';
@@ -6687,8 +6687,9 @@
     var z = lzUi.srcZoom || 1, st = [1, 1.5, 2, 3];
     function zeichnen() {
       inn.style.width = (z * 100) + '%'; $('#lzs-p').textContent = Math.round(z * 100) + ' %'; $('#lzs-k').disabled = z <= 1; $('#lzs-g').disabled = z >= 3;
-      if (q.pdf) { try { window.StundenLz.zeigePdf(q.pdf.slice(0), inn, Math.max(300, vor.clientWidth - 8) * z).catch(function () { }); } catch (x) { } }
-      else if (q.bilder && !inn.childNodes.length) q.bilder.forEach(function (f) { var im = document.createElement('img'); im.src = URL.createObjectURL(f); im.alt = ''; im.style.width = '100%'; im.style.display = 'block'; inn.appendChild(im); });
+      var fehlt = function () { inn.innerHTML = '<p class="hint" style="padding:12px">' + esc(abwLab('Der Lohnzettel kann hier leider nicht angezeigt werden. Die gelesenen Zahlen stimmen trotzdem, vergleiche sie bitte mit deinem Lohnzettel.')) + '</p>'; };
+      if (q.bilder) { if (!inn.childNodes.length) { q.urls = q.urls || q.bilder.map(function (f) { return URL.createObjectURL(f); }); q.urls.forEach(function (u) { var im = document.createElement('img'); im.src = u; im.alt = ''; im.style.width = '100%'; im.style.display = 'block'; im.onerror = fehlt; inn.appendChild(im); }); } }
+      else if (q.pdf) { var nr = q.nr = (q.nr || 0) + 1, tmp = document.createElement('div'); try { window.StundenLz.zeigePdf(q.pdf.slice(0), tmp, Math.max(300, vor.clientWidth - 8) * z).then(function () { if (q.nr !== nr) return; if (!tmp.childNodes.length) return fehlt(); inn.innerHTML = ''; while (tmp.firstChild) inn.appendChild(tmp.firstChild); }, function () { if (q.nr === nr) fehlt(); }); } catch (x) { fehlt(); } }
     }
     $('#lzs-k').onclick = function () { z = lzUi.srcZoom = st[Math.max(0, st.indexOf(z) - 1)]; zeichnen(); };
     $('#lzs-g').onclick = function () { z = lzUi.srcZoom = st[Math.min(st.length - 1, st.indexOf(z) + 1)]; zeichnen(); };
@@ -6901,7 +6902,8 @@
     var fr = new FileReader();
     fr.onload = function () {
       try { lzUi.quelle = { pdf: fr.result.slice(0) }; } catch (x) { lzUi.quelle = null; } /* Kopie zum Danebenhalten beim Prüfen (nur hier am Handy) */
-      window.StundenLz.lesePdf(fr.result, lzFragePw).then(function (o) {
+      window.StundenLz.lesePdf(fr.result, lzFragePw, undefined, { bilder: true }).then(function (o) {
+        if (o && o.bilder && o.bilder.length) lzUi.quelle = { bilder: o.bilder }; /* Seiten als Bilder: zeigen sicher an, auch bei Kennwort-PDF */
         if (!o.hatText) { // eingescanntes PDF: Seiten wie ein Foto lesen
           lzUi.fotoLauf = true; lzRender();
           return window.StundenLz.lesePdfBild(fr.result, lzFragePw).then(function (o2) { lzUi.fotoLauf = false; lzUi.queue = []; ins('lz_scan'); lzGelesen(o2); });
