@@ -1206,3 +1206,4 @@ html.rbprobe-auf, html.rbprobe-auf body { overflow: hidden; }
 #lzs-in canvas { display: block; margin: 0 auto 6px; }
 .lzrow.lzinfo { flex-wrap: wrap; background: var(--surface-2); border-radius: 8px; padding: 6px 8px; }
 .lzrow.lzinfo small { flex-basis: 100%; color: var(--ink-2); }
+.abrow .absnd { color: var(--ink-2); font-size: .85rem; margin-top: 4px; }

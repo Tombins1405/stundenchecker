@@ -83,12 +83,16 @@
   var KOPF = /iban|bic\b|@|tel\.|sv-?nr|sv-?nummer|versicherungsn|geb\.|stra(ss|ß)e|\bstr\.|platz|gasse|weg\b|allee|lände|zeile\b|\bkai\b|\bring\b|gürtel|gmbh|\bkg\b|\bag\b|eintritt|austritt|ersteintr|datum|\bdn\b|\bdg\b|pers(onal)?\.?-?nr|personalnummer|kostenst|kst\b|abteil|tarif|bvk|beitragsgr|steuernr|uid|firmenbuch|seite|blatt|fortsetzung|telefon|fax|www|e-mail/i;
   // Summe der Bruttobezüge des Monats (nicht SV-/Lohnsteuer-Brutto, nicht Jahressummen, nicht das Grundgehalt)
   function bruttoSumme(lines) {
-    var best = null;
+    var best = null, NUMB = '(\\d{1,3}(?:[. \\u00a0]\\d{3})+,\\d\\d|\\d+,\\d\\d)';
+    var re = new RegExp('(?:^|[^a-zäöüß])(?:summe\\s+)?(brutto\\s*bez(?:ü|ue)ge|bruttobez(?:ü|ue)ge|brutto\\s+gesamt|gesamt\\s*brutto|bruttoentgelt\\s+gesamt|brutto)(?![a-zäöüß])([^\\d]{0,25}?)' + NUMB + '(?=\\s|$|€)', 'g');
     (lines || []).forEach(function (ln) {
-      var t = String(ln).toLowerCase().replace(/\u00a0/g, ' ').trim();
-      if (/\b(sv|lst|lohnsteuer|sozialvers|sonderz|jahr|kumul|bisher|steuerpfl|bemessung|netto)/.test(t)) return;
-      var m = /^(?:\d{1,6}\s+)?(?:summe\s+)?(brutto\s*bez(?:ü|ue)ge|bruttobez(?:ü|ue)ge|brutto\s+gesamt|gesamt\s*brutto|summe\s+brutto|bruttoentgelt\s+gesamt|brutto)\b[^\d]{0,25}?(\d{1,3}(?:\.\d{3})*,\d\d|\d+,\d\d)(?:\s|$|€)/.exec(t);
-      if (!m) return; var v = zahl(m[2]); if (v > 0 && (best === null || v > best)) best = v;
+      var t = String(ln).toLowerCase().replace(/\u00a0/g, ' ').trim(), m;
+      re.lastIndex = 0;
+      while ((m = re.exec(t))) { // „BRUTTO 5 182,71“ auch mitten in der Zeile (RZL: steht neben den SV-Bemessungen)
+        var vor = t.slice(Math.max(0, m.index - 14), m.index + 1), zw = m[2];
+        if (/(sv|lst|lohnsteuer|bem\.?|bemessung|jahres?|kumul\w*|bisher|steuerpfl\w*|sonderz\w*)[\s\-.:]*$/.test(vor) || /(sv|lst|jahr|kumul|bisher|netto|sonderz|bemessung)/.test(zw)) continue;
+        var v = zahl(m[3].replace(/[ \u00a0]/g, '.')); if (v > 0 && (best === null || v > best)) best = v;
+      }
     });
     return best;
   }
