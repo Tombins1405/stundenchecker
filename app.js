@@ -1099,6 +1099,7 @@
     var out = [];
     Object.keys(data.abgleich).sort().forEach(function (zk) { ((data.abgleich[zk] || {}).korr || []).forEach(function (e) { out.push({ zk: zk, e: e }); }); });
     var el = $('#k-nach'); if (!el) return;
+    var kc = $('#k-nach-card'); if (kc) kc.hidden = !out.length; /* leer: nur im Abgleich oben, nicht doppelt */
     if (!out.length) { el.innerHTML = '<p class="hint">Noch keine Nachzahlung eingetragen.</p>'; return; }
     var zl = {}; (ui.summe ? E.abgleich(ui.summe, {}, true, false) : []).forEach(function (r) { zl[r.key] = r.label; });
     el.innerHTML = '<table class="cmp"><thead><tr><th>Lohnzettel</th><th>Art</th><th>Für Monat</th><th>Zeile</th><th>Betrag</th></tr></thead><tbody>' + out.map(function (x) {
@@ -1258,7 +1259,7 @@
     });
     freiFrage(rows);
     var html = '';
-    if (!given) html = '<p class="hint">Tippe ab, was auf deinem Lohnzettel steht. Die App zeigt dir sofort, ob es zu deiner Aufzeichnung passt.</p>';
+    if (!given) html = ''; /* steht schon oben beim (i) */
     else if (!bad.length) html = '<div class="notice">Alle eingetragenen Zeilen stimmen mit deiner Aufzeichnung überein.</div>';
     else {
       html = '<div class="notice warn"><strong>Es gibt einen Unterschied.</strong><ul style="margin:6px 0 0;padding-left:20px">' +
@@ -3249,7 +3250,7 @@
     var p = $('#mia-pfad'); if (p) p.innerHTML = e.pfad.map(function (x) { return '<b>' + esc(x) + '</b>'; }).join(' › ');
     if (e.unter) { // die Karte davor wird aus der Seite gelesen, damit es auch nach Umbauten stimmt
       var el0 = $(e.sel), cd = el0 && el0.closest('.card'), pc = cd && cd.previousElementSibling; while (pc && (pc.hidden || !pc.classList.contains('card'))) pc = pc.previousElementSibling;
-      var ph = pc && pc.querySelector('h3, summary'), pt = ph ? ph.textContent.replace(/\s+/g, ' ').trim() : '';
+      var ph = pc && pc.querySelector('h3, summary'), phc = ph && ph.cloneNode(true); if (phc) [].forEach.call(phc.querySelectorAll('.ksum, button'), function (x) { x.remove(); }); var pt = phc ? phc.textContent.replace(/\s+/g, ' ').trim() : '';
       if (e.unter === true) p.innerHTML += '<div class="miaunter">' + esc(abwLab('Ganz unten auf der Seite')) + '</div>';
       else if (pt) p.innerHTML += '<div class="miaunter">' + esc(abwLab('Weiter unten, direkt unter der Karte')) + ' <b>' + esc(pt) + '</b></div>';
     }
@@ -3262,7 +3263,7 @@
     if (e.seg) { var sb = $('[data-seg="' + e.seg + '"]'); if (sb) sb.click(); }
     setTimeout(function () {
       var t = $(e.sel); if (!t || t.closest('[hidden]')) { toast('Das gibt es für deinen Beruf nicht.'); return; }
-      var d = t.closest('details'); while (d) { d.open = true; d = d.parentElement && d.parentElement.closest('details'); }
+      klappAuf(t); var d = t.closest('details'); while (d) { d.open = true; d = d.parentElement && d.parentElement.closest('details'); }
       var card = t.closest('.card'), anchor = t;
       if (card) {
         var hs = card.querySelectorAll('h3'), head = null, k;
@@ -3502,7 +3503,7 @@
   }
   function tourEl(st) {
     if (!st.sel) return null;
-    var el = document.querySelector(st.sel); if (el) { var dz = el.closest('details'); while (dz) { dz.open = true; dz = dz.parentElement && dz.parentElement.closest('details'); } } // zugeklappte Bereiche öffnen
+    var el = document.querySelector(st.sel); if (el) { klappAuf(el); var dz = el.closest('details'); while (dz) { dz.open = true; dz = dz.parentElement && dz.parentElement.closest('details'); } } // zugeklappte Bereiche öffnen
     if (!el || el.offsetParent === null) return null;
     if (st.up) { var u = el.closest(st.up); if (u && u.offsetParent !== null) el = u; }
     return el;
@@ -3772,7 +3773,7 @@
     box.innerHTML = '<p>' + esc(abw1('Passt einer dieser Berufe besser? In der App ist gerade „{0}“ eingestellt.', [abwLab(E.PAKETE[kc.paket].name)])) + '</p>' +
       v.map(function (e) { return '<button type="button" class="btn wzopt" data-kvw="' + e.id + '">' + esc(e.name) + (e.feld ? '<small> · ' + esc(e.feld) + '</small>' : '') + (e.lgPl >= 3 ? '<small> · ' + esc(abwLab(e.lgName)) + '</small>' : '') + '</button>'; }).join('') +
       '<small>' + esc(abw1('Tippe darauf, dann stellst du Beruf, Kollektivvertrag und Lohngruppe ab {0} neu ein.', [fmtDate(kc.gueltigAb)])) + '</small>';
-    box.hidden = false; try { uiApply(box); } catch (e) { }
+    box.hidden = false; try { uiApply(box); } catch (e) { } klappAuf(box);
   }
   function wzSuche(q) {
     var box = $('#wz-sres'); if (!box) return;
@@ -3949,6 +3950,45 @@
     if ($('#c-mia')) $('#c-mia').checked = !!co.miaFragen;
     if ($('#c-praem')) $('#c-praem').checked = !!co.praemien; if ($('#c-zaehl')) $('#c-zaehl').checked = !(data.profil && data.profil.zaehlerNein);
   }
+
+  /* ---- Einstellungen aufklappbar: jede Karte zeigt zugeklappt nur Titel und eine kurze Zusammenfassung ---- */
+  var klappZuVomNutzer = {}, KLAPP_IDS = ['s-profil', 's-beruf', 's-bs', 's-form', 's-form2', 's-praemien', 's-dienste', 's-eingabe', 's-ansicht', 's-plan', 's-berichte', 'fest-card', 's-help'], klappOffen = {};
+  function klappAuf(el) { var c = el && el.closest && el.closest('.klapp.zu'); if (c) { c.classList.remove('zu'); klappOffen[c.id] = 1; var h = c.querySelector(':scope > .khead'); if (h) h.setAttribute('aria-expanded', 'true'); } }
+  (function () { // wer etwas in einer zugeklappten Karte ansteuert (Mia, Rundgang, Links), bekommt die Karte offen
+    var sv = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function () { klappAuf(this); return sv.apply(this, arguments); };
+    var fo = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function () { klappAuf(this); return fo.apply(this, arguments); };
+  })();
+  function klappInit() {
+    KLAPP_IDS.forEach(function (id) {
+      var c = document.getElementById(id); if (!c) return; var h = c.querySelector(':scope > .khead') || c.querySelector(':scope > h3'); if (!h) return;
+      if (!c.classList.contains('klapp')) {
+        c.classList.add('klapp'); h.classList.add('khead'); if (!klappOffen[id]) c.classList.add('zu');
+        h.setAttribute('role', 'button'); h.tabIndex = 0;
+        var tg = function (ev) { if (ev.target.closest && ev.target.closest('button, a, input, select')) return; var zu = c.classList.toggle('zu'); if (zu) { delete klappOffen[id]; klappZuVomNutzer[id] = 1; } else klappOffen[id] = 1; h.setAttribute('aria-expanded', zu ? 'false' : 'true'); };
+        h.addEventListener('click', tg); h.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tg(ev); } });
+      }
+      // Warnungen und Vorschläge nicht in einer zugeklappten Karte verstecken (außer der Nutzer hat sie selbst zugeklappt)
+      if (c.classList.contains('zu') && !klappZuVomNutzer[id] && [].some.call(c.querySelectorAll('.notice.warn:not(#s-paketinfo), .notice.bad, #kv-vorschlag'), function (n) { return !n.closest('[hidden]') && String(n.textContent).trim(); })) { c.classList.remove('zu'); klappOffen[id] = 1; }
+      h.setAttribute('aria-expanded', c.classList.contains('zu') ? 'false' : 'true');
+      var sp = h.querySelector('.ksum'), txt = klappSumme(id, c);
+      if (!txt) { if (sp) sp.remove(); return; }
+      if (!sp) { sp = document.createElement('span'); sp.className = 'ksum nott'; h.appendChild(sp); }
+      if (sp.textContent !== txt) sp.textContent = txt;
+    });
+  }
+  function klappSumme(id, c) {
+    try {
+      var p = data.profil || {}, w = curEntry(), t = [];
+      if (id === 's-profil') { var n = [p.vorname, p.nachname].filter(Boolean).join(' '); if (n) t.push(n); var la = landAT(); if (la) { var so = $('#s-land'), op = so && [].filter.call(so.options, function (o) { return o.value === la; })[0]; if (op) t.push(op.textContent); } if (p.eintritt) t.push(abw1('seit {0}', [fmtDate(p.eintritt)])); return t.join(' · '); }
+      if (id === 's-beruf') { return abwLab((w && E.PAKETE[w.paket] && E.PAKETE[w.paket].name) || ''); }
+      if (id === 's-form') { if (w && +w.monatslohn > 0) t.push(eur.format(+w.monatslohn) + ' ' + abwLab('im Monat')); else if (w && +w.stundenlohn > 0) t.push(eur.format(+w.stundenlohn) + ' ' + abwLab('pro Stunde')); var ws = w && E.wochenStd(w.ueberstunden); if (ws) t.push(String(ws).replace('.', ',') + ' h ' + abwLab('pro Woche')); return t.join(' · '); }
+      if (id === 's-form2') { var dz = w && w.diaeten; if (dz && dz.modell === 'stunde' && +dz.satz > 0) return eur.format(+dz.satz) + ' ' + abwLab('pro Stunde'); return ''; }
+      if (id === 's-praemien') { var np = ((w && w.praemien) || []).length; return np ? abw1('{0} angelegt', [String(np)]) : ''; }
+      var sw = [].filter.call(c.querySelectorAll('input[type=checkbox]'), function (x) { return !x.closest('[hidden]') && !x.disabled; });
+      if (sw.length > 1) return abw1('{0} von {1} eingeschaltet', [String(sw.filter(function (x) { return x.checked; }).length), String(sw.length)]);
+    } catch (e) { }
+    return '';
+  }
   function renderSettings() {
     profilFelder();
     stzDom();
@@ -3980,7 +4020,7 @@
     [['name', '#kv-name'], ['gruppe', '#kv-gruppe'], ['branche', '#kv-branche'], ['wst', '#kv-wst']].forEach(function (q) { if (document.activeElement !== $(q[1])) $(q[1]).value = kvp[q[0]] || kvv[q[0]] || ''; });
     var kvc = $('#s-kv-cur'); if (kvc) kvc.textContent = (cur && E.PAKETE[cur.paket] && E.PAKETE[cur.paket].name) || '';
     var kvj = $('#kv-jetzt'); if (kvj) { var lgj = cur && cur.paket !== 'eigen' && E.lgFuer(E.LOHNGRUPPEN[cur.paket], cur.gueltigAb), gj = lgj && lgj.gruppen.filter(function (x) { return x.id === cur.lg; })[0]; kvj.hidden = !lgj; kvj.textContent = !lgj ? '' : gj ? abw1('Eingestellt: {0}', [gj.name + (lgj.stufen && cur.ls != null && cur.ls !== '' ? ', ' + (lgSt(lgj, gj)[+cur.ls] || '') : '')]) : abwLab('Noch keine Lohngruppe gewählt.'); }
-    $('#lz-chk').checked = !!(data.profil && data.profil.lzLesen === true);
+    $('#lz-chk').checked = !!(data.profil && data.profil.lzLesen === true); var lza = $('#lz-aus'); if (lza) lza.hidden = !(data.profil && data.profil.lzLesen === true);
     [['s-titelvor', 'titelVor'], ['s-vorname', 'vorname'], ['s-nachname', 'nachname'], ['s-titelnach', 'titelNach']].forEach(function (q) { if (document.activeElement !== $('#' + q[0])) $('#' + q[0]).value = (data.profil && data.profil[q[1]]) || ''; });
     if (document.activeElement !== $('#s-geb')) $('#s-geb').value = (data.profil && data.profil.geb) || '';
     $('#s-ansichtsel').value = (data.profil && data.profil.monatAnsicht) || 'liste';
@@ -4024,6 +4064,7 @@
     renderLgBox(en);
     renderVerlauf();
     settingsVisibility(en);
+    try { klappInit(); } catch (e) { }
   }
 
   /* Verlauf eines Wertes (Stundenlohn, Diätensatz): von wann bis wann welcher Satz gegolten hat, plus "ab Datum ändern". */
@@ -5016,14 +5057,14 @@
       var isHint = sm.tagName === 'SMALL' || (sm.tagName === 'P' && sm.classList.contains('hint') && !sm.id);
       if (!isHint) return null;
       var pv = sm.previousElementSibling;
-      if (pv && pv.tagName === 'H3') return pv;
+      if (pv && (pv.tagName === 'H3' || (pv.tagName === 'H4' && pv.classList.contains('abx-h')))) return pv;
       if (pv && pv.matches('label.check')) return pv;
       var par = sm.parentElement, pp = par && par.previousElementSibling;
       if (par && par.id && /box$/.test(par.id) && pp && pp.matches('label.check')) return pp;
       return null;
     }
     function infoify() {
-      var list = document.querySelectorAll('.field > small, .abrow > small.abhint, .card > p.hint:not([id]), .card small');
+      var list = document.querySelectorAll('.field > small, .abrow > small.abhint, .card > p.hint:not([id]), .card small, .abx-h + small.abhint');
       for (var i = 0; i < list.length; i++) {
         var sm = list[i], lb = infoTarget(sm);
         if (!lb || !String(sm.textContent).trim()) continue;
@@ -7194,6 +7235,7 @@
     });
     $('#lz-start').addEventListener('click', function () { lzUi.modus = ''; lzOpen(); });
     var bE = $('#lz-einst'); if (bE) bE.addEventListener('click', function () { lzUi.modus = 'pruef'; lzOpen(); });
+    $('#lz-aus').addEventListener('click', function () { lzProfil().lzLesen = false; save(); renderSettings(); toast(abwLab('Erledigt. Zum Lesen fragt dich die App wieder um Erlaubnis.')); });
     $('#lz-chk').addEventListener('change', function () { lzProfil().lzLesen = this.checked; save(); if (this.checked) lzOpen('erlaubnis'); });
     $('#lz-wipe').addEventListener('click', function (e) { arm(e.currentTarget, 'Wirklich alle löschen?', function () { data.abgleich = {}; save(); toast('Alle Lohnzettel-Eingaben sind gelöscht.'); neuZeichnen(); }); });
     $('#lz-forget').addEventListener('click', function () { lzProfil().lzMap = {}; save(); toast('Gemerkte Bezeichnungen gelöscht.'); lzKnoepfe(); });
