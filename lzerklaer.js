@@ -214,9 +214,8 @@
       if (b.calc === 'sonder') {
         var a = art(m.n), kv = ctx.sonderKv && (a === 'urlaub' || a === '13' ? ctx.sonderKv.urlaub : a === 'weihnacht' || a === '14' ? ctx.sonderKv.weihnacht : null), be2 = v.length ? v[v.length - 1] : null;
         if (kv) {
-          rg.push(t('{0} × KV-Wochenlohn {1} + 25 % = {2} für ein ganzes Jahr ({3}).', [fz(kv.wochen), eur(kv.woche), eur(kv.voll), kv.quelle]));
-          if (kv.anteil < 1) rg.push(t('Anteilig {0} % (vom Eintritt bis zum Stichtag {1}) = {2}', [fz(Math.round(kv.anteil * 1000) / 10), kv.stichtagText || kv.stichtag, eur(kv.soll)]));
-          if (be2 != null) { var dk = r2(be2 - kv.soll); vg.push(t('Laut Kollektivvertrag mindestens {0}, auf dem Lohnzettel {1}', [eur(kv.soll), eur(be2)]) + ' · ' + (dk < -0.5 ? t('es fehlen {0}', [eur(-dk)]) : dk > 0.5 ? t('{0} mehr als laut Kollektivvertrag', [eur(dk)]) : t('✓ passt'))); ok = dk >= -0.5; }
+          (kv.rechnung || []).forEach(function (x) { rg.push(x); });
+          if (be2 != null && kv.soll != null) { var dk = r2(be2 - kv.soll); vg.push(t('Laut Kollektivvertrag mindestens {0}, auf dem Lohnzettel {1}', [eur(kv.soll), eur(be2)]) + ' · ' + (dk < -0.5 ? t('es fehlen {0}', [eur(-dk)]) : dk > 0.5 ? t('{0} mehr als laut Kollektivvertrag', [eur(dk)]) : t('✓ passt'))); ok = dk >= -0.5; }
         }
       }
       if (b.calc === 'sv' && v.length) {

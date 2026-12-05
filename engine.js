@@ -4034,22 +4034,102 @@
     var rest = 12 - m + 1 - (d > 1 ? (d - 1) / daysInMonth(y, m) : 0);
     return Math.max(0, Math.min(1, Math.round(rest / 12 * 10000) / 10000));
   }
-  // Sonderzahlung laut Kollektivvertrag, wo die Regel hinterlegt und geprüft ist. Sonst null (dann nur „laut Vertrag“ zum Eintragen).
-  // Güterbeförderung Arbeiter 2026, Art. XIII: Urlaubszuschuss (fällig 1.6.) und Weihnachtsremuneration (fällig 1.12.) je 4,33 KV-Normalwochenlöhne + 25 %;
-  // wer am Stichtag noch kein Jahr im Betrieb ist, bekommt den aliquoten Teil vom Eintritt bis zum Stichtag (Ziffer 3). Quelle: wko.at Kollektivvertrag Güterbeförderungsgewerbe Arbeiter 2026.
+  // Sonderzahlungen laut Kollektivvertrag (Urlaubszuschuss u, Weihnachtsremuneration w), nur wo die Regel aus einer geprüften Quelle stammt (Stand 5.12.2026).
+  // e: woche (f Wochenlöhne), monat (f Monatslöhne/-gehälter), std39 (f Stundenlöhne je 39 Stunden im Jahr), stdWoche (f Stundenlöhne je Woche), pctJahr (f vom Jahresbrutto), buak (läuft über die BUAK).
+  // plus: Zuschlag; ist: der KV rechnet ausdrücklich mit dem tatsächlichen Lohn (sonst mit dem KV-Lohn als Untergrenze); von/vj/mon: Anspruchszeitraum (vj = beginnt im Vorjahr, mon = Monate, Standard 12);
+  // faellig: Fälligkeit; f1: Betrag im ersten Dienstjahr; bl: abweichend je Bundesland. Quellen: wko.at, linda.lindeverlag.at, Kollektivverträge selbst (siehe url).
   var KV_SONDER = {
-    gueter: { quelle: 'KV Güterbeförderung Arbeiter, Art. XIII', urlaub: '06-01', weihnacht: '12-01', wochen: 4.33, plus: 0.25, wochenStd: 40 }
+    gueter: {"q":"KV Güterbeförderung Arbeiter 2026, Art. XIII","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-gueterbefoerderungsgewerbe-2026","u":{"e":"woche","f":4.33,"plus":0.25,"faellig":"06-01","von":"06-01","vj":true},"w":{"e":"woche","f":4.33,"plus":0.25,"faellig":"12-01","von":"12-01","vj":true}},
+    klein: {"q":"KV Kleintransportgewerbe Arbeiter 2026, Art. XIII","url":"https://linda.lindeverlag.at/Dokument/630526/","u":{"e":"monat","f":1,"faellig":"07-01","von":"07-01","vj":true},"w":{"e":"monat","f":1,"faellig":"12-01","von":"12-01","vj":true}},
+    handel_arb: {"q":"KV Handel Arbeiter 2026, D und E","url":"https://linda.lindeverlag.at/Dokument/622692/","u":{"e":"woche","f":4.33,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"woche","f":4.33,"ist":true,"faellig":"12-01","von":"01-01"}},
+    handel: {"q":"KV Handelsangestellte 2026, 3) A.6","url":"https://linda.lindeverlag.at/Dokument/620922/","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"12-01","von":"01-01"}},
+    gueter_ang: {"q":"KV Angestellte Güterbeförderung 2026, Art. XII","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-gueterbefoerderungsgewerbe-angestellte-2026","u":{"e":"monat","f":1,"faellig":"06-01","von":"06-01","vj":true},"w":{"e":"monat","f":1,"faellig":"12-01","von":"12-01","vj":true}},
+    bau: {"q":"KV Bauindustrie/Baugewerbe Arbeiter 2026, § 12; Urlaubszuschuss über BUAK","url":"https://www.wko.at/oe/kollektivvertrag/kollektivvertrag-baugewerbe-bauindustrie-arbeiter-2026.pdf","u":{"e":"buak"},"w":{"e":"std39","f":3.41,"plus":0.2,"faellig":"12-10","von":"01-01"}},
+    holzbau: {"q":"KV Holzbau-Meistergewerbe 2026, § 12; Urlaubszuschuss über BUAK","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-holzbau-meistergewerbe-arbeiter-2026","u":{"e":"buak"},"w":{"e":"std39","f":3.41,"faellig":"12-05","von":"01-01"}},
+    gastro: {"q":"KV Hotel- und Gastgewerbe, Abschnitt XX","url":"https://www.wko.at/tourismus-freizeitwirtschaft/serviceplattform-gastronomie-hotellerie/erlaeuterungen-sonderzahlungen-urlaubsgeld-weihnachtsgeld","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"11-30","von":"01-01"}},
+    metall: {"q":"KV Eisen- und Metallverarbeitendes Gewerbe Arbeiter 2026, XVII und XVIII","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-eisen-metallverarbeitenden-gewerbe-2026","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"12-01","von":"01-01"}},
+    metall_ang: {"q":"KV Metallgewerbe Angestellte, § 11","url":"https://www.wko.at/kollektivvertrag/gehaltsordnung-metallgewerbe-angestellte-2026-27","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"12-01","von":"01-01"}},
+    kur_reha: {"q":"KV Kuranstalten und Rehabilitationseinrichtungen 2026, IV und V","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-kuranstalten-rehabilitationseinrichtung-2026","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"11-30","von":"01-01"}},
+    tischler: {"q":"KV Tischler und Holzgestalter, § 14 und § 15","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-tischler-holzgestalter-2025","u":{"e":"woche","f":4.33,"faellig":"06-30","von":"01-01"},"w":{"e":"woche","f":4.33,"faellig":"11-30","von":"01-01"}},
+    bund: {"q":"Vertragsbedienstetengesetz § 8a (Sonderzahlung 50 % je Kalendervierteljahr)","url":"https://www.ris.bka.gv.at"},
+    bauhilfsgewerbe: {"q":"KV Bauhilfsgewerbe Arbeiter 2026, § 9 und § 9A","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-bauhilfsgewerbe-arbeiter-2026","u":{"e":"woche","f":4.33,"faellig":"06-30","von":"01-01","hinweis":"buag"},"w":{"e":"std39","f":3.26,"plus":0.15,"faellig":"12-05","von":"01-01"}},
+    maler: {"q":"KV Maler, Lackierer, Schilderhersteller 2026, VI und XIX","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-maler-lackierer-schilderhersteller-2026","u":{"e":"std39","f":3.27,"faellig":"06-30","von":"01-01"},"w":{"e":"std39","f":3.27,"faellig":"12-10","von":"01-01"}},
+    glaser: {"q":"KV Glasergewerbe Arbeiter 2026, § 7 und § 8","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-glasergewerbe-arbeiter-2026","u":{"e":"woche","f":4.33,"faellig":"06-30","von":"01-01"},"w":{"e":"stdWoche","f":3.26,"faellig":"12-05","von":"01-01","bl":{"vbg":"woche433"}}},
+    dachdecker: {"q":"KV Dachdecker 2026, § 9 (regional verschieden); Urlaubszuschuss nach BUAG","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-dachdecker-arbeiter-2026","u":{"e":"buak"},"w":{"e":"stdWoche","f":3.26,"faellig":"12-05","von":"01-01","bl":{"w":4.66,"sbg":null},"blPflicht":true}},
+    tapezierer: {"q":"KV Tapezierer Arbeiter 2026, § 11 und § 12","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-tapezierer-arbeiter-2026","u":{"e":"woche","f":4.33,"faellig":"06-30","von":"01-01"},"w":{"e":"woche","f":4.33,"faellig":"12-01","von":"01-01"}},
+    baecker: {"q":"KV Bäcker Arbeiter, VII und VIII","url":"https://www.wko.at/kollektivvertrag/kv-arbeiterinnen-baeckergewerbe","u":{"e":"monat","f":1,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"faellig":"12-07","von":"01-01"}},
+    sozial: {"q":"SWÖ-KV § 26","url":"https://www.hilfswerk.at/fileadmin/storage/noe/user_upload/SWOE-KV-2025_Webversion.pdf","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"11-30","von":"01-01"}},
+    gewerbe_ang: {"q":"KV Angestellte Gewerbe, Handwerk und Dienstleistung 2026, § 11","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-gewerbe-handwerk-und-dienstleistung-2026","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"11-30","von":"01-01"}},
+    ic_ang: {"q":"IC-KV Angestellte 2026, § 11","url":"https://linda.lindeverlag.at/Dokument/620247/","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"11-30","von":"01-01"}},
+    werbung_ang: {"q":"KV Werbung Angestellte 2026, § 11","url":"https://linda.lindeverlag.at/Dokument/630922/","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"11-30","von":"01-01"}},
+    taxi: {"q":"KV Personenbeförderung mit PKW Arbeiter 2026, XV","url":"https://linda.lindeverlag.at/Dokument/621055/","u":{"e":"monat","f":1,"faellig":"06-01","von":"06-01","vj":true},"w":{"e":"monat","f":1,"faellig":"12-01","von":"12-01","vj":true}},
+    reinigung: {"q":"KV Denkmal-, Fassaden- und Gebäudereiniger Arbeiter 2026, § 13","url":"https://linda.lindeverlag.at/Dokument/619493/","u":{"e":"woche","f":4.33,"ist":true,"faellig":"06-30","von":"12-01","vj":true},"w":{"e":"woche","f":4.33,"ist":true,"faellig":"11-30","von":"12-01","vj":true}},
+    friseur: {"q":"KV Friseure Arbeiter, § 14","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-friseur-2024","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"11-30","von":"01-01"}},
+    kosmetik: {"q":"KV Fußpfleger, Kosmetiker, Masseure Arbeiter 2025","url":"https://www.wko.at/oe/kollektivvertrag/kollektivvertrag-fusspfleger-kosmetiker-masseurgewerbe-2025.pdf","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"11-30","von":"01-01"}},
+    schaedling: {"q":"KV Schädlingsbekämpfer Arbeiter, § 10","url":"https://www.wko.at/kollektivvertrag/kv-schaedlingsbekaempfer-arbeiter-2021","u":{"e":"woche","f":4.33,"faellig":"06-30","von":"01-01"},"w":{"e":"woche","f":4.33,"faellig":"11-30","von":"01-01"}},
+    bewachung: {"q":"KV Wachorgane Bewachungsgewerbe 2026, § 26","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-wachorgane-bewachungsgewerbe-2026","u":{"e":"woche","f":4.33,"f1":3,"ist":true,"faellig":"06-30","von":"01-01","f1j":{"2027":3.1}},"w":{"e":"woche","f":4.33,"f1":3,"ist":true,"faellig":"11-30","von":"01-01","f1j":{"2027":3.1}}},
+    fliesenleger: {"q":"KV Hafner, Platten- und Fliesenleger 2026, § 8 und § 11","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-hafner-platten-fliesenleger-arbeiter-2026","u":{"e":"buak","hinweis":"ohneBuag"},"w":{"e":"monat","f":1,"faellig":"12-01","von":"01-01"}},
+    pflasterer: {"q":"KV Pflasterergewerbe 2026, § 11 und § 13","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-pflasterergewerbe-arbeiter-2026","u":{"e":"buak"},"w":{"e":"stdWoche","f":3.26,"faellig":"12-05","von":"01-01"}},
+    konditor: {"q":"Rahmen-KV Konditoren Arbeiter, § 11 und § 12","url":"https://www.wko.at/kollektivvertrag/rahmenkollektivvertrag-arbeiter-konditorengewerbe","u":{"e":"woche","f":4.33,"faellig":"06-30","von":"01-01"},"w":{"e":"woche","f":4.33,"faellig":"12-01","von":"01-01"}},
+    fleischer: {"q":"Bundes-KV Fleischer Arbeiter, § 13 und § 14","url":"https://www.wko.at/kollektivvertrag/kv-arbeiterinnen-fleischergewerbe","u":{"e":"woche","f":4.33,"ist":true,"faellig":"06-30","von":"dienstjahr"},"w":{"e":"woche","f":4.33,"ist":true,"faellig":"12-01","von":"01-01"}},
+    autobus: {"q":"Bundes-KV private Autobusbetriebe 2026, Lohnordnung Punkt 4","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-autobusbetriebe-2026","u":{"e":"woche","f":4.33,"plus":0.3,"faellig":"07-01","von":"07-01","vj":true},"w":{"e":"woche","f":4.33,"plus":0.3,"faellig":"12-01","von":"12-01","vj":true}},
+    chemie: {"q":"KV Chemische Industrie Arbeiter 2026, Punkte 67, 68 und 75","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-chemische-industrie-arbeiter-2026","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"dienstjahr"},"w":{"e":"monat","f":1,"ist":true,"faellig":"12-01","von":"01-01"}},
+    papier: {"q":"KV Papierindustrie Arbeiter, § 8 und § 9","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-papierindustrie-arbeiter-2022","u":{"e":"monat","f":1,"ist":true,"faellig":"05-31","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"10-31","von":"01-01"}},
+    textil: {"q":"Rahmen-KV Textilindustrie Arbeiter 2024, § 14 und § 15","url":"https://www.wko.at/kollektivvertrag/rahmenkollektivvertrag-textilindustrie-arbeiter-2024","w":{"e":"woche","f":4.33,"ist":true,"faellig":"11-30","von":"01-01"}},
+    textilreinigung: {"q":"KV Textilreiniger, Wäscher, Färber 2026, IV","url":"https://www.wko.at/kollektivvertrag/lohnordnung-textilreiniger-waescher-faerber-2026","u":{"e":"woche","f":4.33,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"woche","f":4.33,"ist":true,"faellig":"11-30","von":"01-01"}},
+    gaertner: {"q":"Rahmen-KV Gärtner und Landschaftsgärtner Arbeiter 2025, § 13 und § 15","url":"https://www.wko.at/kollektivvertrag/gaertner-landschaftsgaertner-kollektivvertrag-arbeiter-2025","u":{"e":"woche","f":4.3,"faellig":"06-30","von":"01-01","f1":3},"w":{"e":"woche","f":4.3,"faellig":"12-05","von":"01-01","f1":3}},
+    agrar: {"q":"KV Gewerbe Agrarservice Arbeiter 2025, § 12","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-gewerbe-agrarservice-2025","u":{"e":"monat","f":1,"faellig":"07-15","von":"01-01"},"w":{"e":"monat","f":1,"faellig":"11-15","von":"01-01"}},
+    forst: {"q":"KV gewerbliche Forstunternehmen Arbeiter, § 15","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-gewerbliche-forstunternehmen-2024","u":{"e":"monat","f":1,"faellig":"12-18","von":"01-01"},"w":{"e":"monat","f":1,"faellig":"12-18","von":"01-01"}},
+    bahn: {"q":"Eisenbahn-KV § 19 (Sonderzahlung je Halbjahr: Mai- bzw. Novembergehalt)","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-eisenbahnunternehmen-2025","u":{"e":"monat","f":1,"ist":true,"faellig":"06-10","von":"01-01","mon":6},"w":{"e":"monat","f":1,"ist":true,"faellig":"12-10","von":"07-01","mon":6}},
+    rk: {"q":"KV Rauchfangkehrergewerbe Arbeiter, § 10 und § 11 (plus Schmutzzulage)","url":"https://www.wko.at/kollektivvertrag/rauchfangkehrergewerbe-kollektivvertrag-arbeiter","u":{"e":"woche","f":4.33,"faellig":"06-30","von":"01-01"},"w":{"e":"woche","f":4.33,"faellig":"11-30","von":"01-01"}},
+    steinmetz: {"q":"KV Steinarbeitergewerbe 2026, § 13 und § 17","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-steinarbeitergewerbe-arbeiter-2026","u":{"e":"woche","f":4.33,"faellig":"06-30","von":"01-01","hinweis":"buag"},"w":{"e":"pctJahr","f":0.086,"ist":true,"faellig":"12-05","von":"01-01"}},
+    bodenleger: {"q":"KV Bodenlegergewerbe 2026, § 9 und § 10","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-bodenleger-arbeiter-2026","u":{"e":"woche","f":4.33,"ist":true,"faellig":"06-30","von":"01-01","hinweis":"buag"},"w":{"e":"pctJahr","f":0.08,"ist":true,"faellig":"12-05","von":"01-01"}},
+    kunststoff: {"q":"KV Kunststoffverarbeiter Arbeiter 2026, § 14 und § 15","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-kunststoffverarbeiter-2026","u":{"e":"monat","f":1,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"faellig":"11-30","von":"01-01"}},
+    garage: {"q":"KV Garagen, Tankstellen, Serviceunternehmungen 2026, § 20","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-garagen-tankstellen-serviceunternehmungen-2026","u":{"e":"monat","f":1,"ist":true,"faellig":"07-01","von":"07-01","vj":true},"w":{"e":"monat","f":1,"ist":true,"faellig":"12-01","von":"12-01","vj":true}},
+    seilbahn: {"q":"KV Seilbahnen 2026, § 21","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-seilbahnen-2026","u":{"e":"monat","f":1,"ist":true,"faellig":"06-01","von":"06-01","vj":true},"w":{"e":"monat","f":1,"ist":true,"faellig":"12-01","von":"12-01","vj":true,"f1":0.5}},
+    metall_ind: {"q":"KV Metalltechnische Industrie Arbeiter, XVII","url":"https://www.wko.at/oe/kollektivvertrag/kollektivvertrag-metalltechnischeindustrie-arbeiter-2025.pdf","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"}},
+    industrie_ang: {"q":"Rahmen-KV Angestellte der Industrie (metalltechnische Industrie), § 11 und § 12","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-metalltechnische-industrie-angestellte-2025","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"11-30","von":"01-01"}},
+    bau_ang: {"q":"KV Angestellte Baugewerbe und Bauindustrie 2026, § 12","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-baugewerbe-bauindustrie-angestellte-2026","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"12-15","von":"01-01"}},
+    it_ang: {"q":"IT-KV 2026, § 13","url":"https://www.wko.at/kollektivvertrag/kv-informationstechnologie-2026.pdf","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"12-01","von":"01-01"}},
+    steuerberatung_ang: {"q":"KV Angestellte Steuerberatung und Wirtschaftsprüfung, XII (Durchschnitt der letzten 12 Monate)","url":"https://linda.lindeverlag.at/Dokument/547645/","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"11-30","von":"01-01"}}
   };
-  function sonderKv(w, art, jahr, eintritt) {
-    var r = w && KV_SONDER[w.paket]; if (!r || !r[art] || w.lehrling) return null;
-    var stich = jahr + '-' + r[art], kl = kvLohn(w, stich); if (!kl || !(kl.std > 0)) return null;
-    var woche = r2(kl.std * r.wochenStd), voll = r2(r.wochen * woche * (1 + r.plus)), anteil = 1;
+  var KV_SONDER_FAM = {"konditor":"konditor_","fleischer":"fleischer_","gastro":"gastro_","taxi":"taxi_","autobus":"autobus_","rk":"rk_","textil":"textil_"};
+  function sonderRegel(paket) {
+    if (!paket) return null; if (KV_SONDER[paket]) return KV_SONDER[paket];
+    var f = Object.keys(KV_SONDER_FAM).filter(function (k) { return paket.indexOf(KV_SONDER_FAM[k]) === 0; })[0];
+    return f ? KV_SONDER[f] : null;
+  }
+  function sonderKv(w, art, jahr, eintritt, land) { // land: Bundesland in Österreich (w, noe, … ) für regionale Regeln
+    var R = w && sonderRegel(w.paket), r0 = R && R[art === 'urlaub' ? 'u' : 'w']; if (!r0 || w.lehrling) return null;
+    var r = {}; Object.keys(r0).forEach(function (k) { r[k] = r0[k]; });
+    if (r.blPflicht && !land) return null; // Bundesland unbekannt, die Regeln sind zu verschieden
+    if (r.bl && land && r.bl.hasOwnProperty(land)) { var b = r.bl[land]; if (b === null) return null; if (b === 'woche433') { r.e = 'woche'; r.f = 4.33; } else r.f = b; }
+    var out = { art: art, e: r.e, quelle: R.q, url: R.url, hinweis: r.hinweis || null };
+    if (r.e === 'buak') { out.buak = true; return out; }
+    var stich = jahr + '-' + r.faellig, t = function (d) { return Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)); };
+    var mon = r.mon || 12, sy = r.vj ? jahr - 1 : jahr, start = sy + '-' + (r.von === 'dienstjahr' ? '01-01' : r.von), sm = +start.slice(5, 7) - 1 + mon, ende = (sy + Math.floor(sm / 12)) + '-' + ('0' + (sm % 12 + 1)).slice(-2) + start.slice(7);
+    var anteil = 1;
     if (eintritt && /^\d{4}-\d{2}-\d{2}$/.test(eintritt)) {
-      var t = function (d) { return Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)); };
-      var vor = (jahr - 1) + '-' + r[art];
-      if (eintritt >= stich) anteil = 0; else if (eintritt > vor) anteil = (t(stich) - t(eintritt)) / (t(stich) - t(vor));
+      if (r.von === 'dienstjahr') anteil = eintritt > stich ? 0 : 1;
+      else if (eintritt >= ende) anteil = 0; else if (eintritt > start) anteil = (t(ende) - t(eintritt)) / (t(ende) - t(start));
     }
-    return { voll: voll, anteil: anteil, soll: r2(voll * anteil), woche: woche, std: kl.std, wochen: r.wochen, plus: r.plus, stichtag: stich, quelle: r.quelle };
+    var f = r.f; if (r.f1 != null || r.f1j) { var f1 = r.f1j && r.f1j[jahr] != null ? r.f1j[jahr] : r.f1; var vorJ = (jahr - 1) + stich.slice(4); if (f1 != null && eintritt && eintritt > vorJ) f = f1; }
+    var u = w.ueberstunden || {}, ws = wochenStd(u) > 0 ? wochenStd(u) : 40, plus = r.plus || 0, kl = kvLohn(w, stich);
+    function betrag(std, monat) { // Einheit und Betrag für ein ganzes Jahr
+      if (!(std > 0) && !(monat > 0)) return null;
+      var mo = monat > 0 ? monat : std * ws * 4.33, wo = monat > 0 ? monat / 4.33 : std * ws, st = std > 0 ? std : monat / (ws * 4.33), e = null, n = null;
+      if (r.e === 'woche') { e = r2(wo); n = f * wo; } else if (r.e === 'monat') { e = r2(mo); n = f * mo; } else if (r.e === 'std39') { e = r2(st); n = f * (ws * 52 / 39) * st; } else if (r.e === 'stdWoche') { e = r2(st); n = f * 52 * st; } else if (r.e === 'pctJahr') { e = r2(mo); n = f * 12 * mo; }
+      if (n === null) return null; var voll = r2(n * (1 + plus)); return { einheit: e, voll: voll, soll: r2(voll * anteil) };
+    }
+    out.kv = kl ? betrag(kl.std, kl.mon) : null;
+    var eigM = +w.monatslohn > 0 ? +w.monatslohn : 0, eigS = +w.stundenlohn > 0 ? +w.stundenlohn : 0;
+    out.eig = eigM || eigS ? betrag(eigS, eigM) : null;
+    if (out.eig && out.kv && Math.abs(out.eig.voll - out.kv.voll) < 0.5) out.eig = null; // eigener Lohn = KV-Lohn: nur eine Rechnung
+    out.ist = !!r.ist; var basis = r.ist ? (out.eig || out.kv) : out.kv; if (!basis && !out.eig) return null;
+    out.soll = basis ? basis.soll : null; out.mitEig = !!(r.ist && out.eig);
+    out.f = f; out.plus = plus; out.ws = ws; out.anteil = anteil; out.stichtag = stich; out.von = start; out.bis = ende; out.jahresStd = r.e === 'std39' ? r2(ws * 52) : null; out.monate = mon;
+    var b0 = basis || out.eig; out.voll = b0.voll; out.woche = b0.einheit; out.std = kl ? kl.std : null; out.wochen = f; // für ältere Anzeigen
+    return out;
   }
   function sonderSoll(betrag, anteil) { return hasNum(betrag) ? r2(+betrag * (anteil == null ? 1 : anteil)) : null; }
 
@@ -4203,7 +4283,7 @@
   }
 
   return {
-    abgleich: abgleich, abgleichEuro: abgleichEuro, bruttoVorschau: bruttoVorschau, tagesZeilen: tagesZeilen, lzMitKorr: lzMitKorr, aufrollSumme: aufrollSumme, sonderAnteil: sonderAnteil, sonderSoll: sonderSoll, sonderKv: sonderKv, korrEuroZeile: korrEuroZeile, urlaubKartei: urlaubKartei, PAKETE: PAKETE, STATUS: STATUS, BUAK_KONTINGENT: BUAK_KONTINGENT,
+    abgleich: abgleich, abgleichEuro: abgleichEuro, bruttoVorschau: bruttoVorschau, tagesZeilen: tagesZeilen, lzMitKorr: lzMitKorr, aufrollSumme: aufrollSumme, sonderAnteil: sonderAnteil, sonderSoll: sonderSoll, sonderKv: sonderKv, sonderRegel: sonderRegel, korrEuroZeile: korrEuroZeile, urlaubKartei: urlaubKartei, PAKETE: PAKETE, STATUS: STATUS, BUAK_KONTINGENT: BUAK_KONTINGENT,
     iso: iso, planLesen: planLesen, planReihe: planReihe, parseISO: parseISO, weekday: weekday, addDays: addDays, daysInMonth: daysInMonth, toMin: toMin,
     LAENDER_AT: LAENDER_AT, kvLand: kvLand, rundZeit: rundZeit, easter: easter, setRegion: setRegion, BUNDESLAENDER: BUNDESLAENDER, feiertage: feiertage, feiertagName: feiertagName, dayTyp: dayTyp,
     neuerWertesatz: neuerWertesatz, lgAnstehend: lgAnstehend, lgFuer: lgFuer, kvWert: function (w, dateStr, keys) { return wRef(w, { kvRef: keys || true }, dateStr); }, kvLohn: kvLohn, unterKv: unterKv, KV_REGELN: KV_REGELN, praemienDay: praemienDay, freiModus: freiModus, zaUeber: zaUeber, BERUFE: BERUFE, berufName: berufName, LOHNGRUPPEN: LOHNGRUPPEN, verfallFuer: function (k) { return verfallFuer(k); }, istTour: istTour, istBau: istBau, bausteine: bausteine, ortTyp: ortTyp, wertAt: wertAt, dayMinutes: dayMinutes, pausenIn: pausenIn, kundenZeiten: kundenZeiten, praemienDay: praemienDay, calcDay: calcDay,
