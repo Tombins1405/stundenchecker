@@ -1027,6 +1027,8 @@
     glaser: { monate: 3, schriftlich: false, ueberMonate: 1, quelle: 'KV Glaser Arbeiter 2026, § 14 Z 2 (ab Erhalt der Abrechnung); Überstunden und Sonn- und Feiertagsarbeit: 1 Monat (§ 3 Z 4)' },
     banken_ang: { monate: 3, schriftlich: false, nurUeber: true, ab: 'leistung', quelle: 'KV Banken und Bankiers 2026, § 26 Abs 7 (Überstunden, in der Personalabteilung)' },
     versicherung_ang: { monate: 3, schriftlich: false, nurUeber: true, ab: 'leistung', quelle: 'KV Versicherungsunternehmen Innendienst 2026, § 8 Abs 10 (Überstunden)' },
+    flughafen_ang: { monate: 3, schriftlich: false, nurUeber: true, ab: 'leistung', quelle: 'KV Angestellte der öffentlichen Flughäfen 2026, VI Z 7 (Überstunden)' },
+    flughafen_ang_alt: { monate: 3, schriftlich: false, nurUeber: true, ab: 'leistung', quelle: 'KV Angestellte der öffentlichen Flughäfen 2026, VI Z 7 (Überstunden)' },
     spedition: { monate: 3, schriftlich: true, quelle: 'KV Arbeiter Speditions- und Lagereibetriebe, Art. XII Z 5 (3 Monate ab Fälligkeit, schriftlich bei der Betriebsleitung)' },
     sozial: { monate: 9, schriftlich: false, ueberJahr: true, quelle: 'SWÖ-KV § 40 (ab Fälligkeit; nicht pauschal abgegoltene Überstunden ab Ende des Kalenderjahres)' }
   };
@@ -4115,6 +4117,73 @@
     { id: 'VG7', m: true, name: 'VG 7: Stationsleitung, Geschäftsführung, Verkaufsleitung', l: [4425.19, 4927.01, 5511.81, 6437.29, 6643.29, 7168.44, 7990.98] }
   ] };
 
+  // Angestellte der öffentlichen Flughäfen mit Eintritt vor 1.11.2014 (altes Schema mit VG I und II, jährliche Vorrückung bis zum 22. Verwendungsgruppenjahr)
+  PAKETE.flughafen_ang_alt = {
+    name: 'Flughafen (Angestellte, Eintritt vor 1.11.2014)',
+    hinweis: 'KV für die Angestellten der öffentlichen Flughäfen Österreichs, ab 1.5.2026 (Quelle: gpa.at). Gehaltstabelle für Angestellte, die vor dem 1.11.2014 eingetreten sind: mit jedem Dienstjahr ein Verwendungsgruppenjahr mehr (bis zum 22.), bitte das Verwendungsgruppenjahr laut Lohnzettel wählen. In den ersten 6 Monaten 85 % des Mindestgehalts. 40 Stunden pro Woche, im Schichtdienst 320 Stunden in 8 Wochen. Überstunde = 1/157 des Monatsgehalts, Zuschlag 65 % (6 bis 20 Uhr), 100 % (20 bis 7 Uhr, Sonn- und Feiertag): die App rechnet mit 65 %. Überstunden binnen 3 Monaten nach dem Tag der Leistung geltend machen. Feiertagsarbeit 60 %. Nacht- und Sonntagszulage im Schichtdienst 3,43 € je Stunde: bitte als Prämie eintragen.',
+    pruefen: true,
+    werte: {
+      diaeten: { modell: 'aus', satz: 0, maxStd: null, minStd: 0, vorschlag: 'anwesenheit', stufen: [] },
+      ueberstunden: { modell: 'monat', wochenStd: 40, tagesGrenze: null, zuschlagPct: 65, ueberTeiler: 157 },
+      stundenlohn: null, betriebFrei: 'urlaub',
+      zuschlag: { art: 'kv', sa: 0, so: 0, ft: 60 },
+      schlechtwetter: false
+    }
+  };
+  (function () {
+    var neu = LOHNGRUPPEN.flughafen_ang.gruppen, nm = {}; neu.forEach(function (x) { nm[x.id] = x.name; });
+    nm.VG1 = 'VG I: einfache Hilfsdienste (schematische oder mechanische Arbeiten)'; nm.VG2 = 'VG II: einfache Arbeiten nach genauer Anweisung, kurze Einarbeitung';
+    var T = {
+      VG1: [1737.37, 1779.68, 1821.97, 1864.23, 1906.48, 1948.69, 1990.87, 2033.08, 2075.27, 2117.41, 2159.53, 2201.71, 2243.80, 2285.89, 2327.97, 2370.01, 2412.05, 2454.09, 2496.08, 2538.10, 2580.08, 2622.02],
+      VG2: [2102.64, 2156.49, 2210.27, 2264.05, 2317.83, 2371.57, 2425.33, 2479.00, 2532.64, 2586.36, 2639.97, 2693.60, 2747.17, 2800.75, 2854.33, 2907.83, 2961.32, 3014.85, 3068.29, 3121.74, 3175.16, 3228.58],
+      VG3: [2594.15, 2594.15, 2594.15, 2671.82, 2749.53, 2827.17, 2904.77, 2982.35, 3059.87, 3137.41, 3214.90, 3292.40, 3369.80, 3447.22, 3524.59, 3601.88, 3679.23, 3756.46, 3833.72, 3910.96, 3988.12, 4065.27],
+      VG3A: [2703.70, 2797.69, 2891.59, 2985.45, 3079.32, 3173.13, 3266.87, 3360.62, 3454.30, 3547.97, 3641.59, 3735.17, 3828.71, 3922.21, 4015.72, 4109.18, 4202.54, 4295.90, 4389.27, 4482.56, 4575.76, 4668.99],
+      VG4: [2868.67, 2972.10, 3075.57, 3179.00, 3282.33, 3385.65, 3488.92, 3592.12, 3695.35, 3798.51, 3901.60, 4004.72, 4107.75, 4210.69, 4313.69, 4416.54, 4519.41, 4622.26, 4725.06, 4827.80, 4930.51, 5033.18],
+      VG4A: [3097.70, 3217.86, 3338.00, 3458.19, 3578.28, 3698.32, 3818.27, 3938.23, 4058.09, 4177.95, 4297.79, 4417.50, 4537.23, 4656.86, 4776.50, 4896.04, 5015.55, 5135.05, 5254.45, 5373.82, 5493.11, 5612.43],
+      VG5: [3428.62, 3567.04, 3705.44, 3843.75, 3982.01, 4120.23, 4258.37, 4396.45, 4534.52, 4672.54, 4810.46, 4948.35, 5086.19, 5224.00, 5361.69, 5499.36, 5636.94, 5774.56, 5912.06, 6049.48, 6186.90, 6324.26],
+      VG5A: [3616.66, 3760.78, 3904.84, 4048.84, 4192.88, 4336.77, 4480.59, 4624.41, 4768.15, 4911.86, 5055.55, 5199.08, 5342.61, 5486.06, 5629.44, 5772.80, 5916.12, 6059.35, 6202.51, 6345.66, 6488.75, 6631.73],
+      VG6: [4020.02, 4181.82, 4343.55, 4505.24, 4666.83, 4828.32, 4989.81, 5151.20, 5312.57, 5473.83, 5635.09, 5796.25, 5957.29, 6118.32, 6279.27, 6440.18, 6601.03, 6761.74, 6922.49, 7083.14, 7243.71, 7404.21],
+      VG6A: [4232.14, 4398.82, 4565.41, 4731.93, 4898.43, 5064.84, 5231.17, 5397.42, 5563.66, 5729.80, 5895.90, 6061.89, 6227.85, 6393.72, 6559.54, 6725.27, 6891.04, 7056.62, 7222.18, 7387.65, 7553.11, 7718.46],
+      VG7: [4866.79, 5048.60, 5230.34, 5412.00, 5593.65, 5775.18, 5956.61, 6138.00, 6319.30, 6500.58, 6681.73, 6862.83, 7043.91, 7224.78, 7405.74, 7586.54, 7767.26, 7947.90, 8128.55, 8309.05, 8489.53, 8669.94],
+      VG7A: [5154.09, 5341.31, 5528.50, 5715.60, 5902.62, 6089.55, 6276.40, 6463.18, 6649.94, 6836.57, 7023.14, 7209.64, 7396.02, 7582.37, 7768.70, 7954.87, 8140.98, 8327.08, 8513.05, 8698.98, 8884.85, 9070.55],
+      VG8: [5869.08, 6066.42, 6263.63, 6460.82, 6657.93, 6854.93, 7051.87, 7248.77, 7445.56, 7642.23, 7838.89, 8035.44, 8231.86, 8428.30, 8624.64, 8820.88, 9017.05, 9213.12, 9409.15, 9605.07, 9800.92, 9996.71],
+      VG8A: [6214.73, 6418.28, 6621.71, 6825.09, 7028.32, 7231.53, 7434.66, 7637.68, 7840.67, 8043.52, 8246.34, 8449.10, 8651.74, 8854.30, 9056.76, 9259.19, 9461.49, 9663.74, 9865.87, 10067.96, 10269.97, 10471.91],
+      VG9: [6961.74, 7173.58, 7385.29, 7596.98, 7808.54, 8020.05, 8231.49, 8442.84, 8654.07, 8865.26, 9076.32, 9287.35, 9498.26, 9709.07, 9919.84, 10130.52, 10341.09, 10551.60, 10762.00, 10972.35, 11182.58, 11392.77]
+    };
+    var g = ['VG1', 'VG2', 'VG3', 'VG3A', 'VG4', 'VG4A', 'VG5', 'VG5A', 'VG6', 'VG6A', 'VG7', 'VG7A', 'VG8', 'VG8A', 'VG9'].map(function (id) { return { id: id, m: true, name: nm[id], l: T[id] }; });
+    [1052.61, 1278.98, 1471.39, 1641.16].forEach(function (v, i) { var l = []; for (var k = 0; k < 22; k++) l.push(v); g.push({ id: 'L' + (i + 1), m: true, lehrling: true, nur: ['flughafen'], name: 'Lehrling, ' + (i + 1) + '. Lehrjahr', l: l }); });
+    var st = []; for (var k = 1; k <= 22; k++) st.push(k + '. Verwendungsgruppenjahr');
+    LOHNGRUPPEN.flughafen_ang_alt = { stand: 'ab 1.5.2026, Eintritt vor 1.11.2014', stufen: st, teiler: 173.2, gruppen: g };
+  })();
+
+  // Austrian Airlines, Bordpersonal (Firmen-KV, vida): Gesamtbezug = Grundgehalt + Flugzulage (Gefahren-, Nacht-, Sonn- und Feiertagszulage)
+  PAKETE.aua_bord = {
+    name: 'Austrian Airlines: Bordpersonal (Flugbegleiter, Purser, Piloten)',
+    hinweis: 'Kollektivvertrag für das Bordpersonal der Austrian Airlines, Gehaltstabellen ab 1.1.2026 (Quelle: vida.at). Mindestgehalt = Gesamtbezug laut Tabelle (Grundgehalt plus Flugzulage); Vorrückung jedes Dienstjahr. Arbeitszeit „7M“: höchstens 55 Stunden in 7 Tagen, im Monatsschnitt nicht mehr als 40 Stunden pro Woche. Überstunden: Arbeitszeit über der Monatsgrenze (z. B. 169:52 Stunden in Monaten mit 31 Tagen, 164:23 bei 30 Tagen), je Stunde 1/111 des Bruttomonatsgehalts; über der zweiten Grenze mal 1,15, über der dritten mal 1,5: die App rechnet mit dem einfachen Satz. Mehrleistung: Flugstunden über der Monatsgrenze (z. B. 76:28 Stunden bei 31 Tagen) je 1/75 des Bruttomonatsgehalts; das Überstundenentgelt wird darauf angerechnet: bitte als Prämie eintragen. Urlaubsgeld (30. Juni) und Weihnachtsremuneration (30. November) je ein Bruttomonatsgehalt. Taggelder für Dienstreisen laut Punkt 53. Ansprüche schriftlich oder per E-Mail bei der Personalabteilung geltend machen (gesetzliche Verjährung).',
+    pruefen: true,
+    werte: {
+      diaeten: { modell: 'aus', satz: 0, maxStd: null, minStd: 0, vorschlag: 'anwesenheit', stufen: [] },
+      ueberstunden: { modell: 'monat', wochenStd: 38.36, sollTage: [0, 1, 2, 3, 4, 5, 6], tagesGrenze: null, zuschlagPct: 0, ueberTeiler: 111 },
+      stundenlohn: null, betriebFrei: 'urlaub',
+      zuschlag: { art: 'kv', sa: 0, so: 0, ft: 0 },
+      schlechtwetter: false
+    }
+  };
+  (function () {
+    var T = [
+      ['FB0', 'Flugbegleiter in Basisausbildung', null],
+      ['FB', 'Flugbegleiter', [2695.48, 2758.24, 2821.03, 2883.82, 2946.60, 3009.39, 3072.16, 3134.95, 3197.74, 3260.52, 3323.30, 3386.08, 3448.86, 3511.65, 3574.43, 3637.21, 3699.99, 3762.78, 3825.56, 3888.35, 3951.13, 4013.91, 4076.69, 4139.47, 4202.26, 4265.04, 4327.83, 4390.60, 4453.38]],
+      ['P1', 'Purser I', [3390.83, 3457.22, 3523.61, 3590.02, 3656.52, 3722.90, 3789.31, 3855.70, 3922.10, 3988.48, 4054.87, 4121.38, 4187.78, 4254.17, 4320.57, 4386.96, 4453.35, 4519.75, 4586.25, 4652.64, 4719.04, 4785.44, 4851.84, 4918.23, 4984.62, 5051.13, 5117.53, 5183.93, 5250.30]],
+      ['P2', 'Purser II', [3773.66, 3842.02, 3910.38, 3978.75, 4047.12, 4115.48, 4183.84, 4252.21, 4320.57, 4388.92, 4457.28, 4525.65, 4594.02, 4662.38, 4730.75, 4799.12, 4867.47, 4935.84, 5004.21, 5072.56, 5140.93, 5209.30, 5277.66, 5346.03, 5414.40, 5482.75, 5551.11, 5619.47, 5687.84]],
+      ['FO', 'Kopilot (First Officer)', [6485.22, 6738.98, 6992.76, 7246.52, 7500.29, 7754.06, 8007.81, 8262.68, 8516.43, 8770.22, 9023.98, 9277.73, 9531.49, 9785.25, 9847.54, 9909.82, 9972.10, 10034.36, 10096.64, 10158.91, 10221.19, 10283.45, 10345.74, 10408.01, 10470.27, 10532.56, 10594.82, 10657.11, 10719.39]],
+      ['RPIC', 'Kapitän Regional (Regional-PIC)', [8045.88, 8295.75, 8545.62, 8795.48, 9045.37, 9295.25, 9545.09, 9794.97, 10044.85, 10294.72, 10544.58, 10794.47, 11044.34, 11294.20, 11544.07, 11793.96, 12043.82, 12293.70, 12543.56, 12793.45, 13043.32, 13293.19, 13543.06, 13792.93, 14042.80, 14292.69, 14542.55, 14792.42, 15042.30]],
+      ['MPIC', 'Kapitän Mainline (Mainline-PIC)', [9143.05, 9426.99, 9710.92, 9994.88, 10278.82, 10562.76, 10846.72, 11130.67, 11414.60, 11698.55, 11982.49, 12266.44, 12550.38, 12834.32, 13118.28, 13402.23, 13686.18, 13970.11, 14254.06, 14538.00, 14821.95, 15105.89, 15389.85, 15673.78, 15957.74, 16241.67, 16525.62, 16809.56, 17093.51]]
+    ];
+    var st = [], sw = []; for (var k = 1; k <= 29; k++) { st.push(k + '. Dienstjahr'); if (k < 29) sw.push(k); }
+    var g = T.map(function (x) { var l = x[2]; if (!l) { l = []; for (var k = 0; k < 29; k++) l.push(1343.95); } return { id: x[0], m: true, name: x[1], l: l }; });
+    LOHNGRUPPEN.aua_bord = { stand: 'ab 1.1.2026', stufen: st, schwellen: sw, eintritt: true, teiler: 166.15, gruppen: g };
+  })();
+
   PAKETE.spedition = {
     name: 'Spedition und Lager (Arbeiter, auch Lkw-Fahrer einer Spedition)',
     hinweis: 'KV für die Arbeiter der Speditions- und Lagereibetriebe Österreichs, ab 1.4.2026 (Quelle: wko.at). Normalarbeitszeit 38,5 Stunden pro Woche; die Stunden von 38,5 bis 40 sind zuschlagsfreie Mehrarbeit, erst darüber Überstunden. Überstunde = 1/164 des Monatslohns, Zuschlag 50 % (5 bis 22 Uhr), 100 % (22 bis 5 Uhr), Lenker bei Fahrten außerhalb des Standorts 80 % (22 bis 5 Uhr): die App rechnet mit 50 %. Nachtarbeit 22 bis 5 Uhr 50 % Zuschlag, Samstag ab 18 Uhr 50 %, Feiertag 6 bis 18 Uhr 50 %, 18 bis 6 Uhr 100 %. Taggeld Inland 8,10 € bei mehr als 4 Stunden außerhalb des Standorts, Nächtigung 15 €. Schichtzulage 1,60 € (1. und 2. Schicht) bzw. 4,16 € (3. Schicht), Kühlraumzulage 2,48 € je Stunde: bitte als Prämie eintragen. Verfall: 3 Monate, schriftlich.',
@@ -4163,7 +4232,7 @@
     { id: 'L4', m: true, lehrling: true, name: 'Lehrling, 4. Lehrjahr', l: [2352.50, 2352.50, 2352.50, 2352.50] }
   ] };
 
-  BERUFE.flughafen = { name: 'Flughafen und Luftfahrt', paket: 'flughafen', kvs: ['flughafen', 'flughafen_k', 'flughafen_ang', 'airline_ang', 'spedition', 'spedition_ang', 'eigen'], einfach: true, diaeten: false, sw: false, b: { fahrzeug: false, kunden: false, praemien: true },
+  BERUFE.flughafen = { name: 'Flughafen und Luftfahrt', paket: 'flughafen', kvs: ['flughafen', 'flughafen_k', 'flughafen_ang', 'flughafen_ang_alt', 'airline_ang', 'aua_bord', 'spedition', 'spedition_ang', 'eigen'], einfach: true, diaeten: false, sw: false, b: { fahrzeug: false, kunden: false, praemien: true },
     arten: {
       boden: { name: 'Bodenabfertigung (Gepäck, Fracht, Vorfeld, Flugzeug schleppen)', b: { fahrzeug: false, kunden: false, praemien: true } },
       sicherheit: { name: 'Sicherheitskontrolle', b: { fahrzeug: false, kunden: false, praemien: true } },
@@ -4174,12 +4243,13 @@
       feuerwehr: { name: 'Flughafenfeuerwehr und Sanitätsdienst', b: { fahrzeug: false, kunden: false, praemien: true } },
       reinigung: { name: 'Reinigung, PRM-Service (Hilfe für Reisende)', b: { fahrzeug: false, kunden: false, praemien: true } },
       airline: { name: 'Bei einer ausländischen Fluggesellschaft (Verkauf, Abfertigung, Technik)', kv: 'airline_ang', b: { fahrzeug: false, kunden: false, praemien: true } },
+      bord: { name: 'Bordpersonal bei Austrian Airlines (Flugbegleiter, Purser, Piloten)', kv: 'aua_bord', b: { fahrzeug: false, kunden: false, praemien: true } },
       fracht: { name: 'Luftfracht bei einer Spedition (Lager, Umschlag)', kv: 'spedition', b: { fahrzeug: false, kunden: false, praemien: true } },
       lehrling: { name: 'Lehrling am Flughafen', b: { fahrzeug: false, kunden: false, praemien: true } }
     } };
   BERUFE.security.arten.flughafen.kv = 'flughafen'; BERUFE.security.kvs.splice(1, 0, 'flughafen', 'flughafen_k');
   ['lkw', 'lager', 'klein'].forEach(function (b) { var k = BERUFE[b].kvs, i = k.indexOf('klein') >= 0 && b !== 'klein' ? k.indexOf('klein') + 1 : 1; k.splice(i, 0, 'spedition'); });
-  ['buero', 'aussendienst'].forEach(function (b) { var k = BERUFE[b].kvs, i = k.indexOf('gueter_ang') + 1; k.splice(i, 0, 'spedition_ang', 'flughafen_ang', 'airline_ang'); });
+  ['buero', 'aussendienst'].forEach(function (b) { var k = BERUFE[b].kvs, i = k.indexOf('gueter_ang') + 1; k.splice(i, 0, 'spedition_ang', 'flughafen_ang', 'flughafen_ang_alt', 'airline_ang'); });
   BERUFE.bus.kvs.splice(BERUFE.bus.kvs.indexOf('eigen'), 0, 'flughafen', 'flughafen_k');
 
   // Sonderzahlungen laut Kollektivvertrag (Urlaubszuschuss u, Weihnachtsremuneration w), nur wo die Regel aus einer geprüften Quelle stammt (Stand 5.12.2026).
@@ -4190,6 +4260,8 @@
     flughafen: {"q":"KV Arbeiter öffentlicher Flughafen 2026, Sonderzahlungen (je ein Monatsgrundlohn = 173 Stunden)","url":"https://www.vida.at/content/dam/vida/downloads/kv-verträge/luft-schiffverkehr/2026/KV-Luftfahrt-Flughafen-Arbeiter-2026.pdf","u":{"e":"monat","f":1,"monStd":173,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"monStd":173,"faellig":"10-31","von":"01-01"}},
     flughafen_k: {"q":"KV Arbeiter öffentlicher Flughafen 2026, Sonderzahlungen (je ein Monatsgrundlohn = 173 Stunden)","url":"https://www.vida.at/content/dam/vida/downloads/kv-verträge/luft-schiffverkehr/2026/KV-Luftfahrt-Flughafen-Arbeiter-2026.pdf","u":{"e":"monat","f":1,"monStd":173,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"monStd":173,"faellig":"10-31","von":"01-01"}},
     flughafen_ang: {"q":"KV Angestellte der öffentlichen Flughäfen 2026, XII (Juni- und Oktobergehalt)","url":"https://www.gpa.at/content/dam/gpa/downloads/kollektivvertrag/verkehr/öffentliche-flughäfen/2026/Flughafen%202026%20Mai_netz_06Mai2026.pdf","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"10-31","von":"01-01"}},
+    flughafen_ang_alt: {"q":"KV Angestellte der öffentlichen Flughäfen 2026, XII (Juni- und Oktobergehalt)","url":"https://www.gpa.at/content/dam/gpa/downloads/kollektivvertrag/verkehr/öffentliche-flughäfen/2026/Flughafen%202026%20Mai_netz_06Mai2026.pdf","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"10-31","von":"01-01"}},
+    aua_bord: {"q":"KV Bordpersonal Austrian Airlines 2026, Punkt 44 (je ein Bruttomonatsgehalt)","url":"https://www.vida.at/content/dam/vida/downloads/kv-verträge/luft-schiffverkehr/2026/KV-Luftfahrt-AUA-Bordpersonal-2026.pdf","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"11-30","von":"01-01"}},
     airline_ang: {"q":"KV ausländische Luftverkehrsgesellschaften 2026","url":"https://www.wko.at/kollektivvertrag/kv-auslaendische-luftverkehrsgesellschaften-2026","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"11-30","von":"01-01"}},
     spedition: {"q":"KV Arbeiter Speditions- und Lagereibetriebe 2026, Art. XIII (Monatslohn + 24 %)","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-speditionen-lagereibetriebe-arbeiter-2026","u":{"e":"monat","f":1,"plus":0.24,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"plus":0.24,"faellig":"11-30","von":"01-01"}},
     spedition_ang: {"q":"KV Angestellte Spedition und Logistik 2026, § 15","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-spedition-und-logistik-angestellte-2026","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"11-30","von":"01-01"}},
