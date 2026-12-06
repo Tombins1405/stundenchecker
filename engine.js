@@ -3802,7 +3802,7 @@
       // Teilzeit (AT, § 19d AZG): Stunden über das vereinbarte Ausmaß bis zur Vollzeit-Grenze des Kollektivvertrags sind Mehrarbeit, erst darüber Überstunden.
       var wzm = wertAt(settings, iso(y, m, n)).ueberstunden, woz = wochenStd(wzm), vzz = wzm.vollzeitStd != null ? +wzm.vollzeitStd : 0, diffM = !(vzz > woz) && +wzm.diffMehrBis > woz; if (diffM) vzz = +wzm.diffMehrBis; // KV mit zuschlagsfreier Differenzmehrarbeit (z. B. Spedition 38,5 bis 40 Stunden)
       if (s.ueberMin > 0 && vzz > woz && woz > 0) {
-        s.mehrMin = Math.min(s.ueberMin, Math.round(sollMin * (vzz / woz - 1))); s.mehrPct = diffM ? 0 : wzm.mehrPct != null ? +wzm.mehrPct : 25;
+        s.mehrMin = Math.min(s.ueberMin, Math.round(sollMin * (vzz / woz - 1))); s.diffMehr = diffM; s.mehrPct = diffM ? 0 : wzm.mehrPct != null ? +wzm.mehrPct : 25;
         // 1:1-Zeitausgleich im Kalendervierteljahr (§ 19d AZG): Wird die Mehrarbeit im selben Quartal durch Minusstunden ausgeglichen, entfällt der Zuschlag (anteilig).
         if (wzm.zaAusgleich !== false && !(opts && opts.noZa)) {
           var q0z = 3 * Math.floor((m - 1) / 3) + 1, qSum = 0, qMehr = 0;
@@ -3863,7 +3863,7 @@
     return {
       jahr: y, monat: m, tage: tage, spaeter: spaeter,
       summe: {
-        dvStd: h2(s.dvMin || 0), dvTage: s.dvTage || 0, istStd: h2(s.istMin), lohnStd: h2(s.lohnMin), zuschlagStd: h2(s.zuschlagMin), ueberStd: h2(s.ueberMin), mehrStd: h2(s.mehrMin || 0), mehrFreiStd: h2(s.mehrFreiMin || 0), mehrPct: s.mehrPct != null ? s.mehrPct : 25, gleit: gleitModell, gleitQuartalStd: gleitModell && !(opts && opts.noQ) ? gleitQuartal(data, y, m, heute, opts) : null, gleitKontoStd: gleitModell && !(opts && (opts.noQ || opts.noK)) ? gleitKonto(data, y, m, heute, opts).konto : null, gleitVerfallStd: gleitModell && !(opts && (opts.noQ || opts.noK)) ? gleitKonto(data, y, m, heute, opts).verfall : null,
+        dvStd: h2(s.dvMin || 0), dvTage: s.dvTage || 0, istStd: h2(s.istMin), lohnStd: h2(s.lohnMin), zuschlagStd: h2(s.zuschlagMin), ueberStd: h2(s.ueberMin), mehrStd: h2(s.mehrMin || 0), mehrFreiStd: h2(s.mehrFreiMin || 0), mehrPct: s.mehrPct != null ? s.mehrPct : 25, diffMehr: !!s.diffMehr, gleit: gleitModell, gleitQuartalStd: gleitModell && !(opts && opts.noQ) ? gleitQuartal(data, y, m, heute, opts) : null, gleitKontoStd: gleitModell && !(opts && (opts.noQ || opts.noK)) ? gleitKonto(data, y, m, heute, opts).konto : null, gleitVerfallStd: gleitModell && !(opts && (opts.noQ || opts.noK)) ? gleitKonto(data, y, m, heute, opts).verfall : null,
         diaetenStd: r2(s.diaetenStd), diaetenBetrag: r2(s.diaetenBetrag), swStd: h2(s.swMin), dienste: dArr, dienstDef: dList.filter(function (p) { return p.name; }).map(function (p) { return { id: p.id, name: p.name, einheit: p.einheit, betrag: +p.betrag || 0 }; }), praemien: prArr, praemienDef: prList.filter(function (p) { return p.name; }).map(function (p) { return { id: p.id, name: p.name }; }), praemienEuro: r2(prEuro),
         arbeitstage: s.arbeitstage, urlaub: s.urlaub, krank: s.krank, pflege: s.pflege, schule: s.schule, za: s.za, freiTage: s.freiTage, betriebListe: s.betriebListe, freiListe: s.freiListe, zaUmr: (wertAt(settings, iso(y, m, n)) || {}).zaUmr || 'offen',
         feiertageBezahlt: s.feiertageBezahlt, sollStd: h2(s.sollMin || 0), sollAb: s.sollAb || 1,
@@ -3927,7 +3927,7 @@
         rows.push({ key: z.key, label: z.label, unit: '€', app: kvv, lz: +v, lzGesamt: +v, diff: rd, faktor: 'euro', reise: z.reise, kvMin: true, teil: teil, quelle: kv.quelle, status: rd >= -0.5 ? 'gleich' : 'weniger' });
         return;
       }
-      var eigenSo = z.key === 'sonder' && summe && summe.sonderStd > 0; // eigene Sonderurlaubstage: dann echter Vergleich statt reiner Eingabezeile
+      var eigenSo = z.key === 'sonder' && summe && summe.sonderStd > 0; var zLabel = z.key === 'mehr' && summe && summe.diffMehr ? 'Mehrarbeit ohne Zuschlag' : z.label; // eigene Sonderurlaubstage: dann echter Vergleich statt reiner Eingabezeile
       if (z.info && !eigenSo) { // reine Eingabezeile, nur sichtbar wenn eingetragen oder "alle Zeilen"
         if (has || alle || (z.key === 'zaKonto' && ueberWeniger)) rows.push({ key: z.key, label: z.label, unit: z.unit, app: null, lz: has ? +v : null, diff: null, status: 'info' });
         return;
@@ -3939,10 +3939,10 @@
       var eingetragenOhneApp = has && +v > 0 && app === 0;
       if ((!z.pflicht || (z.key === 'dStd' && app === 0)) && !alle && app === 0 && !eingetragenOhneApp) return; // Zeile nur zeigen, wenn sie vorkommt
       if (z.nurAlle && !alle && !(has && +v > 0)) return; // Euro-Zeile nur auf Wunsch oder wenn eingetragen
-      if (!has) { rows.push({ key: z.key, label: eigenSo ? 'Sonderurlaub' : z.label, unit: z.unit, app: app, lz: null, diff: null, status: 'offen', faktor: z.faktor }); return; }
+      if (!has) { rows.push({ key: z.key, label: eigenSo ? 'Sonderurlaub' : zLabel, unit: z.unit, app: app, lz: null, diff: null, status: 'offen', faktor: z.faktor }); return; }
       var lzWert = +v + (z.key === 'ueber' ? za : 0) + (z.key === 'lohn' ? so : 0); // Überstunden + Zeitausgleich-Konto, Lohn + Sonderurlaub
       var diff = r2(lzWert - app), a = Math.abs(diff);
-      rows.push({ key: z.key, label: eigenSo ? 'Sonderurlaub' : z.label, unit: z.unit, app: app, lz: +v, lzGesamt: lzWert, diff: diff, faktor: z.faktor, rate: z.key === 'zuschlag' ? (summe.zuTagStd > 0 ? summe.zuEqStd / summe.zuTagStd : 1) : z.key === 'ueberHoch' ? (summe.hochPct || 100) / 100 : undefined,
+      rows.push({ key: z.key, label: eigenSo ? 'Sonderurlaub' : zLabel, unit: z.unit, app: app, lz: +v, lzGesamt: lzWert, diff: diff, faktor: z.faktor, rate: z.key === 'zuschlag' ? (summe.zuTagStd > 0 ? summe.zuEqStd / summe.zuTagStd : 1) : z.key === 'ueberHoch' ? (summe.hochPct || 100) / 100 : undefined,
         status: a < 0.005 ? 'gleich' : a <= 0.5 ? 'klein' : diff < 0 ? 'weniger' : 'mehr' });
     });
     // Prämien: Betrag in Euro gegen die Zeile auf dem Lohnzettel (Toleranz 50 Cent wegen Rundung)
