@@ -1281,6 +1281,8 @@ header.top .langsel { position: absolute; right: 0; top: 2px; width: auto !impor
 header.top .brand { padding-right: 136px; }
 
 /* weitere Symbole, damit jedes nur einmal vorkommt */
+h3[data-ico="baby"] { --ico: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Ccircle%20cx=%2212%22%20cy=%2210%22%20r=%226%22/%3E%3Cpath%20d=%22M9.5%209h.01M14.5%209h.01M10%2012.5c1%20.8%203%20.8%204%200%22/%3E%3Cpath%20d=%22M12%204c0-1%201-2%202-1.5%22/%3E%3Cpath%20d=%22M8%2016.5l-1.5%204.5M16%2016.5l1.5%204.5%22/%3E%3C/svg%3E"); }
+h3[data-ico="baby"]::before { background: #ec407a; }
 h3[data-ico="flask"] { --ico: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M9%203h6M10%203v6l-5%209a2%202%200%200%200%202%203h10a2%202%200%200%200%202-3l-5-9V3%22/%3E%3Cpath%20d=%22M7.5%2015h9%22/%3E%3C/svg%3E"); }
 h3[data-ico="flask"]::before { background: #8e24aa; }
 h3[data-ico="badge"] { --ico: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20x=%223%22%20y=%226%22%20width=%2218%22%20height=%2213%22%20rx=%222%22/%3E%3Ccircle%20cx=%229%22%20cy=%2212%22%20r=%222%22/%3E%3Cpath%20d=%22M6%2016c.8-1.3%201.8-2%203-2s2.2.7%203%202M14%2011h4M14%2014h3M9%203h6v3H9z%22/%3E%3C/svg%3E"); }

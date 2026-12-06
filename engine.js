@@ -2955,6 +2955,8 @@
     lager: { name: 'Lager / Stapler / Hilfsarbeiter', paket: 'gueter', kvs: ['gueter', 'klein', 'handel_arb', 'handel', 'de_spedition_nrw', 'de_spedition_by', 'de_logistik_sn', 'de_spedition', 'de_spedition_sonst', 'eigen'], einfach: true, diaeten: false, sw: false, b: { fahrzeug: false, kunden: false, praemien: false },
       arten: {
         lager: { name: 'Lager / Stapler / Hilfsarbeiter', b: { fahrzeug: false, kunden: false, praemien: false } },
+        spedition: { name: 'Spedition und Umschlag (Frachtbearbeitung, Lager einer Spedition)', kv: 'spedition', b: { fahrzeug: false, kunden: false, praemien: true } },
+        handel: { name: 'Lager im Handel (Großhandel, Zentrallager)', kv: 'handel_arb', b: { fahrzeug: false, kunden: false, praemien: false } },
         lehrling: { name: 'Lehrling (Lagerlogistik)', b: { fahrzeug: false, kunden: false, praemien: false } }
       } },
     mechaniker: { name: 'Mechaniker / Werkstatt', paket: 'metall', kvs: ['metall', 'metall_ind', 'gueter', 'de_metall', 'eigen'], einfach: true, diaeten: false, sw: false, b: { fahrzeug: false, kunden: false, praemien: false },
@@ -2975,6 +2977,7 @@
         assistenz: { name: 'Sekretariat / Empfang / Assistenz', b: { fahrzeug: false, kunden: false, praemien: false } },
         verkauf: { name: 'Verkauf / Einkauf im Innendienst', b: { fahrzeug: false, kunden: false, praemien: false } },
         dispo: { name: 'Disposition / Spedition / Logistik', kv: 'gueter_ang', b: { fahrzeug: false, kunden: false, praemien: false } },
+        spedition: { name: 'Spedition: Frachtbearbeitung, Zoll, Export und Import (Büro)', kv: 'spedition_ang', b: { fahrzeug: false, kunden: false, praemien: false } },
         it: { name: 'IT / EDV', kv: 'it_ang', b: { fahrzeug: false, kunden: false, praemien: false } },
         projekt: { name: 'Projekte / Prozessmanagement / Organisation', b: { fahrzeug: false, kunden: false, praemien: false } },
         technik: { name: 'Technik / Bauleitung / Projektleitung', b: { fahrzeug: false, kunden: true, praemien: false } },
@@ -3468,6 +3471,74 @@
   }
 
   /* ---------------------------------------------------------------- Ein Tag */
+  /* ---------------- Mutterschutzgesetz (MSchG): Schutzfrist und Arbeitszeit-Grenzen für Schwangere und Stillende ----------------
+     mu = { an: schwanger (true/false), et: errechneter Geburtstermin, meld: der Firma gemeldet am, geburt: Tag der Geburt,
+            zwoelf: Frühgeburt, Mehrlingsgeburt oder Kaiserschnitt (12 Wochen danach), still: stillt, stillBis: optional } */
+  function tageDiff(a, b) { var pa = parseISO(a), pb = parseISO(b); return Math.round((Date.UTC(pb.y, pb.m - 1, pb.d) - Date.UTC(pa.y, pa.m - 1, pa.d)) / 86400000); }
+  function mschgFristen(mu) {
+    if (!mu || !mu.et || !/^\d{4}-\d{2}-\d{2}$/.test(mu.et)) return null;
+    var vorVon = addDays(mu.et, -56), geb = mu.geburt && /^\d{4}-\d{2}-\d{2}$/.test(mu.geburt) ? mu.geburt : null; // § 3 Abs 1 MSchG: 8 Wochen vor dem errechneten Termin
+    if (!geb) return { vorVon: vorVon, geburt: null, nachBis: null, nachWochen: null };
+    var verk = Math.max(0, tageDiff(geb, mu.et)), nach = Math.min(112, Math.max(mu.zwoelf ? 84 : 56, 56 + verk)); // § 5 Abs 1: 8 bzw. 12 Wochen, bei verkürzter Vorfrist länger, höchstens 16 Wochen
+    return { vorVon: vorVon, geburt: geb, nachBis: addDays(geb, nach - 1), nachWochen: Math.round(nach / 7 * 10) / 10 };
+  }
+  function mschgPhase(mu, ds) {
+    if (!mu || !(mu.an || mu.still)) return null;
+    var f = mschgFristen(mu);
+    if (f) {
+      if (f.geburt) { if (ds >= f.vorVon && ds <= f.nachBis) return 'schutz'; if (ds > f.nachBis) return mu.still && (!mu.stillBis || ds <= mu.stillBis) ? 'still' : null; }
+      else if (ds >= f.vorVon) return mu.an ? 'schutz' : null;
+    }
+    if (mu.an && (!f || !f.geburt) && (!mu.meld || ds >= mu.meld) && (!mu.seit || ds >= mu.seit)) return 'schwanger';
+    if (mu.still && !mu.an && (!mu.stillBis || ds <= mu.stillBis) && (!mu.stillAb || ds >= mu.stillAb)) return 'still';
+    return null;
+  }
+  // Hinweise für einen Arbeitstag: nettoMin = Arbeitszeit des Tages, wocheMin = Arbeitszeit der Kalenderwoche (Mo–So) bis inkl. diesem Tag, normMin = normale tägliche Arbeitszeit
+  function mschgTag(mu, ds, day, nettoMin, wocheMin, normMin) {
+    var ph = mschgPhase(mu, ds), o = [];
+    if (!ph || !day || day.status !== 'arbeit' || !(nettoMin > 0)) return o;
+    if (ph === 'schutz') { o.push('Mutterschutz: In der Schutzfrist (8 Wochen vor bis 8 Wochen nach der Geburt, nach Frühgeburt, Mehrlingsgeburt oder Kaiserschnitt 12 Wochen) darfst du gar nicht arbeiten (§§ 3 und 5 MSchG).'); return o; }
+    var wer = ph === 'still' ? 'Stillende' : 'Schwangere';
+    if (nettoMin > 9 * 60) o.push(wer === 'Stillende' ? 'Mutterschutzgesetz: Als Stillende darfst du höchstens 9 Stunden am Tag arbeiten (§ 8 MSchG).' : 'Mutterschutzgesetz: Als Schwangere darfst du höchstens 9 Stunden am Tag arbeiten (§ 8 MSchG).');
+    else if (normMin > 0 && nettoMin > normMin + 1) o.push(wer === 'Stillende' ? 'Mutterschutzgesetz: Als Stillende darfst du keine Überstunden machen, also nicht länger als deine normale tägliche Arbeitszeit arbeiten (§ 8 MSchG).' : 'Mutterschutzgesetz: Als Schwangere darfst du keine Überstunden machen, also nicht länger als deine normale tägliche Arbeitszeit arbeiten (§ 8 MSchG).');
+    if (wocheMin > 40 * 60) o.push('Mutterschutzgesetz: Höchstens 40 Stunden in der Woche. Diese Woche sind es schon mehr (§ 8 MSchG).');
+    var v = toMin(day.von), b = toMin(day.bis);
+    if (v != null && b != null) {
+      var ueberNacht = b <= v, spaet = ueberNacht ? 24 * 60 + b : b;
+      if (v < 6 * 60 || spaet > 22 * 60) o.push('Mutterschutzgesetz: Arbeit zwischen 20 und 6 Uhr ist für Schwangere und Stillende verboten. Nur ganz wenige Ausnahmen gehen über 22 Uhr hinaus (§ 6 MSchG).');
+      else if (spaet > 20 * 60) o.push('Mutterschutzgesetz: Arbeit nach 20 Uhr ist für Schwangere und Stillende grundsätzlich verboten. Nur in manchen Branchen (zum Beispiel Verkehrswesen, Krankenpflege) ist sie bis 22 Uhr erlaubt, mit mindestens 11 Stunden Ruhe danach (§ 6 MSchG).');
+    }
+    if (weekday(ds) === 0 || feiertagName(ds)) o.push('Mutterschutzgesetz: An Sonn- und Feiertagen dürfen Schwangere und Stillende grundsätzlich nicht arbeiten. Ausnahmen gibt es zum Beispiel im Gastgewerbe, bei durchgehendem Schichtbetrieb oder wenn du schon vorher nur am Wochenende gearbeitet hast (§ 7 MSchG).');
+    return o;
+  }
+  // Was im jeweiligen Beruf besonders zu beachten ist (§ 4 MSchG, Auswahl); im Zweifel entscheidet das Arbeitsinspektorat
+  var MSCHG_T = {
+    fahrzeug: 'Die Beschäftigung auf Beförderungsmitteln (zum Beispiel Taxi, Bus, Bahn, Flugzeug) ist für Schwangere verboten. Ob das auch für dein Fahrzeug gilt, entscheidet im Zweifel das Arbeitsinspektorat.',
+    heben: 'Verboten: regelmäßig mehr als 5 kg oder gelegentlich mehr als 10 kg heben, regelmäßig mehr als 8 kg oder gelegentlich mehr als 15 kg von Hand tragen oder schieben. Mit Hilfsmitteln darf es nicht anstrengender sein.',
+    stehen: 'Arbeit überwiegend im Stehen nur mit Sitzgelegenheit zum Ausruhen; ab der 21. Schwangerschaftswoche höchstens 4 Stunden am Tag im Stehen.',
+    sitzen: 'Ständiges Sitzen nur, wenn du die Arbeit kurz unterbrechen kannst.',
+    stoffe: 'Verboten sind Arbeiten mit gesundheitsgefährdenden Stoffen, Staub, Gasen oder Dämpfen, die dir oder dem Kind schaden können.',
+    infekt: 'Verboten sind Arbeiten mit Infektionsgefahr (biologische Arbeitsstoffe) und mit Strahlen, die dir oder dem Kind schaden können.',
+    unfall: 'Verboten sind Arbeiten mit besonderer Unfallgefahr, zum Beispiel Absturz oder Gewalt durch andere Menschen.',
+    akkord: 'Akkord- und Fließbandarbeit sowie leistungsabhängige Prämienarbeit sind ab der 21. Schwangerschaftswoche verboten, vorher nur, wenn sie dich nicht überfordern.',
+    rauch: 'Du darfst nicht an einem Arbeitsplatz mit Tabakrauch arbeiten.'
+  };
+  var MSCHG_BERUF = {
+    lkw: ['fahrzeug', 'heben'], klein: ['fahrzeug', 'heben'], bus: ['fahrzeug'], bahn: ['fahrzeug', 'heben'], seilbahn: ['fahrzeug', 'unfall'], rettung: ['fahrzeug', 'heben', 'infekt'],
+    lager: ['heben', 'akkord'], post: ['heben', 'fahrzeug'], handwerk: ['heben', 'stoffe', 'unfall'], bagger: ['fahrzeug', 'unfall'], mechaniker: ['heben', 'stoffe'], garage: ['heben', 'stoffe'],
+    handel: ['heben', 'stehen'], gastro: ['heben', 'stehen', 'rauch'], reinigung: ['heben', 'stoffe'], textilreinigung: ['stoffe', 'stehen'], schaedling: ['stoffe'], rauchfangkehrer: ['stoffe', 'unfall'],
+    friseur: ['stehen', 'stoffe'], kosmetik: ['stehen', 'stoffe'], lebensmittel: ['heben', 'stehen'], konditor: ['heben', 'stehen'], fleischer: ['heben', 'stehen'], lmindustrie: ['heben', 'akkord'],
+    industrie: ['heben', 'akkord', 'stoffe'], kunststoff: ['akkord', 'stoffe'], gaertner: ['heben', 'stoffe'], optiker: ['stehen'], zahntechnik: ['stoffe', 'infekt'],
+    pflege: ['heben', 'infekt'], ordination: ['infekt'], security: ['unfall', 'stehen'], bund: ['unfall'], kino: ['stehen'],
+    buero: ['sitzen'], aussendienst: ['sitzen', 'fahrzeug'], flughafen: ['heben', 'stoffe'], anderes: []
+  };
+  function mschgBeruf(beruf, art) {
+    var k = (MSCHG_BERUF[beruf] || []).slice();
+    if (beruf === 'flughafen') { if (art === 'bord') k = ['fahrzeug', 'stehen']; else if (art === 'fahrer') k = ['fahrzeug', 'heben']; else if (['passage', 'operations', 'frachtbuero', 'airline'].indexOf(art) >= 0) k = ['sitzen', 'stehen']; else if (art === 'sicherheit') k = ['stehen', 'unfall']; else if (art === 'reinigung') k = ['heben', 'stoffe']; }
+    if (beruf === 'buero' && art === 'technik') k = ['sitzen', 'unfall'];
+    if (beruf === 'post' && art === 'filiale') k = ['stehen', 'heben'];
+    return k.map(function (x) { return MSCHG_T[x]; });
+  }
   function calcDay(day, dateStr, w) {
     var typ = dayTyp(dateStr), wd = weekday(dateStr);
     var res = { datum: dateStr, typ: typ, feiertag: feiertagName(dateStr), status: 'arbeit', auto: false, leer: false,
@@ -4245,12 +4316,15 @@
       airline: { name: 'Bei einer ausländischen Fluggesellschaft (Verkauf, Abfertigung, Technik)', kv: 'airline_ang', b: { fahrzeug: false, kunden: false, praemien: true } },
       bord: { name: 'Bordpersonal bei Austrian Airlines (Flugbegleiter, Purser, Piloten)', kv: 'aua_bord', b: { fahrzeug: false, kunden: false, praemien: true } },
       fracht: { name: 'Luftfracht bei einer Spedition (Lager, Umschlag)', kv: 'spedition', b: { fahrzeug: false, kunden: false, praemien: true } },
+      frachtbuero: { name: 'Luftfracht im Büro (Frachtabfertigung, Dokumente, Zoll)', kv: 'spedition_ang', b: { fahrzeug: false, kunden: false, praemien: false } },
       lehrling: { name: 'Lehrling am Flughafen', b: { fahrzeug: false, kunden: false, praemien: true } }
     } };
   BERUFE.security.arten.flughafen.kv = 'flughafen'; BERUFE.security.kvs.splice(1, 0, 'flughafen', 'flughafen_k');
   ['lkw', 'lager', 'klein'].forEach(function (b) { var k = BERUFE[b].kvs, i = k.indexOf('klein') >= 0 && b !== 'klein' ? k.indexOf('klein') + 1 : 1; k.splice(i, 0, 'spedition'); });
   ['buero', 'aussendienst'].forEach(function (b) { var k = BERUFE[b].kvs, i = k.indexOf('gueter_ang') + 1; k.splice(i, 0, 'spedition_ang', 'flughafen_ang', 'flughafen_ang_alt', 'airline_ang'); });
   BERUFE.bus.kvs.splice(BERUFE.bus.kvs.indexOf('eigen'), 0, 'flughafen', 'flughafen_k');
+  BERUFE.lager.kvs.splice(BERUFE.lager.kvs.indexOf('spedition') + 1, 0, 'spedition_ang'); // Lagerleitung, Speditions-Angestellte
+  BERUFE.post.kvs.splice(BERUFE.post.kvs.indexOf('eigen'), 0, 'spedition', 'spedition_ang'); // Paketdienste, die eine Spedition sind
 
   // Sonderzahlungen laut Kollektivvertrag (Urlaubszuschuss u, Weihnachtsremuneration w), nur wo die Regel aus einer geprüften Quelle stammt (Stand 5.12.2026).
   // e: woche (f Wochenlöhne), monat (f Monatslöhne/-gehälter), std39 (f Stundenlöhne je 39 Stunden im Jahr), stdWoche (f Stundenlöhne je Woche), pctJahr (f vom Jahresbrutto), buak (läuft über die BUAK).
@@ -4510,6 +4584,7 @@
 
   return {
     abgleich: abgleich, abgleichEuro: abgleichEuro, bruttoVorschau: bruttoVorschau, tagesZeilen: tagesZeilen, lzMitKorr: lzMitKorr, aufrollSumme: aufrollSumme, sonderAnteil: sonderAnteil, sonderSoll: sonderSoll, sonderKv: sonderKv, sonderRegel: sonderRegel, korrEuroZeile: korrEuroZeile, urlaubKartei: urlaubKartei, PAKETE: PAKETE, STATUS: STATUS, BUAK_KONTINGENT: BUAK_KONTINGENT,
+    mschgFristen: mschgFristen, mschgPhase: mschgPhase, mschgTag: mschgTag, mschgBeruf: mschgBeruf, MSCHG_T: MSCHG_T,
     iso: iso, planLesen: planLesen, planReihe: planReihe, parseISO: parseISO, weekday: weekday, addDays: addDays, daysInMonth: daysInMonth, toMin: toMin,
     LAENDER_AT: LAENDER_AT, kvLand: kvLand, rundZeit: rundZeit, easter: easter, setRegion: setRegion, BUNDESLAENDER: BUNDESLAENDER, feiertage: feiertage, feiertagName: feiertagName, dayTyp: dayTyp,
     neuerWertesatz: neuerWertesatz, lgAnstehend: lgAnstehend, lgFuer: lgFuer, kvWert: function (w, dateStr, keys) { return wRef(w, { kvRef: keys || true }, dateStr); }, kvLohn: kvLohn, unterKv: unterKv, KV_REGELN: KV_REGELN, praemienDay: praemienDay, freiModus: freiModus, zaUeber: zaUeber, BERUFE: BERUFE, berufName: berufName, LOHNGRUPPEN: LOHNGRUPPEN, verfallFuer: function (k) { return verfallFuer(k); }, istTour: istTour, istBau: istBau, bausteine: bausteine, ortTyp: ortTyp, wertAt: wertAt, dayMinutes: dayMinutes, pausenIn: pausenIn, kundenZeiten: kundenZeiten, praemienDay: praemienDay, calcDay: calcDay,
