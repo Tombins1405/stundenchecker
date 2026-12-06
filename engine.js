@@ -3539,6 +3539,33 @@
     if (beruf === 'post' && art === 'filiale') k = ['stehen', 'heben'];
     return k.map(function (x) { return MSCHG_T[x]; });
   }
+  /* ---------------- Jugendschutz (KJBG): gilt automatisch bis zum 18. Geburtstag, wenn das Geburtsdatum eingetragen ist ---------------- */
+  function alterAm(geb, ds) {
+    if (!geb || !/^\d{4}-\d{2}-\d{2}$/.test(geb) || !ds) return null;
+    var g = parseISO(geb), d = parseISO(ds), a = d.y - g.y; if (d.m < g.m || (d.m === g.m && d.d < g.d)) a--; return a;
+  }
+  // nettoMin = Arbeitszeit des Tages, wocheMin = Kalenderwoche bis inkl. heute, ruheMin = Minuten seit dem Ende des Vortags (null = unbekannt)
+  function kjbgTag(geb, ds, day, nettoMin, wocheMin, ruheMin, beruf) {
+    var al = alterAm(geb, ds), o = [];
+    if (al == null || al >= 18 || al < 15 || !day || day.status !== 'arbeit' || !(nettoMin > 0)) return o;
+    if (nettoMin > 9 * 60) o.push('Jugendschutz: Mehr als 9 Stunden am Tag sind für Jugendliche nicht erlaubt (§ 11 KJBG).');
+    else if (nettoMin > 8 * 60) o.push('Jugendschutz: Unter 18 darfst du grundsätzlich höchstens 8 Stunden am Tag arbeiten, mit vereinbarter Durchrechnung höchstens 9. Überstunden sind grundsätzlich verboten (§§ 11 und 12 KJBG).');
+    if (wocheMin > 45 * 60) o.push('Jugendschutz: Mehr als 45 Stunden in der Woche sind für Jugendliche nicht erlaubt (§ 11 KJBG).');
+    else if (wocheMin > 40 * 60) o.push('Jugendschutz: Höchstens 40 Stunden in der Woche, mit vereinbarter Durchrechnung höchstens 45. Diese Woche sind es schon mehr (§ 11 KJBG).');
+    if (nettoMin > 270) {
+      var lang = 0; (day.pausen || []).forEach(function (p) { var a = toMin(p && p.von), b = toMin(p && p.bis); if (a != null && b != null) { var l = b >= a ? b - a : b + 1440 - a; if (l > lang) lang = l; } });
+      if (lang < 30) o.push('Jugendschutz: Bei mehr als 4,5 Stunden Arbeit steht dir eine Pause von mindestens 30 Minuten am Stück zu, spätestens nach 6 Stunden (§ 15 KJBG).');
+    }
+    var v = toMin(day.von), b = toMin(day.bis);
+    if (v != null && b != null) {
+      var ende = b <= v ? b + 1440 : b, grenze = beruf === 'gastro' && al >= 16 ? 23 * 60 : 20 * 60;
+      var frueh = beruf === 'lebensmittel' ? 4 * 60 : 6 * 60; // Bäckereien: ab 15 Jahren ab 4 Uhr (§ 17 KJBG)
+      if (v < frueh || ende > grenze) o.push('Jugendschutz: Zwischen 20 und 6 Uhr dürfen Jugendliche grundsätzlich nicht arbeiten. Ausnahmen gibt es zum Beispiel ab 16 im Gastgewerbe bis 23 Uhr und in Schichtbetrieben im Wechsel bis 22 Uhr (§ 17 KJBG).');
+    }
+    if (weekday(ds) === 0 || feiertagName(ds)) o.push('Jugendschutz: An Sonn- und Feiertagen dürfen Jugendliche grundsätzlich nicht arbeiten. Ausnahmen gibt es zum Beispiel im Gastgewerbe und in Krankenanstalten (§ 18 KJBG).');
+    if (ruheMin != null && ruheMin >= 0 && ruheMin < 12 * 60) o.push('Jugendschutz: Zwischen zwei Arbeitstagen hast du mindestens 12 Stunden am Stück frei. Heute waren es weniger (§ 16 KJBG).');
+    return o;
+  }
   function calcDay(day, dateStr, w) {
     var typ = dayTyp(dateStr), wd = weekday(dateStr);
     var res = { datum: dateStr, typ: typ, feiertag: feiertagName(dateStr), status: 'arbeit', auto: false, leer: false,
@@ -4584,7 +4611,7 @@
 
   return {
     abgleich: abgleich, abgleichEuro: abgleichEuro, bruttoVorschau: bruttoVorschau, tagesZeilen: tagesZeilen, lzMitKorr: lzMitKorr, aufrollSumme: aufrollSumme, sonderAnteil: sonderAnteil, sonderSoll: sonderSoll, sonderKv: sonderKv, sonderRegel: sonderRegel, korrEuroZeile: korrEuroZeile, urlaubKartei: urlaubKartei, PAKETE: PAKETE, STATUS: STATUS, BUAK_KONTINGENT: BUAK_KONTINGENT,
-    mschgFristen: mschgFristen, mschgPhase: mschgPhase, mschgTag: mschgTag, mschgBeruf: mschgBeruf, MSCHG_T: MSCHG_T,
+    alterAm: alterAm, kjbgTag: kjbgTag, mschgFristen: mschgFristen, mschgPhase: mschgPhase, mschgTag: mschgTag, mschgBeruf: mschgBeruf, MSCHG_T: MSCHG_T,
     iso: iso, planLesen: planLesen, planReihe: planReihe, parseISO: parseISO, weekday: weekday, addDays: addDays, daysInMonth: daysInMonth, toMin: toMin,
     LAENDER_AT: LAENDER_AT, kvLand: kvLand, rundZeit: rundZeit, easter: easter, setRegion: setRegion, BUNDESLAENDER: BUNDESLAENDER, feiertage: feiertage, feiertagName: feiertagName, dayTyp: dayTyp,
     neuerWertesatz: neuerWertesatz, lgAnstehend: lgAnstehend, lgFuer: lgFuer, kvWert: function (w, dateStr, keys) { return wRef(w, { kvRef: keys || true }, dateStr); }, kvLohn: kvLohn, unterKv: unterKv, KV_REGELN: KV_REGELN, praemienDay: praemienDay, freiModus: freiModus, zaUeber: zaUeber, BERUFE: BERUFE, berufName: berufName, LOHNGRUPPEN: LOHNGRUPPEN, verfallFuer: function (k) { return verfallFuer(k); }, istTour: istTour, istBau: istBau, bausteine: bausteine, ortTyp: ortTyp, wertAt: wertAt, dayMinutes: dayMinutes, pausenIn: pausenIn, kundenZeiten: kundenZeiten, praemienDay: praemienDay, calcDay: calcDay,
