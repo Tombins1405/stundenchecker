@@ -46,7 +46,7 @@ details.sec>summary{cursor:pointer;list-style:none;display:flex;align-items:cent
 <div class="flt"><input type="text" id="ei-fuer" placeholder="Für wen? (nur der Vorname, steht in der Einladung)" maxlength="60" style="flex:1;min-width:180px"><input type="text" id="ei-notiz" placeholder="Notiz (optional, nur für dich, steht nicht in der Einladung)" maxlength="120" style="flex:1;min-width:180px"><button id="ei-neu">Code erzeugen</button><span class="mut" id="ei-m"></span></div>
 <div class="flt"><label for="ei-lang" style="font-weight:600">In welcher Sprache möchtest du die Einladung versenden?</label><select id="ei-lang"></select></div>
 <div id="ei-neubox" class="fb" hidden></div>
-<div class="scroll" id="ei-l"></div></div>
+<div class="scroll" id="ei-l"></div><details class="hilfe" id="ei-ana-box" style="margin-top:12px"><summary><b>🔎 Auswertung: Wer hat was gemacht? (für Claude)</b></summary><p class="mut">Stellt alle Einladungen und alle Konten zusammen: registriert, eingerichtet, Tage erfasst, wie lange genutzt, wann zuletzt, Rückmeldungen. Namen kommen nur aus „Für wen?“, E-Mails werden gekürzt. Deine eigenen Konten trägst du hier einmal ein, sie werden dann weggelassen (bleibt nur auf diesem Gerät gespeichert).</p><input type="text" id="ei-ex" placeholder="Eigene Konten weglassen: E-Mails mit Komma getrennt" style="width:100%;box-sizing:border-box;margin-bottom:8px"><button id="ei-ana">Auswertung kopieren</button> <span class="mut" id="ei-am"></span><pre id="ei-apre" style="white-space:pre-wrap;max-height:300px;overflow:auto;font-size:12px" hidden></pre></details></div>
 <div class="card" id="ab" data-tab="dash"><h2>🎯 Auf einen Blick</h2><details class="hilfe"><summary>Wozu ist das?</summary><p>Alles Wichtige in einem Bild: Wie viele Konten es gibt, wie weit die Leute gekommen sind und wer gerade Hilfe braucht. Alle Zahlen kommen aus den Daten, die die App ohnehin zählt (keine Inhalte, keine Stunden, keine Beträge). Die Notizen schreibst nur du, sie bleiben in diesem Browser.</p><p><b>Ampel:</b> grün = in den letzten 2 Tagen in der App · gelb = 3 bis 7 Tage nicht · rot = länger als 7 Tage nicht · grau = nie benutzt.</p><p><b>Nächster Schritt:</b> Die Seite schlägt dir vor, was du bei jedem Konto tun kannst. Es ist ein Vorschlag, kein Zwang.</p></details><div id="ab-k"></div><div id="ab-t"></div><div id="ab-d"></div></div>
 <div class="card" data-tab="dash" id="db"><h2>📈 Verteilung</h2><div id="db-c"><p class="mut">Wird geladen …</p></div></div>
 <div class="card" data-tab="konten" id="ab2"><h2>👥 Konten: Ampel und nächster Schritt</h2>
@@ -322,6 +322,47 @@ document.querySelectorAll('#dash>.card').forEach(function(c){var h=c.querySelect
  var sm=document.createElement('summary');sm.appendChild(h);var bd=document.createElement('span');bd.className='bdg z';bd.hidden=true;bd.dataset.k=key;sm.appendChild(bd);d.appendChild(sm);
  var body=document.createElement('div');while(c.firstChild)body.appendChild(c.firstChild);d.appendChild(body);c.parentNode.replaceChild(d,c);
  d.addEventListener('toggle',function(){OP[key]=d.open;try{localStorage.setItem(OPENK,JSON.stringify(OP))}catch(e){}});});
+
+/* ---- Auswertung Einladungen und Nutzung (für Claude) ---- */
+try{$('#ei-ex').value=localStorage.getItem('sc.admin.ex')||''}catch(e){}
+function eiAnaText(){
+ var ex=String($('#ei-ex').value||'').toLowerCase().split(/[\s,;]+/).filter(Boolean);
+ var P=(GS.pr||[]).filter(function(x){return ex.indexOf(String(x.email||'').toLowerCase())<0});
+ var E=EI.filter(function(x){return !(x.genutzt&&ex.indexOf(String(x.genutztVon||'').toLowerCase())>=0)});
+ function kurz(m){m=String(m||'');var i=m.indexOf('@');return i>0?m.slice(0,2)+'…@'+m.slice(i+1):'ohne E-Mail'}
+ function d(v){var t=tms(v);return t?new Date(t).toLocaleDateString('de-AT'):'–'}
+ var neu=P.reduce(function(a,x){return x.version&&x.version>a?x.version:a},'');
+ var wer={};E.forEach(function(x){if(x.genutzt&&x.genutztVon)wer[String(x.genutztVon).toLowerCase()]=x});
+ var st={offen:0,eingeloest:0,abgelaufen:0};E.forEach(function(x){if(x.genutzt)st.eingeloest++;else if(x.bis&&x.bis<Date.now())st.abgelaufen++;else st.offen++});
+ var L=[],stufe={nie:0,eingerichtet:0,probiert:0,genutzt:0,aktiv7:0,aktiv30:0};
+ L.push('AUSWERTUNG EINLADUNGEN UND NUTZUNG, Stand '+new Date().toLocaleString('de-AT')+', neueste App-Version '+neu);
+ L.push('Codes in der Liste: '+E.length+' (eingelöst '+st.eingeloest+', abgelaufen '+st.abgelaufen+', offen '+st.offen+'). Gesperrte und entfernte Codes sind nicht mehr gespeichert.');
+ L.push('Konten (ohne die weggelassenen): '+P.length+(ex.length?' · weggelassen: '+ex.length+' eigene':''));
+ L.push('');L.push('== EINLADUNGEN ==');
+ E.slice().sort(function(a,b){return (a.erstellt||0)-(b.erstellt||0)}).forEach(function(x){var s=x.genutzt?'eingelöst am '+d(x.genutztAm)+' ('+Math.max(0,Math.round(((tms(x.genutztAm)||0)-(x.erstellt||0))/864e5))+' Tage nach Versand)':(x.bis&&x.bis<Date.now()?'abgelaufen am '+d(x.bis)+', nie eingelöst':'offen bis '+d(x.bis));L.push('- '+(x.fuer||'?')+(x.notiz?' ['+x.notiz+']':'')+': erzeugt '+d(x.erstellt)+', '+s)});
+ L.push('');L.push('== KONTEN ==');
+ P.slice().sort(function(a,b){return tms(a.created)-tms(b.created)}).forEach(function(x){
+  var f=x.features||{},n=0,o=[];Object.keys(f).forEach(function(k){if(typeof f[k]==='number'){n+=f[k];o.push([k,f[k]])}});o.sort(function(a,b){return b[1]-a[1]});
+  var em=String(x.email||'').toLowerCase(),ei=wer[em],name=ei?ei.fuer+(ei.notiz?' ['+ei.notiz+']':''):kurz(x.email),tage=+x.tage||0,ago=tgAgo(x.lastSeen),dauer=x.lastSeen&&x.created?Math.max(0,Math.round((tms(x.lastSeen)-tms(x.created))/864e5)):null;
+  var s;if(tage===0&&!x.beruf)s='nie eingerichtet';else if(tage===0)s='eingerichtet, kein Tag';else if(tage<5)s='probiert ('+tage+' Tage)';else s='genutzt ('+tage+' Tage)';
+  if(tage===0&&!x.beruf)stufe.nie++;else if(tage===0)stufe.eingerichtet++;else if(tage<5)stufe.probiert++;else stufe.genutzt++;
+  if(ago!==null&&ago<=7&&tage>0)stufe.aktiv7++;if(ago!==null&&ago<=30&&tage>0)stufe.aktiv30++;
+  var fb=FB.filter(function(z){return String(z.email||'').toLowerCase()===em});
+  L.push('- '+name+' · '+(ei?'mit Code':'ohne Code (vor den Codes)')+' · Beruf '+(x.beruf||'–')+'/'+(x.paket||'–')+' · '+(x.geraet||'Gerät ?')+' · Sprache '+(x.lang||'?')+' · Version '+(x.version||'?')+(x.version&&x.version<neu?' (alt)':''));
+  L.push('  registriert '+d(x.created)+', zuletzt in der App '+d(x.lastSeen)+(ago!==null?' (vor '+ago+' Tagen)':'')+(dauer!==null?', genutzt über '+dauer+' Tage':'')+' · '+s+' · '+n+' Aktionen');
+  var ak=Array.isArray(f.aktiv)?f.aktiv:[];if(ak.length)L.push('  Tage mit der App offen: '+ak.length+' (erster '+ak[0]+', letzter '+ak[ak.length-1]+'): '+ak.slice(-20).join(' '));
+  if(o.length)L.push('  häufigste Aktionen: '+o.slice(0,12).map(function(z){return z[0]+' '+z[1]}).join(', '));
+  if(x.consent&&Object.keys(x.consent).length)L.push('  Mithelfen: '+Object.keys(x.consent).filter(function(k){return x.consent[k]}).join(', '));
+  fb.forEach(function(z){L.push('  Rückmeldung '+d(z.t)+' ('+art(z)+'): '+String(z.text||'').replace(/\s+/g,' ').slice(0,300))});
+ });
+ var ohne=E.filter(function(x){return x.genutzt&&!(GS.pr||[]).some(function(z){return String(z.email||'').toLowerCase()===String(x.genutztVon||'').toLowerCase()})});
+ if(ohne.length)L.push('Eingelöst, aber kein Konto mit Daten gefunden: '+ohne.map(function(x){return x.fuer}).join(', '));
+ L.push('');L.push('== TRICHTER ==');
+ L.push('Codes erzeugt '+E.length+' → eingelöst '+st.eingeloest+' · Konten gesamt '+P.length+': nie eingerichtet '+stufe.nie+', eingerichtet ohne Tag '+stufe.eingerichtet+', 1–4 Tage '+stufe.probiert+', 5+ Tage '+stufe.genutzt+' · aktiv letzte 7 Tage '+stufe.aktiv7+', letzte 30 Tage '+stufe.aktiv30);
+ return L.join('\n')}
+$('#ei-ana').addEventListener('click',function(){try{localStorage.setItem('sc.admin.ex',$('#ei-ex').value||'')}catch(e){}
+ var t=eiAnaText(),pre=$('#ei-apre');pre.hidden=false;pre.textContent=t;
+ (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(function(){$('#ei-am').textContent='Kopiert. Jetzt im Chat mit Claude einfügen.'},function(){$('#ei-am').textContent='Kopieren ging nicht: Text unten markieren und kopieren.'})});
 /* ---- Reiter: Dashboard, Zu erledigen, Konten, Auswertungen, Einladungen ---- */
 var TAB='dash';try{TAB=localStorage.getItem('sc.admtab')||'dash'}catch(e){}
 function tabZeig(t){TAB=t;try{localStorage.setItem('sc.admtab',t)}catch(e){}document.querySelectorAll('#dash>[data-tab]').forEach(function(c){c.hidden=c.dataset.tab!==t});document.querySelectorAll('#tabs [data-tb]').forEach(function(b){b.classList.toggle('on',b.dataset.tb===t)})}
