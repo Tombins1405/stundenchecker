@@ -266,7 +266,7 @@ function eiText(c,f,l){l=l||$("#ei-lang").value||"de";var t=EIL[l]||EIL.de;retur
 (function(){var s=document.getElementById('ei-lang');Object.keys(EIN).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=EIN[k];s.appendChild(o)});try{s.value=localStorage.getItem('sc.eilang')||'de'}catch(e){s.value='de'}if(!s.value)s.value='de';
 s.addEventListener('change',function(){try{localStorage.setItem('sc.eilang',s.value)}catch(e){}var p=document.getElementById('ei-neubox');if(p&&!p.hidden&&p.dataset.c){var tx=eiText(p.dataset.c,p.dataset.f);p.querySelector('pre').textContent=tx}})})();
 function eiAkt(x){if(!x.genutzt||!x.genutztVon)return '';var pr=(GS.pr||[]).filter(function(z){return z.email&&String(z.email).toLowerCase()===String(x.genutztVon).toLowerCase()})[0];if(!pr)return '<div class="ki"><span class="amp a-w">kein Konto gefunden</span></div>';var ls=tgAgo(pr.lastSeen),c,t;if(ls===null){c='a-w';t='nie benutzt'}else if(ls<=2){c='a-g';t='aktiv'}else if(ls<=7){c='a-y';t='ruhig ('+ls+' Tage)'}else{c='a-r';t='weg ('+ls+' Tage)'}return '<div class="ki"><span class="amp '+c+'">'+t+'</span><span>'+(+pr.tage||0)+' Tage erfasst</span>'+(pr.lastSeen?'<span class="mut">Zuletzt: '+fmt(pr.lastSeen)+'</span>':'')+'</div>'}
-function eiStat(x){if(x.genutzt)return '<span class="ok">benutzt von '+esc(x.genutztVon||'?')+'</span> <span class="mut">('+fmt(x.genutztAm)+')</span>';if(x.bis&&x.bis<Date.now())return '<span class="mut">abgelaufen</span>';return '<span class="todo">offen</span> <span class="mut">bis '+fmt(x.bis)+'</span>'}
+function eiStat(x){if(x.genutzt)return '<span class="ok">benutzt von '+esc(x.genutztVon||'?')+'</span> <span class="mut">('+fmt(x.genutztAm)+')</span>';if(x.bis&&x.bis<Date.now())return '<span class="mut">abgelaufen</span>';var al=x.erstellt?Math.floor((Date.now()-x.erstellt)/864e5):0;return '<span class="todo">offen</span> <span class="mut">bis '+fmt(x.bis)+'</span>'+(al>=3?'<br><span class="amp a-y">Seit '+al+' Tagen nicht eingelöst: jetzt kurz persönlich nachfragen. Wer nach 5 Tagen nicht einlöst, tut es meist nie.</span>':'')}
 function eiDraw(){var L=EI.slice().sort(function(a,b){return (b.erstellt||0)-(a.erstellt||0)});
  $('#ei-l').innerHTML=L.length?L.map(function(x){var off=!x.genutzt&&!(x.bis&&x.bis<Date.now());return '<div class="kc"><div class="kt"><span class="km">'+esc(x._id)+'</span><span>'+eiStat(x)+'</span></div><div class="ki"><span>Für: <b>'+esc(x.fuer||'–')+'</b></span></div>'+eiAkt(x)+'<input type="text" class="ei-nt" data-en="'+esc(x._id)+'" value="'+esc(x.notiz||'')+'" maxlength="120" placeholder="Notiz (nur für dich)" style="width:100%;box-sizing:border-box"><div class="ks">'+(off?'<button class="sm" data-ec="'+esc(x._id)+'">Text kopieren</button>':'')+'<button class="sm alt" data-ed="'+esc(x._id)+'">'+(off?'Sperren':'Entfernen')+'</button></div></div>'}).join(''):'<p class="mut">Noch keine Einladung erzeugt.</p>'}
 function eiLoad(){
@@ -325,6 +325,8 @@ document.querySelectorAll('#dash>.card').forEach(function(c){var h=c.querySelect
 
 /* ---- Auswertung Einladungen und Nutzung (für Claude) ---- */
 try{$('#ei-ex').value=localStorage.getItem('sc.admin.ex')||''}catch(e){}
+var EICL={};
+function eiCloud(P){return Promise.all(P.map(function(x){return db.collection('users').doc(x._id).get().then(function(s){var n=null,t=null;if(s.exists){var d=s.data();t=d.updated||d.t||null;try{n=Object.keys((JSON.parse(d.json||'{}').days)||{}).length}catch(e){n=null}}else n=0;EICL[x._id]={n:n,t:t}},function(){EICL[x._id]={err:1}})}))}
 function eiAnaText(){
  var ex=String($('#ei-ex').value||'').toLowerCase().split(/[\s,;]+/).filter(Boolean);
  var P=(GS.pr||[]).filter(function(x){return ex.indexOf(String(x.email||'').toLowerCase())<0});
@@ -351,6 +353,7 @@ function eiAnaText(){
   L.push('- '+name+' · '+(ei?'mit Code':'ohne Code (vor den Codes)')+' · Beruf '+(x.beruf||'–')+'/'+(x.paket||'–')+' · '+(x.geraet||'Gerät ?')+' · Sprache '+(x.lang||'?')+' · Version '+(x.version||'?')+(x.version&&x.version<neu?' (alt)':''));
   L.push('  registriert '+d(x.created)+', zuletzt in der App '+d(x.lastSeen)+(ago!==null?' (vor '+ago+' Tagen)':'')+(dauer!==null?', genutzt über '+dauer+' Tage':'')+' · '+s+' · '+n+' Aktionen');
   var ak=Array.isArray(f.aktiv)?f.aktiv:[];if(ak.length)L.push('  Tage mit der App offen: '+ak.length+' (erster '+ak[0]+', letzter '+ak[ak.length-1]+'): '+ak.slice(-20).join(' '));
+  var cl=EICL[x._id];if(cl)L.push('  Im Konto gespeichert: '+(cl.err?'kein Zugriff':(cl.n==null?'unlesbar':cl.n+' Tage')+(cl.t?', zuletzt gespeichert '+d(cl.t):''))+((f.tag_gespeichert||0)>0&&cl.n===0?' · ACHTUNG: '+f.tag_gespeichert+'× gespeichert, aber keine Tage im Konto'+((f.tag_geloescht||f.alles_geloescht)?' (hat selbst gelöscht: Tage '+(f.tag_geloescht||0)+', alles '+(f.alles_geloescht||0)+')':''):''));
   if(o.length)L.push('  häufigste Aktionen: '+o.slice(0,12).map(function(z){return z[0]+' '+z[1]}).join(', '));
   if(x.consent&&Object.keys(x.consent).length)L.push('  Mithelfen: '+Object.keys(x.consent).filter(function(k){return x.consent[k]}).join(', '));
   fb.forEach(function(z){L.push('  Rückmeldung '+d(z.t)+' ('+art(z)+'): '+String(z.text||'').replace(/\s+/g,' ').slice(0,300))});
@@ -361,8 +364,9 @@ function eiAnaText(){
  L.push('Codes erzeugt '+E.length+' → eingelöst '+st.eingeloest+' · Konten gesamt '+P.length+': nie eingerichtet '+stufe.nie+', eingerichtet ohne Tag '+stufe.eingerichtet+', 1–4 Tage '+stufe.probiert+', 5+ Tage '+stufe.genutzt+' · aktiv letzte 7 Tage '+stufe.aktiv7+', letzte 30 Tage '+stufe.aktiv30);
  return L.join('\n')}
 $('#ei-ana').addEventListener('click',function(){try{localStorage.setItem('sc.admin.ex',$('#ei-ex').value||'')}catch(e){}
+ $('#ei-am').textContent='Lädt …';var ex=String($('#ei-ex').value||'').toLowerCase().split(/[\s,;]+/).filter(Boolean);eiCloud((GS.pr||[]).filter(function(x){return ex.indexOf(String(x.email||'').toLowerCase())<0})).then(function(){
  var t=eiAnaText(),pre=$('#ei-apre');pre.hidden=false;pre.textContent=t;
- (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(function(){$('#ei-am').textContent='Kopiert. Jetzt im Chat mit Claude einfügen.'},function(){$('#ei-am').textContent='Kopieren ging nicht: Text unten markieren und kopieren.'})});
+ (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(function(){$('#ei-am').textContent='Kopiert. Jetzt im Chat mit Claude einfügen.'},function(){$('#ei-am').textContent='Kopieren ging nicht: Text unten markieren und kopieren.'})})});
 /* ---- Reiter: Dashboard, Zu erledigen, Konten, Auswertungen, Einladungen ---- */
 var TAB='dash';try{TAB=localStorage.getItem('sc.admtab')||'dash'}catch(e){}
 function tabZeig(t){TAB=t;try{localStorage.setItem('sc.admtab',t)}catch(e){}document.querySelectorAll('#dash>[data-tab]').forEach(function(c){c.hidden=c.dataset.tab!==t});document.querySelectorAll('#tabs [data-tb]').forEach(function(b){b.classList.toggle('on',b.dataset.tb===t)})}

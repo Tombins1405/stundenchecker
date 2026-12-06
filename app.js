@@ -4424,7 +4424,7 @@
       case 'l-discard': { var g2 = ui.leaveGo; ui.leaveGo = null; $('#leave').hidden = true; ui.edDraft = data.days[ui.edDate] ? E.clone(data.days[ui.edDate]) : blankDay(); if (!ui.edDraft.pausen) ui.edDraft.pausen = []; ui.edBase = JSON.stringify(ui.edDraft); if (g2) g2(); return; }
       case 'l-back': ui.leaveGo = null; $('#leave').hidden = true; if ($('#e-date')) $('#e-date').value = ui.edDate; return;
       case 'e-delete': arm(t, 'Wirklich löschen?', function () {
-        delete data.days[ui.edDate]; save(); toast('Tag gelöscht.');
+        delete data.days[ui.edDate]; save(); ins('tag_geloescht'); toast('Tag gelöscht.');
         if (ui.edFrom === 'monat') { var p = E.parseISO(ui.edDate); ui.y = p.y; ui.m = p.m; show('monat'); } else openEditor(ui.edDate, 'erfassen');
       }); return;
       case 's-new': {
@@ -4466,7 +4466,7 @@
       }
       case 'b-restore': arm(t, 'Daten wirklich ersetzen?', function () { restoreFrom($('#b-text').value); }); return;
       case 'ab-clear': arm(t, 'Wirklich alle löschen?', function () { var key = ui.y + '-' + pad(ui.m); if (data.abgleich) delete data.abgleich[key]; save(); neuZeichnen(); toast('Die Eingaben dieses Monats sind gelöscht.'); }); return;
-      case 'b-wipe': arm(t, 'Wirklich alles löschen?', function () { data = { version: 1, settings: [], days: {}, abgleich: {}, profil: {} }; save(); ui.setKey = null; ui.edDate = null; toast('Alle Daten gelöscht.'); show('monat'); }); return;
+      case 'b-wipe': arm(t, 'Wirklich alles löschen?', function () { data = { version: 1, settings: [], days: {}, abgleich: {}, profil: {} }; save(); ins('alles_geloescht'); ui.setKey = null; ui.edDate = null; toast('Alle Daten gelöscht.'); show('monat'); }); return;
       case 't-load': loadTest(); return;
       case 't-remove': removeTest(); return;
     }
@@ -7354,16 +7354,16 @@
   // Fotos: alle gewählten Bilder sind Seiten desselben Lohnzettels. Nie ohne Prüfung übernehmen.
   function lzFotos(files) {
     lzUi.queue = []; lzUi.erg = []; lzUi.step = 'warten'; lzUi.fotoLauf = true; lzUi.quelle = { bilder: [].slice.call(files) }; lzRender();
-    window.StundenLz.leseFotos(files).then(function (o) { lzUi.fotoLauf = false; ins('lz_foto'); lzGelesen(o); }, function () { lzUi.fotoLauf = false; lzUi.step = 'fehler'; lzRender(); });
+    window.StundenLz.leseFotos(files).then(function (o) { lzUi.fotoLauf = false; ins('lz_foto'); lzGelesen(o); }, function () { lzUi.fotoLauf = false; lzUi.step = 'fehler'; ins('lz_fehler'); lzRender(); });
   }
   function lzGelesen(o) {
         lzUi.lines = o.lines; lzUi.zellen = o.zellen && o.zellen.length ? o.zellen : null;
-        if (!o.hatText) { lzUi.queue = []; lzUi.step = 'keintext'; lzRender(); return; }
+        if (!o.hatText) { lzUi.queue = []; lzUi.step = 'keintext'; ins('lz_keintext'); lzRender(); return; }
         if (lzUi.modus === 'einr' || lzUi.modus === 'pruef') { lzUi.queue = []; lzUi.lines = o.lines; lzEinrAus(o.lines); return; }
         var res = window.StundenLz.parse(o.lines, lzGelernt()); lzUi.res = res; ins('lz_gelesen');
         res.foto = !!o.foto;
         if (!o.foto && lzBekannt(res) && !(res.ohneKomma && !(lzProfil().lzMap || {})['$format'])) { /* ohne Kommas beim ersten Mal immer zeigen und fragen */ lzApply(res, res.monat, res.zeilen.map(function (z) { return { z: z, key: z.key, pos: z.pos | 0 }; })); lzNext(); return; }
-        if (o.foto && !res.zeilen.length) { lzUi.step = 'keintext'; lzRender(); return; }
+        if (o.foto && !res.zeilen.length) { lzUi.step = 'keintext'; ins('lz_keintext'); lzRender(); return; }
         lzUi.step = res.zeilen.length ? 'pruefen' : 'vorlage'; if (!res.zeilen.length) lzUi.labels = lzLabels(o.lines); lzRender();
   }
   (function () {
