@@ -1027,6 +1027,7 @@
     glaser: { monate: 3, schriftlich: false, ueberMonate: 1, quelle: 'KV Glaser Arbeiter 2026, § 14 Z 2 (ab Erhalt der Abrechnung); Überstunden und Sonn- und Feiertagsarbeit: 1 Monat (§ 3 Z 4)' },
     banken_ang: { monate: 3, schriftlich: false, nurUeber: true, ab: 'leistung', quelle: 'KV Banken und Bankiers 2026, § 26 Abs 7 (Überstunden, in der Personalabteilung)' },
     versicherung_ang: { monate: 3, schriftlich: false, nurUeber: true, ab: 'leistung', quelle: 'KV Versicherungsunternehmen Innendienst 2026, § 8 Abs 10 (Überstunden)' },
+    spedition: { monate: 3, schriftlich: true, quelle: 'KV Arbeiter Speditions- und Lagereibetriebe, Art. XII Z 5 (3 Monate ab Fälligkeit, schriftlich bei der Betriebsleitung)' },
     sozial: { monate: 9, schriftlich: false, ueberJahr: true, quelle: 'SWÖ-KV § 40 (ab Fälligkeit; nicht pauschal abgegoltene Überstunden ab Ende des Kalenderjahres)' }
   };
   function verfallFuer(k) { if (!k) return null; if (PAKETE[k] && PAKETE[k].verfall) return PAKETE[k].verfall; if (VERFALL[k]) return VERFALL[k]; var b = k.split('_')[0]; return (b === 'gastro' || b === 'fleischer') && !/_ang/.test(k) ? VERFALL[b] : null; }
@@ -3799,9 +3800,9 @@
       s.ueberMin = s.lohnMin + s.swMin - sollMin;
       s.sollMin = sollMin; s.sollAb = ab;
       // Teilzeit (AT, § 19d AZG): Stunden über das vereinbarte Ausmaß bis zur Vollzeit-Grenze des Kollektivvertrags sind Mehrarbeit, erst darüber Überstunden.
-      var wzm = wertAt(settings, iso(y, m, n)).ueberstunden, woz = wochenStd(wzm), vzz = wzm.vollzeitStd != null ? +wzm.vollzeitStd : 0;
+      var wzm = wertAt(settings, iso(y, m, n)).ueberstunden, woz = wochenStd(wzm), vzz = wzm.vollzeitStd != null ? +wzm.vollzeitStd : 0, diffM = !(vzz > woz) && +wzm.diffMehrBis > woz; if (diffM) vzz = +wzm.diffMehrBis; // KV mit zuschlagsfreier Differenzmehrarbeit (z. B. Spedition 38,5 bis 40 Stunden)
       if (s.ueberMin > 0 && vzz > woz && woz > 0) {
-        s.mehrMin = Math.min(s.ueberMin, Math.round(sollMin * (vzz / woz - 1))); s.mehrPct = wzm.mehrPct != null ? +wzm.mehrPct : 25;
+        s.mehrMin = Math.min(s.ueberMin, Math.round(sollMin * (vzz / woz - 1))); s.mehrPct = diffM ? 0 : wzm.mehrPct != null ? +wzm.mehrPct : 25;
         // 1:1-Zeitausgleich im Kalendervierteljahr (§ 19d AZG): Wird die Mehrarbeit im selben Quartal durch Minusstunden ausgeglichen, entfällt der Zuschlag (anteilig).
         if (wzm.zaAusgleich !== false && !(opts && opts.noZa)) {
           var q0z = 3 * Math.floor((m - 1) / 3) + 1, qSum = 0, qMehr = 0;
@@ -4034,11 +4035,164 @@
     var rest = 12 - m + 1 - (d > 1 ? (d - 1) / daysInMonth(y, m) : 0);
     return Math.max(0, Math.min(1, Math.round(rest / 12 * 10000) / 10000));
   }
+  /* ---- Flughafen und Luftfahrt, Spedition und Logistik (Österreich), Stand 6.12.2026 ---- */
+  var FH_ST = ['1. und 2. Dienstjahr', '3. bis 5. Dienstjahr', '6. bis 8. Dienstjahr', '9. bis 11. Dienstjahr', '12. bis 14. Dienstjahr', 'ab dem 15. Dienstjahr'];
+  function fhPaket(name, gross) {
+    return {
+      name: name,
+      hinweis: 'KV für Arbeiter in zum Betrieb eines öffentlichen Flughafens berechtigten Unternehmen, ab 1.5.2026 (Quelle: vida.at). Gilt auch für Bodenabfertigung (z. B. Gepäck, Fracht, Vorfeld) und für die Sicherheitskontrolle am Flughafen. Lohntabelle für Eintritt ab 1.7.2014, ' + (gross ? 'Flughäfen mit mehr als 5 Millionen Passagieren (Wien-Schwechat)' : 'Flughäfen mit weniger als 5 Millionen Passagieren (Graz, Linz, Salzburg, Innsbruck, Klagenfurt)') + '. 40 Stunden pro Woche, im Schichtdienst 320 Stunden in 8 Wochen. Überstunden 65 % (6 bis 20 Uhr), 100 % (20 bis 7 Uhr): die App rechnet mit 65 %. Sonntagsarbeit 100 %, Feiertagsarbeit 60 %. Sonntags- und Nachtschichtzulage 3,43 € je Stunde, Vorarbeiter, Schichtführer und Load Master 10 % vom Stundenlohn: bitte als Prämie eintragen. Befristete Verträge bis 3 Monate: in den ersten 3 Monaten 85 % des Mindestlohns. Eintritt vor 1.7.2014: eigene Tabelle, bitte Stundenlohn laut Lohnzettel eintragen.',
+      pruefen: true,
+      werte: {
+        diaeten: { modell: 'aus', satz: 0, maxStd: null, minStd: 0, vorschlag: 'anwesenheit', stufen: [] },
+        ueberstunden: { modell: 'monat', wochenStd: 40, tagesGrenze: null, zuschlagPct: 65 },
+        stundenlohn: null, betriebFrei: 'urlaub',
+        zuschlag: { art: 'kv', sa: 0, so: 100, ft: 60 },
+        schlechtwetter: false
+      }
+    };
+  }
+  PAKETE.flughafen = fhPaket('Flughafen Wien-Schwechat (Arbeiter: Bodenabfertigung, Vorfeld, Sicherheitskontrolle, Technik)', true);
+  PAKETE.flughafen_k = fhPaket('Flughäfen Graz, Linz, Salzburg, Innsbruck, Klagenfurt (Arbeiter)', false);
+  function fhGruppen(t) { // t: Stundenlöhne je Stufe, F und B3 beginnen laut KV erst bei "ab dem 3. Jahr"
+    var L = [['A1', 'A1: Facharbeiter, arbeitet ohne Unterweisung selbstständig'], ['A2', 'A2: Facharbeiter, arbeitet nach Unterweisung selbstständig'], ['A3', 'A3: Facharbeiter in einschlägiger Verwendung, qualifiziert angelernt'], ['F', 'F: Feuerwehrfachkraft'], ['B1', 'B1: Kraftfahrer mit Führerschein D, systematisch angelernt für mehrere Bereiche'], ['B2', 'B2: Bodenverkehrsdienst mit Führungsaufgaben, Kraftfahrer Klasse C (angelernt)'], ['B3', 'B3: angelernt, z. B. Gepäck- und Frachtlader, zertifizierte Sicherheitskontrolle'], ['PR', 'P/R: Flughafenreinigung mit erweitertem Aufgabengebiet, PRM-Service (Hilfe für Reisende), Bordkartenkontrolle vor der Sicherheitskontrolle']];
+    var out = L.map(function (x, i) { var l = t.map(function (r) { return r[i]; }); if (l[0] == null) l[0] = l[1]; return { id: x[0], name: x[1], l: l }; });
+    [1052.61, 1278.98, 1471.39, 1641.16].forEach(function (v, i) { out.push({ id: 'L' + (i + 1), m: true, lehrling: true, nur: ['flughafen'], name: 'Lehrling, ' + (i + 1) + '. Lehrjahr', l: [v, v, v, v, v, v] }); });
+    return out;
+  }
+  LOHNGRUPPEN.flughafen = { stand: 'ab 1.5.2026, Eintritt ab 1.7.2014', stufen: FH_ST, schwellen: [2, 5, 8, 11, 14], eintritt: true, teiler: 173, gruppen: fhGruppen([
+    [19.46, 18.57, 17.73, null, 16.93, 16.13, null, 13.40], [21.17, 20.20, 19.27, 17.90, 18.37, 17.31, 16.50, 14.57], [22.33, 21.28, 20.31, 19.29, 19.36, 18.31, 17.46, 15.32],
+    [23.30, 22.20, 21.16, 20.34, 20.23, 19.26, 18.34, 16.02], [23.99, 22.87, 21.77, 21.02, 20.80, 19.82, 18.86, 16.45], [24.67, 23.51, 22.34, 21.57, 21.40, 20.35, 19.36, 16.94]]) };
+  LOHNGRUPPEN.flughafen_k = { stand: 'ab 1.5.2026, Eintritt ab 1.7.2014', stufen: FH_ST, schwellen: [2, 5, 8, 11, 14], eintritt: true, teiler: 173, gruppen: fhGruppen([
+    [19.46, 18.57, 17.73, null, 16.93, 16.13, null, 13.40], [20.90, 19.95, 19.02, 17.67, 18.15, 17.09, 16.30, 14.39], [22.05, 21.02, 20.06, 19.05, 19.12, 18.08, 17.25, 15.12],
+    [22.99, 21.92, 20.89, 20.08, 19.98, 19.01, 18.12, 15.80], [23.70, 22.59, 21.48, 20.77, 20.52, 19.58, 18.63, 16.26], [24.36, 23.24, 22.06, 21.31, 21.15, 20.09, 19.12, 16.72]]) };
+
+  PAKETE.flughafen_ang = {
+    name: 'Flughafen (Angestellte: Passage, Check-in, Operations, Büro)',
+    hinweis: 'KV für die Angestellten der öffentlichen Flughäfen Österreichs, ab 1.5.2026 (Quelle: gpa.at). Gehaltstabelle für Eintritt ab 1.11.2014, alle zwei Dienstjahre zwei Verwendungsgruppenjahre mehr: bitte das Verwendungsgruppenjahr laut Lohnzettel wählen. In den ersten 6 Monaten 90 % des Mindestgehalts. 40 Stunden pro Woche, im Schichtdienst 320 Stunden in 8 Wochen. Überstunde = 1/157 des Monatsgehalts, Zuschlag 65 % (6 bis 20 Uhr), 100 % (20 bis 7 Uhr, Sonn- und Feiertag): die App rechnet mit 65 %. Feiertagsarbeit 60 %. Nacht- und Sonntagszulage im Schichtdienst 3,43 € je Stunde, Flugzulage 0,25 € je Flugminute (nicht Flughafen Wien AG): bitte als Prämie eintragen.',
+    pruefen: true,
+    werte: {
+      diaeten: { modell: 'aus', satz: 0, maxStd: null, minStd: 0, vorschlag: 'anwesenheit', stufen: [] },
+      ueberstunden: { modell: 'monat', wochenStd: 40, tagesGrenze: null, zuschlagPct: 65, ueberTeiler: 157 },
+      stundenlohn: null, betriebFrei: 'urlaub',
+      zuschlag: { art: 'kv', sa: 0, so: 0, ft: 60 },
+      schlechtwetter: false
+    }
+  };
+  (function () {
+    var vg = [['VG3', 'VG III: Büro, Ramp- und Cargo-Agent, Ground Hostess (Einstieg)'], ['VG3A', 'VG IIIa: ausgebildete Bürokraft, Technik, Sachbearbeitung'], ['VG4', 'VG IV: Sekretariat, Ground Hostess nach 2,5 Jahren'], ['VG4A', 'VG IVa: Referats-, Projekt- oder Schichtleitung'], ['VG5', 'VG V: höhere Fachkraft'], ['VG5A', 'VG Va: höhere Fachkraft'], ['VG6', 'VG VI: Spezialist oder Führungskraft'], ['VG6A', 'VG VIa: Spezialist oder Führungskraft'], ['VG7', 'VG VII: leitende Funktion'], ['VG7A', 'VG VIIa: leitende Funktion'], ['VG8', 'VG VIII: Ressortleitung'], ['VG8A', 'VG VIIIa: Ressortleitung'], ['VG9', 'VG IX: Unternehmensleitung']];
+    var T = [[null, 2764.54, 2933.23, 3167.39, 3505.77, 3698.02, 4110.49, 4327.37, 4976.28, 5270.06, 6001.13, 6354.57, 7118.38], [null, 2860.63, 3038.99, 3290.27, 3647.29, 3845.39, 4275.92, 4497.79, 5162.18, 5461.48, 6202.92, 6562.70, 7334.98],
+      [2652.52, 2956.66, 3144.78, 3413.11, 3788.80, 3992.70, 4441.29, 4668.14, 5348.00, 5652.89, 6404.57, 6770.70, 7551.46], [2731.95, 3052.62, 3250.51, 3535.99, 3930.23, 4139.94, 4606.61, 4838.41, 5533.77, 5844.19, 6606.18, 6978.65, 7767.92],
+      [2811.39, 3148.62, 3356.18, 3658.78, 4071.60, 4287.22, 4771.83, 5008.63, 5719.49, 6035.44, 6807.73, 7186.46, 7984.24], [2890.77, 3244.52, 3461.83, 3781.52, 4212.92, 4434.36, 4936.96, 5178.80, 5905.12, 6226.55, 7009.18, 7394.25, 8200.50],
+      [2970.13, 3340.37, 3567.41, 3904.17, 4354.18, 4581.41, 5102.07, 5348.87, 6090.64, 6417.62, 7210.53, 7601.94, 8416.69], [3049.44, 3436.25, 3672.95, 4026.83, 4495.36, 4728.46, 5267.11, 5518.86, 6276.11, 6608.62, 7411.88, 7809.53, 8632.80],
+      [3128.71, 3532.02, 3778.51, 4149.41, 4636.55, 4875.45, 5432.10, 5688.83, 6461.49, 6799.56, 7613.08, 8017.08, 8848.78], [3208.00, 3627.80, 3883.98, 4271.94, 4777.68, 5022.37, 5596.99, 5858.73, 6646.82, 6990.40, 7814.18, 8224.51, 9064.72],
+      [3287.22, 3723.53, 3989.39, 4394.48, 4918.69, 5169.30, 5761.87, 6028.55, 6832.08, 7181.16, 8015.26, 8431.89, 9280.54], [3366.47, 3819.20, 4094.82, 4516.87, 5059.69, 5316.08, 5926.65, 6198.28, 7017.25, 7371.85, 8216.24, 8639.19, 9496.31],
+      [3445.62, 3914.86, 4200.17, 4639.32, 5200.62, 5462.81, 6091.33, 6367.97, 7202.39, 7562.44, 8417.10, 8846.40, 9711.95], [3524.79, 4010.46, 4305.44, 4761.63, 5341.52, 5609.50, 6255.98, 6537.58, 7387.33, 7752.97, 8617.93, 9053.51, 9927.52],
+      [3603.90, 4106.08, 4410.75, 4883.98, 5482.32, 5756.10, 6420.56, 6707.13, 7572.37, 7943.50, 8818.70, 9260.53, 10143.03]];
+    var g = vg.map(function (x, i) { var l = T.map(function (r) { return r[i]; }); if (l[0] == null) { l[0] = l[2]; l[1] = l[2]; } return { id: x[0], m: true, name: x[1], l: l }; });
+    [1052.61, 1278.98, 1471.39, 1641.16].forEach(function (v, i) { var l = []; for (var k = 0; k < 15; k++) l.push(v); g.push({ id: 'L' + (i + 1), m: true, lehrling: true, nur: ['flughafen'], name: 'Lehrling, ' + (i + 1) + '. Lehrjahr', l: l }); });
+    var st = []; for (var k = 1; k <= 15; k++) st.push(k + '. Verwendungsgruppenjahr');
+    LOHNGRUPPEN.flughafen_ang = { stand: 'ab 1.5.2026, Eintritt ab 1.11.2014', stufen: st, teiler: 173.2, gruppen: g };
+  })();
+
+  PAKETE.airline_ang = {
+    name: 'Fluggesellschaften, ausländische (Angestellte: Verkauf, Abfertigung, Technik)',
+    hinweis: 'KV für die Angestellten und sonstigen Dienstnehmer der ausländischen Luftverkehrsgesellschaften in Österreich, ab 1.1.2026 (Quelle: wko.at). 40 Stunden pro Woche, im Schichtdienst 160 bis 184 Stunden im Monat. Überstunden 50 %, werktags 20 bis 6 Uhr und sonntags 100 %; im Schichtdienst die ersten 3 Überstunden der Woche 50 %, danach 100 %. Feiertagsarbeit 60 % plus gleich viel bezahlte Freizeit. Nachtschichtzulage mindestens 30 % des Stundengehalts (22 bis 6 Uhr): bitte als Prämie eintragen. Facheinschlägige Vordienstzeiten bis 10 Jahre zählen für die Stufe. Nicht für Austrian Airlines (eigener Firmen-KV).',
+    pruefen: true,
+    werte: {
+      diaeten: { modell: 'aus', satz: 0, maxStd: null, minStd: 0, vorschlag: 'anwesenheit', stufen: [] },
+      ueberstunden: { modell: 'monat', wochenStd: 40, tagesGrenze: null, zuschlagPct: 50 },
+      stundenlohn: null, betriebFrei: 'urlaub',
+      zuschlag: { art: 'kv', sa: 0, so: 0, ft: 60 },
+      schlechtwetter: false
+    }
+  };
+  LOHNGRUPPEN.airline_ang = { stand: 'ab 1.1.2026', stufen: ['Einstieg (1. bis 4. Dienstjahr)', 'ab dem 5. Dienstjahr', 'ab dem 10. Dienstjahr', 'ab dem 20. Dienstjahr', 'ab dem 25. Dienstjahr', 'ab dem 30. Dienstjahr', 'ab dem 40. Dienstjahr'], schwellen: [4, 9, 19, 24, 29, 39], eintritt: true, gruppen: [
+    { id: 'VG2', m: true, name: 'VG 2: Verkauf, Reservierung, Fluggast- oder Frachtabfertigung, Sachbearbeitung (Anfänger)', l: [2288.74, 2497.27, 2785.15, 3187.09, 3367.34, 3524.33, 3905.49] },
+    { id: 'VG3', m: true, name: 'VG 3: nach Grundausbildung in Verkauf oder Abfertigung, Flugzeugtechniker', l: [2585.59, 2849.03, 3158.40, 3659.69, 3839.94, 4060.65, 4514.15] },
+    { id: 'VG4', m: true, name: 'VG 4: gründliche Fachkenntnisse, z. B. Flugzeugtechniker mit Lizenz, Chefsekretariat', l: [2907.87, 3211.67, 3568.50, 4153.05, 4333.30, 4618.30, 5141.57] },
+    { id: 'VG5', m: true, name: 'VG 5: Schichtleitung, Supervisor, Flugzeugtechniker mit zwei oder mehr Lizenzen, Loadcontrol', l: [3331.56, 3688.41, 4113.55, 4805.14, 4985.39, 5351.65, 5948.22] },
+    { id: 'VG6', m: true, name: 'VG 6: Chefmechaniker, Duty Manager, Dispatcher, Abteilungsleitung', l: [3829.68, 4256.78, 4758.36, 5564.99, 5770.99, 6187.37, 6887.45] },
+    { id: 'VG7', m: true, name: 'VG 7: Stationsleitung, Geschäftsführung, Verkaufsleitung', l: [4425.19, 4927.01, 5511.81, 6437.29, 6643.29, 7168.44, 7990.98] }
+  ] };
+
+  PAKETE.spedition = {
+    name: 'Spedition und Lager (Arbeiter, auch Lkw-Fahrer einer Spedition)',
+    hinweis: 'KV für die Arbeiter der Speditions- und Lagereibetriebe Österreichs, ab 1.4.2026 (Quelle: wko.at). Normalarbeitszeit 38,5 Stunden pro Woche; die Stunden von 38,5 bis 40 sind zuschlagsfreie Mehrarbeit, erst darüber Überstunden. Überstunde = 1/164 des Monatslohns, Zuschlag 50 % (5 bis 22 Uhr), 100 % (22 bis 5 Uhr), Lenker bei Fahrten außerhalb des Standorts 80 % (22 bis 5 Uhr): die App rechnet mit 50 %. Nachtarbeit 22 bis 5 Uhr 50 % Zuschlag, Samstag ab 18 Uhr 50 %, Feiertag 6 bis 18 Uhr 50 %, 18 bis 6 Uhr 100 %. Taggeld Inland 8,10 € bei mehr als 4 Stunden außerhalb des Standorts, Nächtigung 15 €. Schichtzulage 1,60 € (1. und 2. Schicht) bzw. 4,16 € (3. Schicht), Kühlraumzulage 2,48 € je Stunde: bitte als Prämie eintragen. Verfall: 3 Monate, schriftlich.',
+    pruefen: true,
+    werte: {
+      diaeten: { modell: 'tag', satz: 8.10, maxStd: null, minStd: 4, vorschlag: 'anwesenheit', stufen: [] },
+      ueberstunden: { modell: 'monat', wochenStd: 38.5, diffMehrBis: 40, tagesGrenze: null, zuschlagPct: 50, ueberTeiler: 164 },
+      stundenlohn: null, betriebFrei: 'urlaub',
+      zuschlag: { art: 'kv', sa: 0, so: 0, ft: 50 },
+      schlechtwetter: false
+    }
+  };
+  LOHNGRUPPEN.spedition = { stand: 'ab 1.4.2026', stufen: ['bis 2 Jahre im Betrieb', 'über 2 bis 5 Jahre', 'über 5 bis 10 Jahre', 'über 10 bis 15 Jahre', 'über 15 bis 20 Jahre', 'über 20 Jahre'], schwellen: [2, 5, 10, 15, 20], eintritt: true, teiler: 166.71, gruppen: [
+    { id: '1', m: true, name: 'Gruppe 1: Kraftfahrer, Packmeister (Möbel, Schwergewicht), Stapler über 20 t', l: [2687.85, 2687.85, 2709.79, 2751.54, 2824.36, 2892.31] },
+    { id: '2', m: true, name: 'Gruppe 2: Lkw-Fahrer, Magazinmeister, Teamleiter', l: [2641.20, 2641.20, 2665.61, 2709.79, 2771.15, 2843.15] },
+    { id: '3', m: true, name: 'Gruppe 3: Pkw-Fahrer, Stapler bis 20 t, Platzmeister, Kommissionierer, Hochregalfahrer', l: [2592.98, 2592.98, 2611.77, 2653.57, 2720.60, 2788.38] },
+    { id: '4', m: true, name: 'Gruppe 4: Speditions-, Transport- und Logistikarbeiter, Elektrokarren', l: [2408.10, 2408.10, 2426.15, 2463.07, 2520.18, 2580.62] },
+    { id: '5', m: true, name: 'Gruppe 5: einfache Lagerarbeit, Packen bis 12 kg, Förderband, Paketdienst, Portier, Reinigung', l: [2344.41, 2344.41, 2365.70, 2395.92, 2452.26, 2520.18] },
+    { id: '6', m: true, name: 'Gruppe 6: Möbelarbeiter', l: [2516.56, 2516.56, 2534.61, 2571.51, 2628.64, 2689.06] },
+    { id: '7', m: true, name: 'Gruppe 7: Fachkraft mit Lehrabschluss im Beruf, Berufskraftfahrer mit Lehre, Gefahrgut-Fahrer', l: [2730.45, 2730.45, 2751.54, 2793.20, 2869.16, 2941.91] },
+    { id: 'L1', m: true, lehrling: true, nur: ['lkw', 'lager', 'flughafen'], name: 'Lehrling, 1. Lehrjahr', l: [931.23, 931.23, 931.23, 931.23, 931.23, 931.23] },
+    { id: 'L2', m: true, lehrling: true, nur: ['lkw', 'lager', 'flughafen'], name: 'Lehrling, 2. Lehrjahr', l: [1195.79, 1195.79, 1195.79, 1195.79, 1195.79, 1195.79] },
+    { id: 'L3', m: true, lehrling: true, nur: ['lkw', 'lager', 'flughafen'], name: 'Lehrling, 3. Lehrjahr', l: [1534.42, 1534.42, 1534.42, 1534.42, 1534.42, 1534.42] },
+    { id: 'L4', m: true, lehrling: true, nur: ['lkw', 'lager', 'flughafen'], name: 'Lehrling, 4. Lehrjahr (Doppellehre)', l: [2326.51, 2326.51, 2326.51, 2326.51, 2326.51, 2326.51] }
+  ] };
+  PAKETE.spedition_ang = {
+    name: 'Büro: Spedition und Logistik (Angestellte)',
+    hinweis: 'KV für Angestellte in Spedition und Logistik, ab 1.4.2026 (Quelle: wko.at). Normalarbeitszeit 38,5 Stunden pro Woche; von 38,5 bis 40 Stunden zuschlagsfreie Mehrarbeit. Überstunde = 1/155 des Monatsgehalts, 50 % (6 bis 22 Uhr), 100 % (22 bis 6 Uhr, Sonn- und Feiertag): die App rechnet mit 50 %. Feiertagsarbeit: Zuschlag in Freizeit (ab 2 Stunden 50 %). Die Stufe hängt von Kriterien ab (z. B. Dienstjahre, Schulungen, Funktionen): bitte laut Lohnzettel wählen. Inland-Dienstreise: Tagesgeld 30 €, Nächtigung 17 €. Verfall von Überstunden und Reisekosten: 3 Monate.',
+    pruefen: true,
+    werte: {
+      diaeten: { modell: 'aus', satz: 0, maxStd: null, minStd: 0, vorschlag: 'anwesenheit', stufen: [] },
+      ueberstunden: { modell: 'monat', wochenStd: 38.5, diffMehrBis: 40, tagesGrenze: null, zuschlagPct: 50, ueberTeiler: 155 },
+      stundenlohn: null, betriebFrei: 'urlaub',
+      zuschlag: { art: 'kv', sa: 0, so: 0, ft: 0 },
+      schlechtwetter: false
+    }
+  };
+  LOHNGRUPPEN.spedition_ang = { stand: 'ab 1.4.2026', stufen: ['Stufe I (Einstieg)', 'Stufe II', 'Stufe III', 'Stufe IV'], teiler: 166.71, gruppen: [
+    { id: 'A', m: true, name: 'Gruppe A: Tätigkeiten nach Anweisung in einem abgegrenzten Bereich', l: [2352.50, 2491.90, 2697.80, 2885.80] },
+    { id: 'B', m: true, name: 'Gruppe B: qualifizierte oder leitende Tätigkeiten nach allgemeinen Richtlinien (z. B. Disposition, Speditionskaufmann)', l: [2738.10, 2989.00, 3272.70, 3565.50] },
+    { id: 'C', m: true, name: 'Gruppe C: verantwortungsvolle oder leitende Tätigkeit mit besonderen Fachkenntnissen', l: [3345.10, 3636.80, 3999.60, 4364.80] },
+    { id: 'D', m: true, name: 'Gruppe D: leitende Position mit maßgeblichem Einfluss auf das Unternehmen', l: [4066.10, 4571.70, 4934.10, 5368.70] },
+    { id: 'L1', m: true, lehrling: true, name: 'Lehrling, 1. Lehrjahr', l: [1000, 1000, 1000, 1000] },
+    { id: 'L2', m: true, lehrling: true, name: 'Lehrling, 2. Lehrjahr', l: [1220, 1220, 1220, 1220] },
+    { id: 'L3', m: true, lehrling: true, name: 'Lehrling, 3. Lehrjahr', l: [1560, 1560, 1560, 1560] },
+    { id: 'L4', m: true, lehrling: true, name: 'Lehrling, 4. Lehrjahr', l: [2352.50, 2352.50, 2352.50, 2352.50] }
+  ] };
+
+  BERUFE.flughafen = { name: 'Flughafen und Luftfahrt', paket: 'flughafen', kvs: ['flughafen', 'flughafen_k', 'flughafen_ang', 'airline_ang', 'spedition', 'spedition_ang', 'eigen'], einfach: true, diaeten: false, sw: false, b: { fahrzeug: false, kunden: false, praemien: true },
+    arten: {
+      boden: { name: 'Bodenabfertigung (Gepäck, Fracht, Vorfeld, Flugzeug schleppen)', b: { fahrzeug: false, kunden: false, praemien: true } },
+      sicherheit: { name: 'Sicherheitskontrolle', b: { fahrzeug: false, kunden: false, praemien: true } },
+      passage: { name: 'Passage, Check-in, Gate, Ground Hostess', kv: 'flughafen_ang', b: { fahrzeug: false, kunden: false, praemien: true } },
+      operations: { name: 'Operations, Load Control, Dispatch, Büro', kv: 'flughafen_ang', b: { fahrzeug: false, kunden: false, praemien: true } },
+      fahrer: { name: 'Fahrer am Flughafen (Vorfeldbus, Catering, Enteisung)', b: { fahrzeug: false, kunden: false, praemien: true } },
+      technik: { name: 'Technik und Werkstatt (Facharbeiter, Flugzeugtechnik)', b: { fahrzeug: false, kunden: false, praemien: true } },
+      feuerwehr: { name: 'Flughafenfeuerwehr und Sanitätsdienst', b: { fahrzeug: false, kunden: false, praemien: true } },
+      reinigung: { name: 'Reinigung, PRM-Service (Hilfe für Reisende)', b: { fahrzeug: false, kunden: false, praemien: true } },
+      airline: { name: 'Bei einer ausländischen Fluggesellschaft (Verkauf, Abfertigung, Technik)', kv: 'airline_ang', b: { fahrzeug: false, kunden: false, praemien: true } },
+      fracht: { name: 'Luftfracht bei einer Spedition (Lager, Umschlag)', kv: 'spedition', b: { fahrzeug: false, kunden: false, praemien: true } },
+      lehrling: { name: 'Lehrling am Flughafen', b: { fahrzeug: false, kunden: false, praemien: true } }
+    } };
+  BERUFE.security.arten.flughafen.kv = 'flughafen'; BERUFE.security.kvs.splice(1, 0, 'flughafen', 'flughafen_k');
+  ['lkw', 'lager', 'klein'].forEach(function (b) { var k = BERUFE[b].kvs, i = k.indexOf('klein') >= 0 && b !== 'klein' ? k.indexOf('klein') + 1 : 1; k.splice(i, 0, 'spedition'); });
+  ['buero', 'aussendienst'].forEach(function (b) { var k = BERUFE[b].kvs, i = k.indexOf('gueter_ang') + 1; k.splice(i, 0, 'spedition_ang', 'flughafen_ang', 'airline_ang'); });
+  BERUFE.bus.kvs.splice(BERUFE.bus.kvs.indexOf('eigen'), 0, 'flughafen', 'flughafen_k');
+
   // Sonderzahlungen laut Kollektivvertrag (Urlaubszuschuss u, Weihnachtsremuneration w), nur wo die Regel aus einer geprüften Quelle stammt (Stand 5.12.2026).
   // e: woche (f Wochenlöhne), monat (f Monatslöhne/-gehälter), std39 (f Stundenlöhne je 39 Stunden im Jahr), stdWoche (f Stundenlöhne je Woche), pctJahr (f vom Jahresbrutto), buak (läuft über die BUAK).
   // plus: Zuschlag; ist: der KV rechnet ausdrücklich mit dem tatsächlichen Lohn (sonst mit dem KV-Lohn als Untergrenze); von/vj/mon: Anspruchszeitraum (vj = beginnt im Vorjahr, mon = Monate, Standard 12);
   // faellig: Fälligkeit; f1: Betrag im ersten Dienstjahr; bl: abweichend je Bundesland. Quellen: wko.at, linda.lindeverlag.at, Kollektivverträge selbst (siehe url).
   var KV_SONDER = {
+    flughafen: {"q":"KV Arbeiter öffentlicher Flughafen 2026, Sonderzahlungen (je ein Monatsgrundlohn = 173 Stunden)","url":"https://www.vida.at/content/dam/vida/downloads/kv-verträge/luft-schiffverkehr/2026/KV-Luftfahrt-Flughafen-Arbeiter-2026.pdf","u":{"e":"monat","f":1,"monStd":173,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"monStd":173,"faellig":"10-31","von":"01-01"}},
+    flughafen_k: {"q":"KV Arbeiter öffentlicher Flughafen 2026, Sonderzahlungen (je ein Monatsgrundlohn = 173 Stunden)","url":"https://www.vida.at/content/dam/vida/downloads/kv-verträge/luft-schiffverkehr/2026/KV-Luftfahrt-Flughafen-Arbeiter-2026.pdf","u":{"e":"monat","f":1,"monStd":173,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"monStd":173,"faellig":"10-31","von":"01-01"}},
+    flughafen_ang: {"q":"KV Angestellte der öffentlichen Flughäfen 2026, XII (Juni- und Oktobergehalt)","url":"https://www.gpa.at/content/dam/gpa/downloads/kollektivvertrag/verkehr/öffentliche-flughäfen/2026/Flughafen%202026%20Mai_netz_06Mai2026.pdf","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"10-31","von":"01-01"}},
+    airline_ang: {"q":"KV ausländische Luftverkehrsgesellschaften 2026","url":"https://www.wko.at/kollektivvertrag/kv-auslaendische-luftverkehrsgesellschaften-2026","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"11-30","von":"01-01"}},
+    spedition: {"q":"KV Arbeiter Speditions- und Lagereibetriebe 2026, Art. XIII (Monatslohn + 24 %)","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-speditionen-lagereibetriebe-arbeiter-2026","u":{"e":"monat","f":1,"plus":0.24,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"plus":0.24,"faellig":"11-30","von":"01-01"}},
+    spedition_ang: {"q":"KV Angestellte Spedition und Logistik 2026, § 15","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-spedition-und-logistik-angestellte-2026","u":{"e":"monat","f":1,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"monat","f":1,"ist":true,"faellig":"11-30","von":"01-01"}},
     gueter: {"q":"KV Güterbeförderung Arbeiter 2026, Art. XIII","url":"https://www.wko.at/kollektivvertrag/kollektivvertrag-gueterbefoerderungsgewerbe-2026","u":{"e":"woche","f":4.33,"plus":0.25,"faellig":"06-01","von":"06-01","vj":true},"w":{"e":"woche","f":4.33,"plus":0.25,"faellig":"12-01","von":"12-01","vj":true}},
     klein: {"q":"KV Kleintransportgewerbe Arbeiter 2026, Art. XIII","url":"https://linda.lindeverlag.at/Dokument/630526/","u":{"e":"monat","f":1,"faellig":"07-01","von":"07-01","vj":true},"w":{"e":"monat","f":1,"faellig":"12-01","von":"12-01","vj":true}},
     handel_arb: {"q":"KV Handel Arbeiter 2026, D und E","url":"https://linda.lindeverlag.at/Dokument/622692/","u":{"e":"woche","f":4.33,"ist":true,"faellig":"06-30","von":"01-01"},"w":{"e":"woche","f":4.33,"ist":true,"faellig":"12-01","von":"01-01"}},
@@ -4117,7 +4271,7 @@
     var u = w.ueberstunden || {}, ws = wochenStd(u) > 0 ? wochenStd(u) : 40, plus = r.plus || 0, kl = kvLohn(w, stich);
     function betrag(std, monat) { // Einheit und Betrag für ein ganzes Jahr
       if (!(std > 0) && !(monat > 0)) return null;
-      var mo = monat > 0 ? monat : std * ws * 4.33, wo = monat > 0 ? monat / 4.33 : std * ws, st = std > 0 ? std : monat / (ws * 4.33), e = null, n = null;
+      var mo = monat > 0 ? monat : std * (r.monStd || ws * 4.33), wo = monat > 0 ? monat / 4.33 : std * ws, st = std > 0 ? std : monat / (ws * 4.33), e = null, n = null;
       if (r.e === 'woche') { e = r2(wo); n = f * wo; } else if (r.e === 'monat') { e = r2(mo); n = f * mo; } else if (r.e === 'std39') { e = r2(st); n = f * (ws * 52 / 39) * st; } else if (r.e === 'stdWoche') { e = r2(st); n = f * 52 * st; } else if (r.e === 'pctJahr') { e = r2(mo); n = f * 12 * mo; }
       if (n === null) return null; var voll = r2(n * (1 + plus)); return { einheit: e, voll: voll, soll: r2(voll * anteil) };
     }
