@@ -2755,6 +2755,7 @@
     var w = wAt(todayISO()), bs = E.bausteine(w), c = miaCfg(), out = [], pk = miaPrevKey();
     if (ui.fbNeu && ui.fbNeu.length) out.push({ k: 'fberledigt', text: 'Gute Nachricht: Deine Meldung an den Entwickler ist erledigt. Danke fürs Melden!' });
     if (ui.neueVersion) out.push({ k: 'update', text: updateTage() >= 2 ? abw1('Deine App ist seit {0} Tagen nicht auf dem neuesten Stand. Dadurch fehlen dir Verbesserungen und Korrekturen, und Berechnungen können veraltet sein. Bitte jetzt aktualisieren, deine Einträge bleiben erhalten.', [Math.floor(updateTage())]) : 'Es gibt eine neue Version der App. Soll ich sie jetzt laden? Deine Einträge bleiben erhalten.' });
+    try { lzStartErgebnis(out); } catch (e) { }
     var wL = wAt(todayISO()), lL = landAT();
     if (wL && wL.paket && lL && !kvPasstLand(wL.paket, lL)) out.push({ k: 'kvland', text: abw1('Dein Kollektivvertrag ({0}) gilt für ein anderes Bundesland als dein Arbeitsort ({1}). Die Löhne sind je Bundesland verschieden. Soll ich dir zeigen, wo du ihn änderst?', [PAKET_KURZ[wL.paket] || (E.PAKETE[wL.paket] && E.PAKETE[wL.paket].name) || '', E.LAENDER_AT[lL]]) });
     else if (wL && wL.paket && lL && !E.kvLand(wL.paket)) { var eig = ((E.BERUFE[wL.beruf] || {}).kvs || []).filter(function (k) { var x = E.kvLand(k); return x && x.indexOf(lL) >= 0 && k.indexOf(wL.paket + '_') === 0; })[0]; if (eig) out.push({ k: 'kvland', text: abw1('Für dein Bundesland ({1}) gibt es einen eigenen Kollektivvertrag ({0}). Soll ich dir zeigen, wo du ihn änderst?', [PAKET_KURZ[eig] || E.PAKETE[eig].name, E.LAENDER_AT[lL]]) }); }
@@ -2794,7 +2795,7 @@
     if (newsCfg().an === undefined && !mitHelfenFaellig() && (data.profil && data.profil.tourDone) && Object.keys(data.days).length >= 3) out.push({ k: 'newsfrage', text: 'Soll ich dir Neuigkeiten zur App sagen, zum Beispiel neue Funktionen oder was sich Tester gewünscht haben? Wie oft, kannst du jederzeit im Profil ändern.' });
     if (newsDue()) out.push({ k: 'news_' + newsUnseen()[0].id, text: newsUnseen()[0].text });
     var nTage = Object.keys(data.days).length;
-    if (!nTage) out = out.filter(function (x) { return ['fberledigt', 'update', 'tag'].indexOf(x.k) >= 0; }); // Erst der erste Tag, alles andere danach
+    if (!nTage) out = out.filter(function (x) { return ['fberledigt', 'update', 'lzergebnis', 'tag'].indexOf(x.k) >= 0; }); // Erst der erste Tag, alles andere danach
     else {
       out = out.filter(function (x) { return !((x.k === 'schnellneu' && nTage < 3) || (x.k === 'assist' && nTage < 2) || (x.k === 'lzeinst' && nTage < 2)); });
       var lo = out.filter(function (x) { return x.k === 'lohn'; })[0]; if (lo) { out.splice(out.indexOf(lo), 1); out.unshift(lo); } // Lohn ist das Wichtigste für den Vergleich
@@ -2886,6 +2887,7 @@
     if (k === 'landfrage' || k === 'kvland') { show('einstellungen'); setTimeout(function () { var e2 = k === 'kvland' ? $('#s-beruf') : $('#s-land'); if (e2) { e2.scrollIntoView({ behavior: 'smooth', block: 'center' }); (k === 'kvland' ? e2 : e2.closest('.field')).classList.add('mia-treffer'); setTimeout(function () { (k === 'kvland' ? e2 : e2.closest('.field')).classList.remove('mia-treffer'); }, 3200); } }, 250); return; }
     if (k === 'schnellneu') { var ps = data.profil || (data.profil = {}); ps.sqHinweis = true; save(); show('einstellungen'); setTimeout(function () { var e2 = $('#s-eingabe'); if (e2) { e2.scrollIntoView({ behavior: 'smooth', block: 'center' }); e2.classList.add('mia-treffer'); setTimeout(function () { e2.classList.remove('mia-treffer'); }, 3000); } }, 250); return; }
     if (k.indexOf('mutter_') === 0) { muMiaGo(k); return; }
+    if (k === 'lzergebnis') { var pz = data.profil || (data.profil = {}); pz.lzStartErgOk = true; save(); show('einstellungen'); setTimeout(function () { var e2 = $('#s-lgbox') && !$('#s-lgbox').hidden ? $('#s-lgbox') : $('#s-lohn'); if (e2) { e2.scrollIntoView({ behavior: 'smooth', block: 'center' }); var fd = e2.closest('.field') || e2; fd.classList.add('mia-treffer'); setTimeout(function () { fd.classList.remove('mia-treffer'); }, 2500); } }, 350); return; }
     if (k === 'jugendgeb') { var pj = data.profil || (data.profil = {}); pj.jugGebNein = true; save(); show('einstellungen'); setTimeout(function () { var e2 = $('#s-geb'); if (e2) { e2.scrollIntoView({ behavior: 'smooth', block: 'center' }); var fd = e2.closest('.field'); if (fd) { fd.classList.add('mia-treffer'); setTimeout(function () { fd.classList.remove('mia-treffer'); }, 2500); } } }, 200); return; }
     if (k.indexOf('kvneu_') === 0) { kvUebernehmen(k.slice(6)); return; }
     if (k.indexOf('unterkv_') === 0) { show('einstellungen'); setTimeout(function () { var el = $('#s-kvwarn'); if (el && !el.hidden) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 200); return; }
@@ -3381,7 +3383,7 @@
   function syncWartet() { try { if (localStorage.getItem('stundenchecker.probe.active') === '1') return false; } catch (e) { } if (window.StundenSync) return !!(StundenSync.laedt && StundenSync.laedt()); var c = window.FIREBASE_CONFIG; return !!(c && c.apiKey && !/HIER/.test(c.apiKey) && window.firebase); } // Anmeldung startet erst nach app.js: dann trotzdem warten
   function wzNeeds() { return data.settings.length === 0 && Object.keys(data.days).length === 0 && !ui.wizDismissed; }
   function wzOpen(mode, ab) {
-    var cur = mode === 'change' ? wAt(ab) : null, w = { mode: mode, ab: ab, cStat: mode === 'start', cMia: mode === 'start', step: 'beruf', hist: [], beruf: null, art: null, b: { fahrzeug: true, kunden: true, praemien: true }, diaeten: true, sw: false, paket: 'gueter', eintritt: '', lohn: '', wochen: '', dsatz: '' };
+    var cur = mode === 'change' ? wAt(ab) : null, w = { mode: mode, ab: ab, cStat: mode === 'start', cMia: mode === 'start', step: mode === 'start' ? 'lzstart' : 'beruf', hist: [], beruf: null, art: null, b: { fahrzeug: true, kunden: true, praemien: true }, diaeten: true, sw: false, paket: 'gueter', eintritt: '', lohn: '', wochen: '', dsatz: '' };
     if (cur) {
       w.beruf = cur.beruf || null; w.art = cur.art || null; var bb = E.bausteine(cur); w.b = { fahrzeug: bb.fahrzeug, kunden: bb.kunden, praemien: bb.praemien, dienste: bb.dienste, bericht: bb.bericht, homeoffice: bb.homeoffice };
       w.diaeten = cur.diaeten.modell !== 'aus'; w.sw = !!cur.schlechtwetter; w.paket = cur.paket || 'gueter'; w.kvGewaehlt = !!cur.paket; w.bl = (data.profil && data.profil.bl) || '';
@@ -3659,6 +3661,7 @@
     if (w.mode === 'start') { if (!data.profil) data.profil = {}; data.profil.consent = { statistik: !!w.cStat, miaFragen: !!w.cMia }; if (!w.cStat && !w.cMia) data.profil.mithelfenNein = true; /* ein bewusstes Nein im ersten Dialog bleibt ein Nein */ }
     save(); ui.setKey = ab; var start = w.mode === 'start';
     if (w.kvFremd && w.kvAusLz && E.PAKETE[set.paket]) akNotiz('kv', E.PAKETE[set.paket].name, (set.art && E.BERUFE[set.beruf] && E.BERUFE[set.beruf].arten && E.BERUFE[set.beruf].arten[set.art] ? E.BERUFE[set.beruf].arten[set.art].name + ' · ' : '') + ((E.BERUFE[set.beruf] || {}).name || ''));
+    if (start && w.lzLern) { if (!data.profil) data.profil = {}; data.profil.lzStartErg = todayISO(); save(); } // Mia sagt gleich, ob der Lohn zum Kollektivvertrag passt
     if (w.lzLern) lzLernen(w.lzLern.lines, w.lzLern.k, null, (set.beruf || '') + ':' + (set.art || '') + ' ' + set.paket + (set.lg ? ' ' + set.lg : '')); // was am Ende gewählt wurde
     if (start && data.profil && data.profil.consent) { try { window.StundenInsights.push(true); } catch (e) {} }
     wzClose(false); ui.miaAuto = false; renderMia(); miaAuto();
@@ -3834,15 +3837,17 @@
     var shown = Math.min(i, 3) + (w.step === 'art' ? 0 : 1) + (i > 1 ? -1 : 0); // Schritt 1 (Beruf+Art), 2, 3, 4
     var einf = E.BERUFE[w.beruf] && E.BERUFE[w.beruf].einfach;
     var off = w.mode === 'start' ? 1 : 0, num = w.step === 'mia' ? 1 : (w.step === 'beruf' || w.step === 'art' ? 1 : w.step === 'bausteine' ? 2 : w.step === 'kv' ? 3 : 4) + off;
-    if (w.mode === 'start') { nSteps = !w.beruf || (E.BERUFE[w.beruf] && E.BERUFE[w.beruf].arten) ? 2 : 1; num = w.step === 'art' ? 2 : w.step === 'lzhinweis' ? nSteps : 1; }
-    var say = { mia: 'Hallo! Wen möchtest du an deiner Seite haben?', beruf: w.mode === 'start' ? 'Hallo! Nur eine Frage, dann kannst du loslegen: Was machst du?' : 'Damit ich alles passend einrichte: Was machst du?', art: 'Noch eine Frage, dann weiß ich es.', bausteine: 'Sag mir, was du aufzeichnen willst. Den Rest blende ich aus.', kv: 'Der Kollektivvertrag steht auf deinem Lohnzettel.', lohn: (gehaltKv(w.paket) ? 'Fast fertig. Jetzt noch dein Gehalt.' : 'Fast fertig. Jetzt noch dein Lohn.') }[w.step] || '';
+    if (w.mode === 'start') { nSteps = (!w.beruf || (E.BERUFE[w.beruf] && E.BERUFE[w.beruf].arten) ? 2 : 1) + 1; num = w.step === 'lzstart' ? 1 : w.step === 'art' ? 3 : w.step === 'lzhinweis' ? nSteps : 2; }
+    var say = { lzstart: 'Hallo! Am schnellsten geht es mit deinem Lohnzettel. Dann trage ich fast alles für dich ein.', mia: 'Hallo! Wen möchtest du an deiner Seite haben?', beruf: w.mode === 'start' ? (w.hist.indexOf('lzstart') >= 0 ? 'Nur noch eine Frage, dann kannst du loslegen: Was machst du?' : 'Hallo! Nur eine Frage, dann kannst du loslegen: Was machst du?') : 'Damit ich alles passend einrichte: Was machst du?', art: 'Noch eine Frage, dann weiß ich es.', bausteine: 'Sag mir, was du aufzeichnen willst. Den Rest blende ich aus.', kv: 'Der Kollektivvertrag steht auf deinem Lohnzettel.', lohn: (gehaltKv(w.paket) ? 'Fast fertig. Jetzt noch dein Gehalt.' : 'Fast fertig. Jetzt noch dein Lohn.') }[w.step] || '';
     var wo = E.BERUFE[w.beruf] ? miaOutfit(w.beruf, w.art) : [];
     var sc = ''; // keine Fahrzeug-Szene mehr: nur Mia
     if (sc) html += '<div class="wzscene">' + sc + '<div class="wzsay">' + esc(say) + '</div></div>';
     else html += '<div class="wzmia">' + miaSvg(w.mia === 'm' ? 'm' : 'w', wo, '') + '<div class="wzsay">' + esc(say) + '</div></div>';
-    html += '<p class="wzstep"><span>Schritt ' + num + ' von ' + nSteps + '</span>' + (w.mode === 'change' ? '<span> · gilt ab ' + esc(fmtDate(w.ab)) + '</span>' : '') + (w.step === 'lzhinweis' ? '' : w.step === 'mia' || w.step === 'bausteine' ? '<span class="need opt">Optional</span>' : '<span class="need must">Unbedingt nötig</span>') + '</p>';
-    if (w.step === 'beruf') {
-      html += '<h3>Was machst du beruflich?</h3><div class="field"><label for="wz-such">Beruf suchen (optional)</label><input type="search" id="wz-such" maxlength="40" autocomplete="off" placeholder="zum Beispiel Spengler, Koch, Lkw"><div id="wz-sres" class="wzlist"></div></div><div class="btns"><button type="button" class="btn" id="wz-scan">Mit Lohnzettel einrichten (optional)</button></div><div class="wzlist">' + berufeSortiert().filter(function (k) { return !E.BERUFE[k].verborgen || w.beruf === k; }).map(function (k) { return '<button type="button" class="btn wzopt' + (w.beruf === k ? ' on' : '') + '" data-wb="' + k + '">' + esc(E.BERUFE[k].name) + '</button>'; }).join('') + '</div>' +
+    html += '<p class="wzstep"><span>Schritt ' + num + ' von ' + nSteps + '</span>' + (w.mode === 'change' ? '<span> · gilt ab ' + esc(fmtDate(w.ab)) + '</span>' : '') + (w.step === 'lzhinweis' ? '' : w.step === 'mia' || w.step === 'bausteine' || w.step === 'lzstart' ? '<span class="need opt">Optional</span>' : '<span class="need must">Unbedingt nötig</span>') + '</p>';
+    if (w.step === 'lzstart') {
+      html += '<h3>Hast du einen Lohnzettel?</h3><p class="hint">Ich erkenne darauf Beruf, Kollektivvertrag, Einstufung und Lohn und trage sie für dich ein. Danach prüfe ich gleich, ob dein Lohn zum Kollektivvertrag passt.</p><div class="btns wzlzstart"><button type="button" class="btn primary" id="wz-lzja">Lohnzettel einlesen (Foto oder PDF)</button></div><p class="hint">Das Bild und die Datei bleiben auf deinem Handy. Du kannst den Lohnzettel auch später einlesen.</p>';
+    } else if (w.step === 'beruf') {
+      html += '<h3>Was machst du beruflich?</h3><div class="field"><label for="wz-such">Beruf suchen (optional)</label><input type="search" id="wz-such" maxlength="40" autocomplete="off" placeholder="zum Beispiel Spengler, Koch, Lkw"><div id="wz-sres" class="wzlist"></div></div>' + (w.scan ? '' : '<div class="btns"><button type="button" class="btn" id="wz-scan">Mit Lohnzettel einrichten (optional)</button></div>') + '<div class="wzlist">' + berufeSortiert().filter(function (k) { return !E.BERUFE[k].verborgen || w.beruf === k; }).map(function (k) { return '<button type="button" class="btn wzopt' + (w.beruf === k ? ' on' : '') + '" data-wb="' + k + '">' + esc(E.BERUFE[k].name) + '</button>'; }).join('') + '</div>' +
         (w.mode === 'start' ? '<label class="check wzhelp"><input type="checkbox" data-wfc="beide"' + (w.cStat ? ' checked' : '') + '><span>Anonym mithelfen, die App besser zu machen (optional). Keine Namen, kein Lohn.</span></label>' : '') +
         '<details class="wzfehlt"><summary>Mein Beruf ist nicht dabei</summary><div class="field"><label for="wz-bf">Welcher Beruf fehlt, und was brauchst du dafür?</label><textarea id="wz-bf" rows="3" maxlength="600"></textarea></div><button type="button" class="btn" data-wbf="1">Senden</button><p class="hint">Bis dahin passt „Etwas anderes“. Mia schlägt dir später etwas Passendes vor.</p></details>';
     } else if (w.step === 'art') {
@@ -3900,7 +3905,7 @@
         '<p class="hint">Fehlt dir noch etwas? Kein Problem: Du kannst schon starten und alles später in den Einstellungen nachtragen. Die App rechnet dann auch deine bisherigen Tage damit neu.</p>';
     }
     var canNext = (w.step === 'beruf' && w.beruf) || (w.step === 'art' && w.art) || w.step === 'bausteine' || w.step === 'kv' || w.step === 'lohn' || w.step === 'mia' || w.step === 'lzhinweis';
-    html += '<div class="btns">' + '<button type="button" class="btn primary" id="wz-next"' + (canNext ? '' : ' disabled') + '>' + (w.step === 'lohn' ? 'Fertig' : 'Weiter') + '</button>' +
+    html += '<div class="btns">' + (w.step === 'lzstart' ? '<button type="button" class="btn" id="wz-lznein">Ohne Lohnzettel weiter</button>' : '<button type="button" class="btn primary" id="wz-next"' + (canNext ? '' : ' disabled') + '>' + (w.step === 'lohn' ? 'Fertig' : 'Weiter') + '</button>') +
       '<button type="button" class="btn" id="wz-back">' + (w.hist.length ? 'Zurück' : (w.mode === 'start' ? 'Später' : 'Abbrechen')) + '</button></div>';
     el.innerHTML = html;
   }
@@ -3927,6 +3932,7 @@
       if (t.dataset.wm) { w.mia = t.dataset.wm; wzRender(); return; }
       if (t.dataset.wk) { wzKvWechsel(w, t.dataset.wk); wzRender(); return; }
       if (t.id === 'wz-scan') { lzUi.modus = 'einr'; lzOpen(); return; }
+      if (t.id === 'wz-lzja' || t.id === 'wz-lznein') { w.hist.push('lzstart'); w.step = 'beruf'; wzRender(); if (t.id === 'wz-lzja') { ins('start_lz'); lzUi.modus = 'einr'; lzOpen(); } else ins('start_ohne_lz'); return; }
       if (t.id === 'wz-next') { wzNext(); return; }
       if (t.id === 'wz-back') { wzBack(); return; }
     });
@@ -6164,6 +6170,18 @@
     if (pv && pv.status === 'arbeit' && pv.von && pv.bis && v0 != null) { var pa = E.toMin(pv.von), pb = E.toMin(pv.bis); if (pa != null && pb != null) { var endeV = pb <= pa ? pb : pb - 1440; ruhe = v0 - endeV; } }
     return E.kjbgTag(geb, ds, d, r.nettoMin || 0, woche, ruhe, w && w.beruf);
   }
+  function lzStartErgebnis(out) { // nach dem Einrichten mit Lohnzettel: gleich der erste Vergleich mit dem Kollektivvertrag
+    var p = data.profil || {}, w = wAt(todayISO()); if (!p.lzStartErg || p.lzStartErgOk || !w) return;
+    var u = unterKvTexte(w, todayISO()), kl = E.kvLohn(w, todayISO()), lo = +w.monatslohn > 0 ? +w.monatslohn : +w.stundenlohn;
+    if (u.length) out.push({ k: 'lzergebnis', stufe: 'wichtig', text: abwLab('Ich habe deinen Lohnzettel gleich mit dem Kollektivvertrag verglichen.') + ' ' + u.join(' ') });
+    else if (kl && lo > 0) out.push({ k: 'lzergebnis', text: abw1('Ich habe deinen Lohnzettel gleich mit dem Kollektivvertrag verglichen: Dein Lohn liegt nicht unter dem Mindestlohn deiner Lohngruppe ({0}). Bitte schau kurz, ob ich alles richtig erkannt habe.', [eur.format(+w.monatslohn > 0 && kl.mon ? kl.mon : kl.std)]) });
+    else if (w.lg && lo > 0) { // Gruppe bekannt, Stufe nicht: gegen die niedrigste Stufe der Gruppe prüfen (jede Stufe liegt darüber)
+      var k0 = E.kvLohn(Object.assign({}, w, { ls: 0 }), todayISO()), mn = k0 ? (+w.monatslohn > 0 && k0.mon ? k0.mon : k0.std) : 0;
+      if (mn && lo < mn - 0.005) out.push({ k: 'lzergebnis', stufe: 'wichtig', text: abw1('Ich habe deinen Lohnzettel gleich mit dem Kollektivvertrag verglichen: Dein Lohn ({0}) liegt sogar unter dem niedrigsten Betrag deiner Einstufung ({1}). Prüfe deine Einstufung und deinen Lohnzettel. Stimmt beides, frag bei der Arbeiterkammer nach.', [eur.format(lo), eur.format(mn)]) });
+      else out.push({ k: 'lzergebnis', text: 'Deine Einstufung habe ich erkannt, aber nicht deine Stufe (zum Beispiel Berufsjahre). Wähle sie in den Einstellungen, dann vergleiche ich deinen Lohn genau mit dem Kollektivvertrag.' });
+    }
+    else out.push({ k: 'lzergebnis', text: 'Ich habe von deinem Lohnzettel eingetragen, was ich erkennen konnte. Deine Lohngruppe konnte ich nicht sicher zuordnen. Wähle sie in den Einstellungen, dann vergleiche ich deinen Lohn mit dem Kollektivvertrag.' });
+  }
   function jugGebFrage(out) { // Lehrlinge ohne Geburtsdatum: optional nachfragen, damit der Jugendschutz geprüft werden kann
     var p = data.profil || {}, w = wAt(todayISO()); if (p.geb || p.jugGebNein || !w) return;
     var lg = E.lgFuer(E.LOHNGRUPPEN[w.paket], w.gueltigAb), g = lg && w.lg ? lg.gruppen.filter(function (x) { return x.id === w.lg; })[0] : null;
@@ -7304,7 +7322,7 @@
       w.scan = { k: k, tr: tr }; w.scanDone = false; lzVorlageMerken(); lzClose();
       var bv = lzBerufVorschlag(k, tr);
       if (bv) { wzSetBeruf(bv.b); if (bv.a) wzSetArt(bv.a); wzRender(); toast(abw1('Erkannt: {0}. Stimmt das, tippe auf Weiter.', [bv.name]), 6000); }
-      else toast('Gemerkt. Ich trage alles ein, sobald du deinen Beruf gewählt hast.', 5000);
+      else { wzRender(); toast('Gemerkt. Ich trage alles ein, sobald du deinen Beruf gewählt hast.', 5000); }
       return;
     }
     var ok = lzAnwenden(w, k, tr); lzVorlageMerken();
