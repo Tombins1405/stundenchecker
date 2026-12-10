@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261210200631">
+<link rel="stylesheet" href="style.css?v=20261210212026">
 </head>
 <body>
 
@@ -158,6 +158,10 @@
       <p class="hint">Überstunden, die nicht ausbezahlt, sondern aufs Konto gebucht werden. Du sammelst sie zum Beispiel für den Winter. Wie viele Stunden in diesem Monat aufs Konto gebucht oder abgebaut wurden, trägst du im Monatsabgleich ein (Zeile „Zeitausgleich-Konto“). „Konto neu“ ist dein Stand danach.</p>
       <div id="k-za"></div>
     </div>
+    <div class="card" id="k-stat" hidden>
+      <h3 data-ico="bars">Abweichungen je Monat<button type="button" class="info" id="st-info" aria-label="Info"></button></h3>
+      <div id="k-stat-chart"></div>
+    </div>
     <div class="card">
       <h3 data-ico="flag">Festgehaltene Abweichungen</h3>
       <p class="hint">Hier bleibt jede Abweichung stehen, auch wenn deine Firma sie so handhabt. Du kannst die Liste kopieren und der Arbeiterkammer geben.</p>
@@ -266,8 +270,8 @@
       </div>
 
       <div class="field" id="e-frbox" hidden>
-        <label for="e-fv">Wie verrechnet die Firma diesen Tag?</label>
-        <select id="e-fv"><option value="">Wie in den Einstellungen</option><option value="bezahlt">Die Firma zahlt den Tag normal weiter</option><option value="za">Der Tag wird von meinem Zeitausgleich abgezogen</option><option value="unbezahlt">Der Tag ist unbezahlt</option><option value="offen">Weiß ich noch nicht</option></select>
+        <label for="e-fv">Wie geht deine Firma mit diesem Tag um?</label>
+        <select id="e-fv"><option value="">Wie in den Einstellungen</option><option value="bezahlt">Die Firma zahlt den Tag normal weiter</option><option value="urlaub">Der Tag wird von meinem Urlaub abgezogen</option><option value="za">Der Tag wird von meinem Zeitausgleich abgezogen</option><option value="unbezahlt">Der Tag ist unbezahlt</option><option value="offen">Weiß ich noch nicht</option></select>
       </div>
 
       <div id="e-work" class="view" style="gap:14px">
@@ -702,23 +706,43 @@
       </div>
       <label class="check" for="s-folge"><input type="checkbox" id="s-folge" data-path="folgemonat" data-type="bool"><span id="s-folge-t">Diäten und Überstunden werden erst im Folgemonat abgerechnet</span></label>
 
-      <h3 data-ico="home">Betrieb geschlossen</h3>
-      <div class="field"><label for="s-bf">Wie bezahlt deine Firma Tage, an denen der Betrieb geschlossen ist?</label>
+      <h3 data-ico="home">Betrieb geschlossen / Betriebsurlaub</h3>
+      <div class="field"><label for="s-bf">Wie geht deine Firma damit um?</label>
         <select id="s-bf" data-path="betriebFrei" data-type="text">
-          <option value="urlaub">Als Urlaub oder bezahlter freier Tag (Stunden werden gutgeschrieben)</option>
-          <option value="ueberstunden">Aus meinen Überstunden (Zeitausgleich): der Tag wird bezahlt, aber meine Überstunden werden weniger</option>
-        </select>
-        <small>Das betrifft die Tage mit dem Status „Betrieb geschlossen / Betriebsurlaub“. Schau auf deinen Lohnzettel: Wenn der Tag unter „Lohn“ steht und deine Überstunden um 8 Stunden weniger sind, wird er aus den Überstunden bezahlt.</small></div>
-
-      <h3 data-ico="door">Freistellung (keine Arbeit)</h3>
-      <div class="field"><label for="s-fv">Wie verrechnet deine Firma Tage, an denen sie dich wegen fehlender Arbeit freistellt?</label>
-        <select id="s-fv" data-path="freiVerr" data-type="text">
           <option value="offen">Weiß ich noch nicht</option>
           <option value="bezahlt">Die Firma zahlt den Tag normal weiter</option>
+          <option value="urlaub">Der Tag wird von meinem Urlaub abgezogen</option>
           <option value="za">Der Tag wird von meinem Zeitausgleich abgezogen</option>
           <option value="unbezahlt">Der Tag ist unbezahlt</option>
         </select>
-        <small>Das betrifft Tage mit der Art „Keine Arbeit (von der Firma freigestellt)“. Schau auf deinen Lohnzettel: Steht der Tag unter „Lohn“ und deine Überstunden bleiben gleich, zahlt ihn die Firma weiter. Werden deine Überstunden um 8 Stunden weniger, wird er vom Zeitausgleich abgezogen. Steht er gar nicht drauf, ist er unbezahlt.</small></div>
+        <small>Das gilt für Tage mit der Art „Betrieb geschlossen / Betriebsurlaub“. Für einen einzelnen Tag kannst du es beim Tag anders wählen. So erkennst du es am Lohnzettel: Werden deine Urlaubstage weniger, ist es Urlaub. Werden deine Überstunden oder dein Zeitausgleich weniger, ist es Zeitausgleich. Steht der Tag gar nicht drauf, ist er unbezahlt. Laut Gesetz brauchen Urlaub und Zeitausgleich eine Vereinbarung mit dir. Ohne Vereinbarung ist so ein Tag bezahlt, ohne Abzug. Ich rechne beides: wie es deine Firma macht und wie es laut Gesetz wäre.</small></div>
+
+      <h3 data-ico="door">Keine Arbeit (von der Firma freigestellt)</h3>
+      <div class="field"><label for="s-fv">Wie geht deine Firma damit um?</label>
+        <select id="s-fv" data-path="freiVerr" data-type="text">
+          <option value="offen">Weiß ich noch nicht</option>
+          <option value="bezahlt">Die Firma zahlt den Tag normal weiter</option>
+          <option value="urlaub">Der Tag wird von meinem Urlaub abgezogen</option>
+          <option value="za">Der Tag wird von meinem Zeitausgleich abgezogen</option>
+          <option value="unbezahlt">Der Tag ist unbezahlt</option>
+        </select>
+        <small>Das gilt für Tage mit der Art „Keine Arbeit (von der Firma freigestellt)“. Für einen einzelnen Tag kannst du es beim Tag anders wählen. So erkennst du es am Lohnzettel: Werden deine Urlaubstage weniger, ist es Urlaub. Werden deine Überstunden oder dein Zeitausgleich weniger, ist es Zeitausgleich. Steht der Tag gar nicht drauf, ist er unbezahlt. Laut Gesetz brauchen Urlaub und Zeitausgleich eine Vereinbarung mit dir. Ohne Vereinbarung ist so ein Tag bezahlt, ohne Abzug. Ich rechne beides: wie es deine Firma macht und wie es laut Gesetz wäre.</small></div>
+
+      <h3 data-ico="pen" id="s-vt-h">Arbeitsvertrag und Vereinbarungen</h3>
+      <div class="field"><label for="s-vt-art">Was hast du von deiner Firma schriftlich bekommen? (optional)</label>
+        <select id="s-vt-art" data-path="vertrag.art" data-type="text">
+          <option value="">Weiß ich nicht</option>
+          <option value="vertrag">Einen schriftlichen Arbeitsvertrag</option>
+          <option value="dienstzettel">Einen Dienstzettel</option>
+          <option value="kein">Nichts Schriftliches</option>
+        </select>
+        <small>Die Firma muss dir gleich zu Beginn einen Dienstzettel geben, außer du hast einen schriftlichen Arbeitsvertrag mit allen wichtigen Angaben (§ 2 Arbeitsvertragsrechts-Anpassungsgesetz). Fehlt er, verlange ihn schriftlich. Hast du ab dem 28. März 2024 angefangen, droht der Firma ohne Dienstzettel oder schriftlichen Vertrag eine Verwaltungsstrafe.</small></div>
+      <label class="check" for="s-vt-bu"><input type="checkbox" id="s-vt-bu" data-path="vertrag.bu" data-type="bool"><span>Betriebsurlaub ist mit mir schriftlich vereinbart (optional)</span></label>
+      <label class="check" for="s-vt-za"><input type="checkbox" id="s-vt-za" data-path="vertrag.za" data-type="bool"><span>Zeitausgleich statt Bezahlung ist mit mir schriftlich vereinbart (optional)</span></label>
+      <small id="s-vt-info">Schalte das nur ein, wenn es in deinem Arbeitsvertrag, Dienstzettel oder einer Betriebsvereinbarung steht. Dann zählt ein Abzug von Urlaub oder Zeitausgleich bei geschlossenem Betrieb oder ohne Arbeit auch laut Gesetz. Ist nichts vereinbart, rechne ich so einen Tag laut Gesetz als bezahlt.</small>
+      <button type="button" class="btn" id="s-vt-lesen" style="width:100%;margin:8px 0 14px">Vertrag oder Dienstzettel einlesen (Foto oder PDF)</button>
+      <input type="file" id="s-vt-file" accept="image/*,application/pdf" hidden>
+      <div id="s-vt-erg" hidden></div>
 
       <h3 id="s-sw-h" data-ico="cloud">Schlechtwetter</h3>
       <label class="check" for="s-sw"><input type="checkbox" id="s-sw" data-path="schlechtwetter" data-type="bool"><span id="s-sw-t">Die Schlechtwetterregelung (BUAK) gilt für mich</span></label>
@@ -861,22 +885,22 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr = []; window.addEventListener('error', function (e) { try { __scErr.push((e.message || '?') + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || 0)); } catch (x) { } });</script>
-<script>window.APP_VERSION="20261210200631";</script>
-<script src="engine.js?v=20261210200631"></script>
+<script>window.APP_VERSION="20261210212026";</script>
+<script src="engine.js?v=20261210212026"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261210200631"></script>
-<script src="timepicker.js?v=20261210200631"></script>
-<script src="datepicker.js?v=20261210200631"></script>
-<script src="selectpicker.js?v=20261210200631"></script>
-<script src="pdf.js?v=20261210200631"></script>
-<script src="lzread.js?v=20261210200631"></script>
-<script src="lzerklaer.js?v=20261210200631"></script>
-<script src="app.js?v=20261210200631"></script>
-<script src="auth.js?v=20261210200631"></script>
-<script src="sync.js?v=20261210200631"></script>
-<script src="insights.js?v=20261210200631"></script>
+<script src="firebase-config.js?v=20261210212026"></script>
+<script src="timepicker.js?v=20261210212026"></script>
+<script src="datepicker.js?v=20261210212026"></script>
+<script src="selectpicker.js?v=20261210212026"></script>
+<script src="pdf.js?v=20261210212026"></script>
+<script src="lzread.js?v=20261210212026"></script>
+<script src="lzerklaer.js?v=20261210212026"></script>
+<script src="app.js?v=20261210212026"></script>
+<script src="auth.js?v=20261210212026"></script>
+<script src="sync.js?v=20261210212026"></script>
+<script src="insights.js?v=20261210212026"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>

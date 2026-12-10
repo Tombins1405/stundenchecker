@@ -495,7 +495,28 @@
   // Freistellung durch die Firma (keine Arbeit): Verrechnung je Tag (day.fv) oder laut Einstellung (w.freiVerr): bezahlt | za | unbezahlt | offen
   // Zeitausgleich-Konto: Wie viele Überstunden stecken in einem Zuwachs? Bei 1:1,5 (Zuschlag im Zeitausgleich enthalten) sind es 2/3 davon. Abzüge (Freinehmen) zählen immer Stunde für Stunde.
   function zaUeber(za, umr) { za = +za || 0; return (za > 0 && umr === 'eingerechnet') ? r2(za / 1.5) : za; }
-  function freiModus(day, w) { if (w && w.kvFrei) return 'bezahlt'; var m = (day && day.fv) || (w && w.freiVerr) || 'offen'; return ['bezahlt', 'za', 'unbezahlt', 'offen'].indexOf(m) >= 0 ? m : 'offen'; }
+  // Einheitlich für „Keine Arbeit (freigestellt)“ und „Betrieb geschlossen / Betriebsurlaub“: bezahlt | urlaub | za | unbezahlt | offen.
+  // Firma: je Tag (day.fv) oder laut Einstellung (freiVerr bzw. betriebFrei). Gesetz (kvFrei/kvBetrieb): ohne Vereinbarung bezahlt, ohne Abzug
+  // (ABGB § 1155; Urlaub und Zeitausgleich nur nach Vereinbarung: UrlG § 4, OGH 9 ObA 61/02i). Vereinbart = am Tag „vereinbart/gewünscht“ oder in den Einstellungen bei „Arbeitsvertrag und Vereinbarungen“.
+  var FREI_MODI = ['bezahlt', 'urlaub', 'za', 'unbezahlt', 'offen'];
+  function bfNorm(v) { return v === 'ueberstunden' ? 'za' : v; }
+  function freiVereinbart(day, w, m, st) {
+    var an = day && day.an && day.an.w; if (an === 'verein' || an === 'wunsch') return true;
+    var v = (w && w.vertrag) || {}; if (m === 'za' && v.za) return true; if (m === 'urlaub' && st === 'betriebsurlaub' && v.bu) return true; return false;
+  }
+  function freiModus(day, w, st) {
+    st = st || (day && day.status) || 'freistellung';
+    var m = bfNorm((day && day.fv) || (st === 'betriebsurlaub' ? (w && w.betriebFrei) || 'urlaub' : (w && w.freiVerr)) || 'offen');
+    if (FREI_MODI.indexOf(m) < 0) m = st === 'betriebsurlaub' ? 'urlaub' : 'offen';
+    var kv = st === 'betriebsurlaub' ? w && w.kvBetrieb : w && w.kvFrei;
+    if (kv && m !== 'bezahlt' && m !== 'offen' && !freiVereinbart(day, w, m, st)) return 'bezahlt';
+    return m;
+  }
+  // 24. und 31. Dezember an einem Arbeitstag arbeitsfrei unter Fortzahlung des Lohnes (geprüft 10.12.2026 an den WKO-Texten, Fassung 2026 bzw. letzte veröffentlichte):
+  // Bau Arbeiter § 2 Z 6–7 (urlaubsrechtlich wie ein Feiertag), Holzbau § 2 Z 5, Dachdecker § 3 Z 7, Pflasterer § 3 Z 7, Hafner/Platten/Fliesenleger § 3 Z 5, Tischler § 4 Z 5,
+  // Maler II f, Glaser § 2 Z 3, Tapezierer § 4 Z 5, Steinarbeiter § 3 Z 10, Bodenleger § 3 Z 4, Bauhilfsgewerbe § 3 Z 8. Andere Kollektivverträge: noch nicht geprüft, daher nicht eingerechnet.
+  var KV_FREI_2412 = ['bau', 'holzbau', 'dachdecker', 'pflasterer', 'fliesenleger', 'tischler', 'maler', 'glaser', 'tapezierer', 'steinmetz', 'bodenleger', 'bauhilfsgewerbe'];
+  function kvArbeitsfrei(ds, w) { var md = String(ds).slice(5); return !!w && KV_FREI_2412.indexOf(w.paket) >= 0 && (md === '12-24' || md === '12-31'); }
   var UNBEZAHLT_FREI = ['frei', 'mutterschutz', 'karenz', 'papamonat']; // kein Lohn von der Firma, keine Sollstunden
   // Status eines Tages. credit = Tag wird mit den Sollstunden gutgeschrieben (bezahlte Abwesenheit).
   var STATUS = {
@@ -3375,7 +3396,7 @@
     function hat(k) { return keys.indexOf(k) >= 0; }
     var p = PAKETE[w.paket];
     if (hat('zu') && w.zuschlag && w.zuschlag.art !== 'kv' && p && w.paket !== 'eigen' && p.werte && p.werte.zuschlag) kopie().zuschlag = clone(p.werte.zuschlag);
-    if (hat('betrieb') && w.betriebFrei === 'ueberstunden') kopie().betriebFrei = 'urlaub';
+    if (hat('betrieb')) kopie().kvBetrieb = true;
     if (hat('frei')) kopie().kvFrei = true;
     if (hat('dv')) kopie().kvDv = true;
     if (hat('rund') && w.runAn) kopie().runAn = false;
@@ -3572,6 +3593,7 @@
       bruttoMin: 0, pausenMin: 0, nettoMin: 0, faktor: 1, wertMin: 0, creditMin: 0, extraMin: 0, swMin: 0,
       diaetenStd: 0, diaetenBetrag: 0, saldoMin: null, warn: [] };
 
+    if (!day && kvArbeitsfrei(dateStr, w) && istSollTag(w.ueberstunden, wd)) { day = { status: 'feiertag' }; res.auto = true; res.kvFrei2412 = true; } // 24./31.12. laut KV arbeitsfrei und bezahlt
     if (!day) {
       if (typ === 'feiertag' && istSollTag(w.ueberstunden, wd)) { // Feiertag an einem Arbeitstag ohne Eintrag: bezahlt
         day = { status: 'feiertag' };
@@ -3584,12 +3606,13 @@
     var uz = w.ueberstunden || {}, istSoll = istSollTag(uz, wd) || !!(uz.sollProTag && +uz.sollProTag[wd] > 0);
     var sollMin = istSoll ? Math.round(sollFuer(uz, wd) * 60) : 0;
     res.swMin = w.schlechtwetter ? Math.round((+day.sw || 0) * 60) : 0;
-    if (status === 'betriebsurlaub' && w.betriebFrei === 'ueberstunden') res.betriebAbzugMin = sollMin;
-
-    // Betrieb geschlossen: je nach Firma als Urlaub bezahlt oder aus den Überstunden (dann keine Gutschrift in den Stunden).
-    var credit = STATUS[status].credit && !(status === 'betriebsurlaub' && w.betriebFrei === 'ueberstunden');
+    // 24./31.12. laut KV (Bau, Holzbau) arbeitsfrei: in der Rechnung nach Gesetz wird ein Abzug (Urlaub, Zeitausgleich, unbezahlt) zum bezahlten freien Tag
+    if ((w.kvBetrieb || w.kvFrei) && kvArbeitsfrei(dateStr, w) && sollMin > 0 && ['betriebsurlaub', 'freistellung', 'za', 'urlaub', 'frei'].indexOf(status) >= 0 && !(day.von && day.bis)) { status = 'feiertag'; res.status = status; res.kvFrei2412 = true; }
+    // Betrieb geschlossen: wie bei „Keine Arbeit“ je nach Firma bezahlt, vom Urlaub, vom Zeitausgleich oder unbezahlt.
+    if (status === 'betriebsurlaub') { res.freiModus = freiModus(day, w, 'betriebsurlaub'); res.freiSollMin = sollMin; res.freiVb = freiVereinbart(day, w, res.freiModus, 'betriebsurlaub'); if (res.freiModus === 'za') res.betriebAbzugMin = sollMin; }
+    var credit = STATUS[status].credit && !(status === 'betriebsurlaub' && (res.freiModus === 'za' || res.freiModus === 'unbezahlt'));
     var mitArbeit = status !== 'arbeit' && status !== 'feiertag' && !!(day && day.von && day.bis); // an jedem freien Tag darf trotzdem gearbeitet worden sein: dann Tag plus Arbeit
-    if (status === 'freistellung') { res.freiModus = freiModus(day, w); res.freiSollMin = sollMin; if (res.freiModus === 'bezahlt' || res.freiModus === 'offen') res.creditMin = sollMin; if (!mitArbeit) return res; } // Firma schickt heim: bezahlt = Sollstunden gutgeschrieben, sonst keine Gutschrift (Zeitausgleich oder unbezahlt)
+    if (status === 'freistellung') { res.freiModus = freiModus(day, w, 'freistellung'); res.freiSollMin = sollMin; res.freiVb = freiVereinbart(day, w, res.freiModus, 'freistellung'); if (res.freiModus === 'bezahlt' || res.freiModus === 'urlaub' || res.freiModus === 'offen') res.creditMin = sollMin; if (!mitArbeit) return res; } // Firma schickt heim: bezahlt = Sollstunden gutgeschrieben, sonst keine Gutschrift (Zeitausgleich oder unbezahlt)
     if (status === 'ersatzruhe') { var exr = +day.extra; if (isNaN(exr) || exr < 0) exr = 0; res.extraMin = Math.round(exr * 60); res.creditMin = res.extraMin; if (!mitArbeit) return res; } // Ersatzruhetag: ohne Angabe zählt er aus den Überstunden, mit Angabe hat die Firma die Stunden bezahlt
     var credBase = res.creditMin || 0;
     if (credit && status !== 'freistellung' && status !== 'ersatzruhe') { res.creditMin = sollMin; credBase = sollMin; if (!mitArbeit) return res; }
@@ -3758,7 +3781,7 @@
         if (!day) continue;
         if (day.status === 'karenz') kTage++; // § 15f MSchG: Karenz kürzt den Urlaub anteilig (Mutterschutz-Schutzfrist nicht)
         var wu = wertAt(settings, ds) || {}, uu = wu.ueberstunden || {}, wdU = weekday(ds), sollU = istSollTag(uu, wdU) || !!(uu.sollProTag && +uu.sollProTag[wdU] > 0);
-        if (sollU && dayTyp(ds) !== 'feiertag' && (day.status === 'urlaub' || (day.status === 'betriebsurlaub' && wu.betriebFrei !== 'ueberstunden'))) genommen++; // Urlaub am freien Tag oder Feiertag verbraucht keinen Urlaubstag
+        if (sollU && dayTyp(ds) !== 'feiertag' && !kvArbeitsfrei(ds, wu) && (day.status === 'urlaub' || ((day.status === 'betriebsurlaub' || day.status === 'freistellung') && freiModus(day, wu, day.status) === 'urlaub'))) genommen++; // Urlaub am freien Tag oder Feiertag verbraucht keinen Urlaubstag
       }
       if (kTage) anspruch = r2(anspruch * (1 - Math.min(kTage, daysInMonth(y, m)) / daysInMonth(y, m)));
       saldo = r2(saldo + anspruch - genommen);
@@ -3839,7 +3862,7 @@
     if (heute) { var hq = parseISO(heute); live = hq.y === y && hq.m === m; }
     Object.keys(days).forEach(function (k) { if (days[k] && (!firstKey || k < firstKey)) firstKey = k; });
     var s = { istMin: 0, lohnMin: 0, ueberMin: 0, diaetenStd: 0, diaetenBetrag: 0, swMin: 0,
-      arbeitstage: 0, urlaub: 0, krank: 0, pflege: 0, schule: 0, za: 0, freiTage: 0, freiListe: [], betriebListe: [], feiertageBezahlt: 0, zuschlagMin: 0,
+      arbeitstage: 0, urlaub: 0, krank: 0, pflege: 0, schule: 0, za: 0, freiTage: 0, betriebTage: 0, freiListe: [], betriebListe: [], kv2412: [], feiertageBezahlt: 0, zuschlagMin: 0,
       feMin: 0, urMin: 0, krMin: 0, pfMin: 0, soMin: 0, sonderTage: 0, feExtraMin: 0, zuTagMin: 0, zuEqMin: 0, ftArbMin: 0, hochKandMin: 0, kvTage: 0, altTage: 0 };
     var bauWochen = false, monatModell = false, gleitModell = false, anyEntry = false;
     var prList = (data.profil && data.profil.praemien) || [], prSum = {};
@@ -3858,18 +3881,26 @@
       s.diaetenStd += r.diaetenStd;
       s.diaetenBetrag += r.diaetenBetrag;
       if (r.nettoMin > 0) s.arbeitstage++;
-      if (r.status === 'urlaub' || r.status === 'betriebsurlaub') s.urlaub++;
+      if (r.status === 'urlaub' || ((r.status === 'betriebsurlaub' || r.status === 'freistellung') && r.freiModus === 'urlaub')) s.urlaub++;
+      if (r.status === 'betriebsurlaub') s.betriebTage++;
       if (r.status === 'sonderurlaub') s.sonderTage++;
       if (r.status === 'krank') s.krank++;
       if (r.status === 'pflege') s.pflege++;
       if (r.status === 'schule') s.schule++;
       if (r.status === 'za') s.za++;
       if (r.betriebAbzugMin > 0) s.betriebListe.push({ datum: ds, std: h2(r.betriebAbzugMin) });
-      if (r.status === 'freistellung') { s.freiTage++; s.freiListe.push({ datum: ds, modus: r.freiModus, std: h2(r.freiSollMin || 0) }); }
+      if (r.status === 'freistellung') s.freiTage++;
+      if (r.status === 'freistellung' || r.status === 'betriebsurlaub') s.freiListe.push({ datum: ds, st: r.status, modus: r.freiModus, vb: !!r.freiVb, an: (days[ds] && days[ds].an && days[ds].an.w) || '', std: h2(r.freiSollMin || 0) });
+      (function () { // 24./31.12. laut KV (Bau, Holzbau) arbeitsfrei und bezahlt: Abzug durch die Firma festhalten
+        var dd = days[ds]; if (!dd || !kvArbeitsfrei(ds, w) || (dd.von && dd.bis)) return;
+        var md = (dd.status === 'betriebsurlaub' || dd.status === 'freistellung') ? r.freiModus : dd.status === 'frei' ? 'unbezahlt' : (dd.status === 'urlaub' || dd.status === 'za') ? dd.status : null;
+        var sm0 = Math.round(sollFuer(w.ueberstunden, weekday(ds)) * 60);
+        if (md && md !== 'bezahlt' && md !== 'offen' && sm0 > 0 && istSollTag(w.ueberstunden, weekday(ds))) s.kv2412.push({ datum: ds, st: dd.status, modus: md, std: h2(sm0) });
+      })();
       if (r.status === 'feiertag') { s.feiertageBezahlt++; s.feMin += r.creditMin; }
       if (r.ftCreditMin) s.feMin += r.ftCreditMin; // nach KV: Feiertagsentgelt zählt wie ein bezahlter Feiertag
       else if (!r.kv && r.status === 'arbeit' && r.typ === 'feiertag' && r.nettoMin > 0) s.feExtraMin += Math.round(tagesSoll(w.ueberstunden) * 60); // Bisherige Rechenweise (Zuschlag als Stunden): bleibt genau wie vor der Umstellung, damit sich bei bestehenden Nutzern keine Zahl ändert.
-      if (r.status === 'urlaub' || r.status === 'betriebsurlaub') s.urMin += Math.min(r.creditMin, Math.round(sollFuer(w.ueberstunden, weekday(ds)) * 60));
+      if (r.status === 'urlaub' || ((r.status === 'betriebsurlaub' || r.status === 'freistellung') && r.freiModus === 'urlaub')) s.urMin += Math.min(r.creditMin, Math.round(sollFuer(w.ueberstunden, weekday(ds)) * 60));
       if (r.status === 'sonderurlaub') s.soMin += Math.min(r.creditMin, Math.round(sollFuer(w.ueberstunden, weekday(ds)) * 60));
       if (r.status === 'krank') s.krMin += r.creditMin;
       if (r.status === 'pflege') s.pfMin += r.creditMin;
@@ -3895,7 +3926,7 @@
       var ab = 1; if (live && firstKey) { var fp = parseISO(firstKey); if (fp.y === y && fp.m === m) ab = fp.d; else if (fp.y > y || (fp.y === y && fp.m > m)) ab = n + 1; }
       for (var q = ab; q <= bis; q++) {
         var dq = iso(y, m, q), wq = weekday(dq);
-        if (istSollTag(wRef(wertAt(settings, dq), opts, dq).ueberstunden, wq) && !(days[dq] && (UNBEZAHLT_FREI.indexOf(days[dq].status) >= 0 || (days[dq].status === 'freistellung' && freiModus(days[dq], wRef(wertAt(settings, dq), opts, dq)) === 'unbezahlt')))) sollMin += Math.round(sollFuer(wRef(wertAt(settings, dq), opts, dq).ueberstunden, wq) * 60); // unbezahlter freier Tag zählt nicht zum Soll
+        if (istSollTag(wRef(wertAt(settings, dq), opts, dq).ueberstunden, wq) && !(days[dq] && (UNBEZAHLT_FREI.indexOf(days[dq].status) >= 0 || ((days[dq].status === 'freistellung' || days[dq].status === 'betriebsurlaub') && freiModus(days[dq], wRef(wertAt(settings, dq), opts, dq), days[dq].status) === 'unbezahlt')))) sollMin += Math.round(sollFuer(wRef(wertAt(settings, dq), opts, dq).ueberstunden, wq) * 60); // unbezahlter freier Tag zählt nicht zum Soll
       }
       s.ueberMin = s.lohnMin + s.swMin - sollMin;
       s.sollMin = sollMin; s.sollAb = ab;
@@ -3965,7 +3996,7 @@
       summe: {
         dvStd: h2(s.dvMin || 0), dvTage: s.dvTage || 0, istStd: h2(s.istMin), lohnStd: h2(s.lohnMin), zuschlagStd: h2(s.zuschlagMin), ueberStd: h2(s.ueberMin), mehrStd: h2(s.mehrMin || 0), mehrFreiStd: h2(s.mehrFreiMin || 0), mehrPct: s.mehrPct != null ? s.mehrPct : 25, diffMehr: !!s.diffMehr, gleit: gleitModell, gleitQuartalStd: gleitModell && !(opts && opts.noQ) ? gleitQuartal(data, y, m, heute, opts) : null, gleitKontoStd: gleitModell && !(opts && (opts.noQ || opts.noK)) ? gleitKonto(data, y, m, heute, opts).konto : null, gleitVerfallStd: gleitModell && !(opts && (opts.noQ || opts.noK)) ? gleitKonto(data, y, m, heute, opts).verfall : null,
         diaetenStd: r2(s.diaetenStd), diaetenBetrag: r2(s.diaetenBetrag), swStd: h2(s.swMin), dienste: dArr, dienstDef: dList.filter(function (p) { return p.name; }).map(function (p) { return { id: p.id, name: p.name, einheit: p.einheit, betrag: +p.betrag || 0 }; }), praemien: prArr, praemienDef: prList.filter(function (p) { return p.name; }).map(function (p) { return { id: p.id, name: p.name }; }), praemienEuro: r2(prEuro),
-        arbeitstage: s.arbeitstage, urlaub: s.urlaub, krank: s.krank, pflege: s.pflege, schule: s.schule, za: s.za, freiTage: s.freiTage, betriebListe: s.betriebListe, freiListe: s.freiListe, zaUmr: (wertAt(settings, iso(y, m, n)) || {}).zaUmr || 'offen',
+        arbeitstage: s.arbeitstage, urlaub: s.urlaub, krank: s.krank, pflege: s.pflege, schule: s.schule, za: s.za, freiTage: s.freiTage, betriebTage: s.betriebTage, betriebListe: s.betriebListe, kv2412: s.kv2412, freiListe: s.freiListe, zaUmr: (wertAt(settings, iso(y, m, n)) || {}).zaUmr || 'offen',
         feiertageBezahlt: s.feiertageBezahlt, sollStd: h2(s.sollMin || 0), sollAb: s.sollAb || 1,
         zuArt: s.kvTage > 0 || !s.altTage ? 'kv' : 'stunden', zuTagStd: h2(s.zuTagMin), zuEqStd: h2(s.zuEqMin), ftArbeitStd: h2(s.ftArbMin), ueberHochStd: h2(s.ueberHochMin || 0), hochPct: s.hochPct || 0, zuAltTage: s.altTage,
         normalStd: h2(normalMin), feiertagStd: h2(s.feMin + s.feExtraMin), urlaubStd: h2(s.urMin), krankStd: h2(s.krMin), pflegeStd: h2(s.pfMin), sonderStd: h2(s.soMin), sonderTage: s.sonderTage
@@ -4620,7 +4651,7 @@
     alterAm: alterAm, kjbgTag: kjbgTag, mschgFristen: mschgFristen, mschgPhase: mschgPhase, mschgTag: mschgTag, mschgBeruf: mschgBeruf, MSCHG_T: MSCHG_T,
     iso: iso, planLesen: planLesen, planReihe: planReihe, parseISO: parseISO, weekday: weekday, addDays: addDays, daysInMonth: daysInMonth, toMin: toMin,
     LAENDER_AT: LAENDER_AT, kvLand: kvLand, rundZeit: rundZeit, easter: easter, setRegion: setRegion, BUNDESLAENDER: BUNDESLAENDER, feiertage: feiertage, feiertagName: feiertagName, dayTyp: dayTyp,
-    neuerWertesatz: neuerWertesatz, lgAnstehend: lgAnstehend, lgFuer: lgFuer, kvWert: function (w, dateStr, keys) { return wRef(w, { kvRef: keys || true }, dateStr); }, kvLohn: kvLohn, unterKv: unterKv, KV_REGELN: KV_REGELN, praemienDay: praemienDay, freiModus: freiModus, zaUeber: zaUeber, BERUFE: BERUFE, berufName: berufName, LOHNGRUPPEN: LOHNGRUPPEN, verfallFuer: function (k) { return verfallFuer(k); }, istTour: istTour, istBau: istBau, bausteine: bausteine, ortTyp: ortTyp, wertAt: wertAt, dayMinutes: dayMinutes, pausenIn: pausenIn, kundenZeiten: kundenZeiten, praemienDay: praemienDay, calcDay: calcDay,
+    neuerWertesatz: neuerWertesatz, lgAnstehend: lgAnstehend, lgFuer: lgFuer, kvWert: function (w, dateStr, keys) { return wRef(w, { kvRef: keys || true }, dateStr); }, kvLohn: kvLohn, unterKv: unterKv, KV_REGELN: KV_REGELN, praemienDay: praemienDay, freiModus: freiModus, freiVereinbart: freiVereinbart, bfNorm: bfNorm, kvArbeitsfrei: kvArbeitsfrei, KV_FREI_2412: KV_FREI_2412, FREI_MODI: FREI_MODI, zaUeber: zaUeber, BERUFE: BERUFE, berufName: berufName, LOHNGRUPPEN: LOHNGRUPPEN, verfallFuer: function (k) { return verfallFuer(k); }, istTour: istTour, istBau: istBau, bausteine: bausteine, ortTyp: ortTyp, wertAt: wertAt, dayMinutes: dayMinutes, pausenIn: pausenIn, kundenZeiten: kundenZeiten, praemienDay: praemienDay, calcDay: calcDay,
     parseSchnell: parseSchnell, buakZeitraum: buakZeitraum, swVerbraucht: swVerbraucht, wochenStd: wochenStd, tagesSoll: tagesSoll, sollTage: sollTage, istSollTag: istSollTag, calcMonth: calcMonth, allInDeckung: allInDeckung, reiseTag: reiseTag, reiseMonat: reiseMonat, reiseKvTag: reiseKvTag, REISE_KV: REISE_KV, REISE_LAND: REISE_LAND, KM_GELD: KM_GELD, sollFuer: sollFuer, swVerbraucht: swVerbraucht, buakStart: buakStart, h2: h2, r2: r2, clone: clone
   };
 });

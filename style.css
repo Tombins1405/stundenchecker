@@ -1316,3 +1316,24 @@ h3[data-ico="swap"]::before { background: #ff8f00; }
 
 /* Eingabefehler: fehlende Uhrzeit bei einer Tätigkeit */
 .taet input.fehlt { border-color: #c62828 !important; box-shadow: 0 0 0 2px rgba(198,40,40,.25); }
+
+/* Statistik: Abweichungen je Monat (orange = Lohnzettel gegen Aufzeichnung, rot = Firma gegen Gesetz) */
+h3[data-ico="bars"] { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 21h18%22/%3E%3Crect x=%224%22 y=%2210%22 width=%224%22 height=%228%22 rx=%221%22/%3E%3Crect x=%2210%22 y=%225%22 width=%224%22 height=%2213%22 rx=%221%22/%3E%3Crect x=%2216%22 y=%2213%22 width=%224%22 height=%225%22 rx=%221%22/%3E%3C/svg%3E"); }
+h3[data-ico="bars"]::before { background: #4527a0; }
+h3[data-ico="pen"] { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7%22/%3E%3Cpath d=%22M8 8h6M8 12h4%22/%3E%3Cpath d=%22M18.5 11.5l2 2L15 19l-2.5.5.5-2.5z%22/%3E%3C/svg%3E"); }
+h3[data-ico="pen"]::before { background: #283593; }
+#k-stat-chart svg { width: 100%; height: auto; display: block; }
+#k-stat-chart .sb-a, .sb-leg i.sb-a { fill: #ef8f00; background: #ef8f00; }
+#k-stat-chart .sb-b, .sb-leg i.sb-b { fill: #c62828; background: #c62828; }
+#k-stat-chart .sb-m { fill: #c62828; }
+#k-stat-chart .sb-t { font-size: 10px; fill: var(--ink-2); }
+#k-stat-chart .sb-t.cur { fill: var(--ink); font-weight: 700; }
+#k-stat-chart .sb-l { stroke: var(--line); stroke-width: 1; }
+.sb-leg { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: .92em; }
+.sb-leg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.sb-ul { margin: 4px 0 8px; padding-left: 18px; }
+.sb-rot { color: #c62828; }
+#m-frei .frg { font-weight: 700; color: #c62828; }
+.vt-s { margin: 4px 0 8px; padding-left: 18px; font-style: italic; }
+.abgr { margin: 4px 0 8px; padding-left: 18px; }
+.abgr li { margin-bottom: 4px; }
