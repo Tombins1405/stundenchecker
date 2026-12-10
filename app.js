@@ -2142,6 +2142,9 @@
       else if (d.status === 'freistellung' && r.freiModus === 'za') html = '<p class="hint">Deine Firma zieht diesen Tag vom Zeitausgleich ab. Laut AK-Grundregel wäre er bezahlt.</p>';
       else if (d.status === 'freistellung' && r.freiModus === 'unbezahlt') html = '<p class="hint">Deine Firma zahlt diesen Tag nicht. Laut AK-Grundregel wäre er bezahlt.</p>';
       else if (d.status === 'za') html = '<p class="hint">Zeitausgleichstag: keine Arbeitsstunden. Das Zeitausgleichskonto kommt mit der Vollversion.</p>';
+      else if (d.status === 'frei') html = (d.an && d.an.w === 'firma')
+        ? '<p class="hint bad">Hat dich die Firma heimgeschickt, weil es keine Arbeit gab? Dann wähle bei „Art des Tages“ „Keine Arbeit (von der Firma freigestellt)“. Nur dann rechne ich beides: wie deine Firma es handhabt und was laut Gesetz richtig wäre.</p><button type="button" class="btn" id="e-zu-freist">Auf „Keine Arbeit (von der Firma freigestellt)“ umstellen</button>'
+        : '<p class="hint">„Frei“ ist ein freier Tag ohne Stunden und ohne Lohn. Hat dich die Firma heimgeschickt, wähle „Keine Arbeit (von der Firma freigestellt)“.</p>';
       else html = '<p class="hint">Dieser Tag zählt keine Stunden.</p>';
     } else if (d.von && !d.bis && !r.swMin) {
       html = kEnde ? '<p class="hint" style="color:var(--bad)">' + esc(abw1('Das Ende des Arbeitstags fehlt noch. Bei den Kunden steht schon {0}. Tippe beim Ende auf „übernehmen“, dann siehst du hier wieder die Zusammenfassung vom Tag.', [kEnde])) + '</p>' : '<p class="hint"><strong>Dein Dienst läuft.</strong> Beginn ' + esc(d.von) + '. Speichere jetzt, und trage das Ende später ein. Der Tag zählt erst, wenn das Ende da ist.</p>';
@@ -2175,6 +2178,7 @@
       jugTag(d, ui.edDate, r, w).forEach(function (m) { warn += '<div class="notice bad">' + esc(abwLab(m)) + '</div>'; });
     }
     $('#e-preview').innerHTML = html;
+    var zf = $('#e-zu-freist'); if (zf) zf.onclick = function () { var st = $('#e-status'); st.value = 'freistellung'; st.dispatchEvent(new Event('change', { bubbles: true })); toast('Umgestellt. Wähle jetzt, wie deine Firma den Tag behandelt.', 5000); };
     $('#e-warn').innerHTML = warn;
   }
 

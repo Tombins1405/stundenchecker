@@ -4074,8 +4074,14 @@
     day = day || {};
     var segs = [], pausen = (day.pausen || []).filter(function (p) { return p && p.von && p.bis; }).map(function (p) { return { von: p.von, bis: p.bis, used: false }; });
     (day.kunden || []).forEach(function (k) {
-      var ts = k.taet && k.taet.length ? k.taet : [{ tat: k.tat || '', von: k.von || '', bis: k.bis || '' }];
-      ts.forEach(function (t) { segs.push({ von: t.von || '', bis: t.bis || '', k: (k.name || '').trim(), t: t.tat || '' }); });
+      var ts = (k.taet && k.taet.length ? k.taet : [{ tat: k.tat || '', von: k.von || '', bis: k.bis || '' }]).map(function (t) { return { tat: (t.tat || '').trim(), von: t.von || '', bis: t.bis || '' }; });
+      // Tätigkeiten ohne Uhrzeit bei einem Kunden mit Uhrzeiten: in die erste Zeile dieses Kunden schreiben, nicht als eigene Zeile ohne Zeit ans Ende
+      var mitZ = ts.filter(function (t) { return t.von || t.bis; }), ohneZ = ts.filter(function (t) { return !t.von && !t.bis; });
+      if (mitZ.length && ohneZ.length) {
+        ohneZ.forEach(function (t) { if (!t.tat) return; var schon = mitZ.some(function (m) { return m.tat.split(', ').indexOf(t.tat) >= 0; }); if (!schon) mitZ[0].tat = mitZ[0].tat ? mitZ[0].tat + ', ' + t.tat : t.tat; });
+        ts = mitZ;
+      }
+      ts.forEach(function (t) { segs.push({ von: t.von, bis: t.bis, k: (k.name || '').trim(), t: t.tat }); });
     });
     if (!segs.length && !(day.notiz && !day.kunden) && (day.von || day.bis)) segs.push({ von: '', bis: '', k: '', t: '' });
     if (!segs.length && day.notiz && !day.kunden) segs.push({ von: '', bis: '', k: String(day.notiz).trim(), t: '' });

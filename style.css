@@ -1310,3 +1310,6 @@ h3[data-ico="swap"]::before { background: #ff8f00; }
   .eddate .when strong { font-size: 1.15rem; }
   .miabtn2 { width: 62px; height: 81px; }
 }
+
+/* Hinweis, dass etwas nicht passt: rot */
+.hint.bad { color: #c62828; }
