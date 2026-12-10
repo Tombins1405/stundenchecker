@@ -495,8 +495,9 @@
       var l = s.freiListe || [], za = 0, ub = 0, el = $('#m-frei');
       l.forEach(function (x) { if (x.modus === 'za') za += x.std; else if (x.modus === 'unbezahlt') ub += x.std; });
       if (!el) return;
-      el.hidden = !(za || ub);
-      el.innerHTML = (za ? '<span>Laut AK-Grundregel wäre die Freistellung bezahlt. Deine Firma zieht vom Zeitausgleich ab:</span> <b>' + fh(za) + ' h</b>' : '') + (za && ub ? '<br>' : '') + (ub ? '<span>Laut AK-Grundregel wäre die Freistellung bezahlt. Deine Firma zahlt nicht:</span> <b>' + fh(ub) + ' h</b>' : '');
+      var bu = 0; Object.keys(data.days).forEach(function (ds) { var dd = data.days[ds]; if (ds.slice(0, 7) !== E.iso(ui.y, ui.m, 1).slice(0, 7) || !dd || !(dd.status === 'betriebsurlaub' || dd.status === 'za') || !(dd.an && dd.an.w === 'firma')) return; var wd = wAt(ds); if (wd) bu += E.sollFuer(wd.ueberstunden, E.weekday(ds)); });
+      el.hidden = !(za || ub || bu);
+      el.innerHTML = (bu ? '<span>' + esc(abwLab('Von der Firma angeordneter Betriebsurlaub oder Zeitausgleich, abgezogen ohne Vereinbarung wäre laut Gesetz bezahlt:')) + '</span> <b>' + fh(bu) + ' h</b>' + (za || ub ? '<br>' : '') : '') + (za ? '<span>Laut AK-Grundregel wäre die Freistellung bezahlt. Deine Firma zieht vom Zeitausgleich ab:</span> <b>' + fh(za) + ' h</b>' : '') + (za && ub ? '<br>' : '') + (ub ? '<span>Laut AK-Grundregel wäre die Freistellung bezahlt. Deine Firma zahlt nicht:</span> <b>' + fh(ub) + ' h</b>' : '');
     })();
     $('#m-ab').hidden = true;
 
@@ -1954,6 +1955,16 @@
     box.innerHTML = ks.map(function (n) { return '<button type="button" class="chip pick" data-weit="' + esc(n) + '" aria-pressed="' + (d.weitOrt === n) + '">' + esc(n) + '</button>'; }).join('');
   }
   // Eingabefehler bei Kunden/Tätigkeiten: Tätigkeit ohne Uhrzeit neben Tätigkeiten mit Uhrzeit, oder nur „von“ bzw. nur „bis“. Felder werden rot umrandet.
+  /* Betrieb geschlossen / Zeitausgleich: Firma gegen Gesetz. Urlaub und Zeitausgleich müssen vereinbart sein (UrlG § 4, OGH 9 ObA 61/02i);
+     ohne Vereinbarung und bei Arbeitsbereitschaft bleibt der Lohn (ABGB § 1155). */
+  function buGesetz(d, w) {
+    var an = d.an && d.an.w, za = d.status === 'za', ueb = za || (w && w.betriebFrei === 'ueberstunden'), L = function (t) { return esc(abwLab(t)); };
+    var firma = '<b>' + L('So macht es deine Firma:') + '</b> ' + L(ueb ? 'Der Tag wird vom Zeitausgleich abgezogen.' : 'Der Tag wird von deinem Urlaub abgezogen.');
+    if (an === 'firma') return '<p class="hint bad">' + firma + '<br><b>' + L('So wäre es laut Gesetz:') + '</b> ' + L(za ? 'Zeitausgleich muss mit dir vereinbart werden, die Firma darf ihn nicht einseitig anordnen.' : 'Betriebsurlaub und Zeitausgleich müssen mit dir vereinbart werden, zum Beispiel im Arbeitsvertrag oder in einer Betriebsvereinbarung.') +
+      ' ' + L('Gibt es keine Vereinbarung und hast du gesagt, dass du arbeiten kannst, ist der Tag bezahlt, ohne Abzug.') + '</p><p class="hint">' + L('Tipp: Sag der Firma schriftlich (WhatsApp oder E-Mail reicht), dass du arbeitsbereit bist, und halte es unten mit „Jetzt mit Uhrzeit festhalten“ fest.') + '</p>';
+    if (an === 'verein' || an === 'wunsch') return '<p class="hint">' + firma + ' ' + L('Weil es mit dir vereinbart war, passt das so.') + '</p>';
+    return '<p class="hint">' + firma + '<br>' + L('Wurde das mit dir vereinbart? Tippe unten bei „Wie kam es zu diesem Tag?“ an, dann sage ich dir, was laut Gesetz gilt.') + '</p>';
+  }
   function kundenFehler(d) {
     var out = [], tour = ortW(); $$('#e-kunden input[data-time].fehlt').forEach(function (x) { x.classList.remove('fehlt'); });
     if (!d || d.status !== 'arbeit') return out;
@@ -2161,7 +2172,8 @@
       else if (d.status === 'frei') html = (d.an && d.an.w === 'firma')
         ? '<p class="hint bad">Hat dich die Firma heimgeschickt, weil es keine Arbeit gab? Dann wähle bei „Art des Tages“ „Keine Arbeit (von der Firma freigestellt)“. Nur dann rechne ich beides: wie deine Firma es handhabt und was laut Gesetz richtig wäre.</p><button type="button" class="btn" id="e-zu-freist">Auf „Keine Arbeit (von der Firma freigestellt)“ umstellen</button>'
         : '<p class="hint">„Frei“ ist ein freier Tag ohne Stunden und ohne Lohn. Hat dich die Firma heimgeschickt, wähle „Keine Arbeit (von der Firma freigestellt)“.</p>';
-      else html = '<p class="hint">Dieser Tag zählt keine Stunden.</p>';
+      else if (d.status !== 'betriebsurlaub' && d.status !== 'za') html = '<p class="hint">Dieser Tag zählt keine Stunden.</p>';
+      if (d.status === 'betriebsurlaub' || d.status === 'za') html += buGesetz(d, w);
     } else if (d.von && !d.bis && !r.swMin) {
       html = kEnde ? '<p class="hint" style="color:var(--bad)">' + esc(abw1('Das Ende des Arbeitstags fehlt noch. Bei den Kunden steht schon {0}. Tippe beim Ende auf „übernehmen“, dann siehst du hier wieder die Zusammenfassung vom Tag.', [kEnde])) + '</p>' : '<p class="hint"><strong>Dein Dienst läuft.</strong> Beginn ' + esc(d.von) + '. Speichere jetzt, und trage das Ende später ein. Der Tag zählt erst, wenn das Ende da ist.</p>';
     } else if (!r.bruttoMin && !r.swMin) {
@@ -6070,6 +6082,7 @@
   var RQ_GEPRUEFT = '20.11.2026';
   function rqLink(id) { var q = RQ[id]; return q ? '<li><a href="' + q[1] + '" target="_blank" rel="noopener">' + esc(abwLab(q[0])) + '</a> · ' + esc(abw1('Stand {0}', [q[2]])) + '</li>' : ''; }
   var RE_ALLE = [
+    ['Betriebsurlaub und Zeitausgleich muss die Firma mit dir vereinbaren, zum Beispiel im Arbeitsvertrag oder in einer Betriebsvereinbarung. Zeitausgleich darf sie nicht einseitig anordnen. Gibt es keine Vereinbarung und sagst du, dass du arbeiten kannst, bekommst du den Lohn für diese Tage weiter.', 'ogh9ObA6102'],
     ['Für jede Überstunde bekommst du mindestens 50 % Zuschlag. Statt Geld kann Zeitausgleich vereinbart sein, dann 1,5 Stunden frei für jede Überstunde. Arbeitest du schon mehr als 10 Stunden am Tag oder 50 in der Woche, entscheidest du selbst: Geld oder Zeitausgleich.', 'akAZ'],
     ['Hast du mit der Firma eine Durchrechnung oder Gleitzeit vereinbart, sind Mehrstunden innerhalb der vereinbarten Grenzen noch keine Überstunden. Sie werden 1:1 mit Freizeit ausgeglichen. Die Grenzen stehen in deinem Kollektivvertrag oder in der Vereinbarung.', 'akAZ'],
     ['Du darfst höchstens 12 Stunden am Tag und 60 Stunden in der Woche arbeiten. Über 10 Stunden am Tag oder 50 in der Woche darfst du weitere Überstunden ohne Begründung ablehnen.', 'akAZ', 'nl'],
@@ -6250,6 +6263,7 @@
     ['Teilpension (seit 2026): Sobald du Anspruch auf eine Pension hast, zum Beispiel die Korridorpension, kannst du mit der Firma vereinbaren, deine Arbeitszeit um 25 bis 75 % zu verringern. Dazu bekommst du einen Teil deiner Pension (25, 50 oder 75 %). Den Antrag stellst du bei der Pensionsversicherung, mit der schriftlichen Vereinbarung.', 'ogvTP'],
     ['Altersteilzeit und Teilpension kannst du nicht gleichzeitig nehmen.', 'akATZ']
   ];
+  Object.assign(RQ, { ogh9ObA6102: ['OGH: Zeitausgleich darf nicht einseitig angeordnet werden (9 ObA 61/02i)', 'https://www.jusline.at/entscheidung/411830', '10.12.2026'], fmBU: ['Forum Media: Betriebsurlaub muss vereinbart werden, sonst Lohn nach § 1155 ABGB', 'https://www.forum-media.at/news/Personal-Management/Arbeitsrecht/Die-Tuecken-beim-Betriebsurlaub', '10.12.2026'] });
   Object.assign(RQ, { // geprüft 6.12.2026
     uspJug: ['USP: Arbeitszeiten für Jugendliche', 'https://www.usp.gv.at/themen/mitarbeiter-und-gesundheit/urlaub-und-arbeitszeit/weitere-informationen-zu-urlaub-und-arbeitszeit/sonderregelungen-arbeitszeit-jugendliche.html', '2026'],
     wkoJugG: ['WKO: Beschäftigung von Jugendlichen (Ruhezeiten)', 'https://www.wko.at/vlbg/tourismus-freizeitwirtschaft/gastronomie/jugend-beschaeftigung', '2026'],
