@@ -1953,6 +1953,22 @@
     wg.hidden = !an; if (!an) { box.innerHTML = ''; return; }
     box.innerHTML = ks.map(function (n) { return '<button type="button" class="chip pick" data-weit="' + esc(n) + '" aria-pressed="' + (d.weitOrt === n) + '">' + esc(n) + '</button>'; }).join('');
   }
+  // Eingabefehler bei Kunden/Tätigkeiten: Tätigkeit ohne Uhrzeit neben Tätigkeiten mit Uhrzeit, oder nur „von“ bzw. nur „bis“. Felder werden rot umrandet.
+  function kundenFehler(d) {
+    var out = [], tour = ortW(); $$('#e-kunden input[data-time].fehlt').forEach(function (x) { x.classList.remove('fehlt'); });
+    if (!d || d.status !== 'arbeit') return out;
+    (d.kunden || []).forEach(function (k, i) {
+      var ts = k.taet || [], mitZ = ts.some(function (t) { return t.von && t.bis; }), nm = (k.name || '').trim() || (abwLab(tour.one) + ' ' + (i + 1));
+      ts.forEach(function (t, j) {
+        var tat = (t.tat || '').trim() || abw1('Tätigkeit {0}', [j + 1]), m = null;
+        if ((t.von && !t.bis) || (!t.von && t.bis)) m = abw1('Bei „{0}“ ist bei „{1}“ nur eine Uhrzeit eingetragen. Trag von und bis ein.', [nm, tat]);
+        else if (!t.von && !t.bis && mitZ && (t.tat || '').trim()) m = abw1('Bei „{0}“ hat „{1}“ keine Uhrzeit. Trag von und bis ein oder entferne die Zeile mit ×.', [nm, tat]);
+        if (!m) return; out.push(m);
+        ['#k-v', '#k-b'].forEach(function (pf) { var el = $(pf + i + '-' + j); if (el && !el.value) el.classList.add('fehlt'); });
+      });
+    });
+    return out;
+  }
   function renderKunden() {
     var tour = ortW();
     $('#e-kunden').innerHTML = ui.edDraft.kunden.map(function (k, i) {
@@ -2177,6 +2193,7 @@
       muTag(d, ui.edDate, r, w).forEach(function (m) { warn += '<div class="notice bad">' + esc(abwLab(m)) + '</div>'; });
       jugTag(d, ui.edDate, r, w).forEach(function (m) { warn += '<div class="notice bad">' + esc(abwLab(m)) + '</div>'; });
     }
+    kundenFehler(d).forEach(function (m) { warn += '<div class="notice warn">' + esc(m) + '</div>'; });
     $('#e-preview').innerHTML = html;
     var zf = $('#e-zu-freist'); if (zf) zf.onclick = function () { var st = $('#e-status'); st.value = 'freistellung'; st.dispatchEvent(new Event('change', { bubbles: true })); toast('Umgestellt. Wähle jetzt, wie deine Firma den Tag behandelt.', 5000); };
     $('#e-warn').innerHTML = warn;
