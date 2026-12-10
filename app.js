@@ -227,11 +227,24 @@
     profil: function () { return data.profil || {}; },
     info: function () {
       var w = wAt(todayISO()), pk = E.PAKETE[w.paket];
-      return { beruf: w.beruf || null, paket: w.paket || null, land: pk && pk.land === 'DE' ? 'DE' : 'AT', lang: (window.localStorage && localStorage.getItem('stundenchecker.lang')) || (navigator.language || '').slice(0, 2), tage: Object.keys(data.days).length, view: ui.view, geraet: data.profil && data.profil.consent && data.profil.consent.statistik ? geraetInfo() : null, mia: data.profil && data.profil.consent && data.profil.consent.statistik ? miaInfo() : null };
+      return { beruf: w.beruf || null, paket: w.paket || null, land: pk && pk.land === 'DE' ? 'DE' : 'AT', lang: (window.localStorage && localStorage.getItem('stundenchecker.lang')) || (navigator.language || '').slice(0, 2), tage: Object.keys(data.days).length, view: ui.view, fehler: (function () { try { return JSON.parse(localStorage.getItem(FK) || '[]'); } catch (e) { return []; } })(), geraet: data.profil && data.profil.consent && data.profil.consent.statistik ? geraetInfo() : null, mia: data.profil && data.profil.consent && data.profil.consent.statistik ? miaInfo() : null };
     }
   };
   function miaInfo() { try { var m = (data.profil && data.profil.mia) || {}; return (m.figur === 'm' ? 'Milo' : 'Mia') + ((m.name || '').trim() ? ', eigener Name' : '') + (m.eigen === true ? ', selbst gestaltet' : '') + (m.spricht === true ? ', spricht' : '') + (m.ruhig ? ', ruhig gestellt' : ''); } catch (e) { return null; } }
   function ins(name) { try { if (window.StundenInsights) window.StundenInsights.count(name); } catch (e) {} }
+  /* Technische Fehler: die letzten 8 merken und mit der Kennkarte melden (nur Programm-Meldung, Datei und Zeile, Ansicht, Version; nie Eingaben) */
+  var FK = 'stundenchecker.fehler';
+  function fehlerMerken(m, wo, zusatz) {
+    try {
+      var L = JSON.parse(localStorage.getItem(FK) || '[]'), t = new Date().toISOString();
+      m = String(m || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '…').slice(0, 160); wo = String(wo || '').replace(/^.*\//, '').slice(0, 60);
+      var gl = L.filter(function (x) { return x.m === m && x.q === wo; })[0];
+      if (gl) { gl.n = (gl.n || 1) + 1; gl.t = t; gl.a = zusatz || gl.a; } else L.push({ m: m, q: wo, a: String(zusatz || (typeof ui !== 'undefined' && ui.view) || '').slice(0, 40), v: window.APP_VERSION || '', t: t, n: 1 });
+      localStorage.setItem(FK, JSON.stringify(L.slice(-8)));
+    } catch (e) { }
+  }
+  window.addEventListener('error', function (ev) { if (!ev || !ev.message) return; fehlerMerken(ev.message, (ev.filename || '') + ':' + (ev.lineno || ''), null); });
+  window.addEventListener('unhandledrejection', function (ev) { var r = ev && ev.reason; fehlerMerken('Promise: ' + (r && r.message ? r.message : String(r)), r && r.stack ? (String(r.stack).split('\n')[1] || '').trim() : '', null); });
 
   /* Offener Dienst (Beginn da, Ende fehlt): Erinnerung beim Öffnen */
   function openDayKey() {
@@ -2995,7 +3008,11 @@
       } catch (e) {}
     }, 26000);
     on('#mia-btn', 'click', function () { if (!$('#mia-bubble').hidden) { miaClose(''); return; } miaOpen(false); });
-    on('#mia-go', 'click', function () { var k = this.dataset.k; miaClose(''); miaGo(k); });
+    on('#mia-go', 'click', function () {
+      var k = this.dataset.k; miaClose(''); ins('mia_go'); var vor = ui.view + '|' + Math.round(window.scrollY) + '|' + document.querySelectorAll('.dlg:not([hidden]), [role=dialog]:not([hidden])').length;
+      try { miaGo(k); } catch (e) { fehlerMerken(e && e.message, e && e.stack ? (String(e.stack).split('\n')[1] || '').trim() : '', 'Mia ' + k); toast('Das hat gerade nicht geklappt. Ich habe mir den Fehler gemerkt, damit er behoben werden kann.', 6000); return; }
+      setTimeout(function () { var nach = ui.view + '|' + Math.round(window.scrollY) + '|' + document.querySelectorAll('.dlg:not([hidden]), [role=dialog]:not([hidden])').length; if (nach === vor && !TOUR && !($('#toast') && !$('#toast').hidden)) { fehlerMerken('Mia: Zeig mir ohne sichtbare Wirkung', '', 'Mia ' + k); } }, 1200);
+    });
     on('#mia-assist', 'click', function () { miaClose(''); tourStart(true); });
     on('#mia-tour', 'click', function () { miaClose(''); tourStart(); });
     on('#s-bs', 'change', function (ev) {
@@ -6495,6 +6512,9 @@
     }
 
     /* Bericht bauen: e = Bericht (neue Form), ds = ein Tag im Zeitraum */
+    function bLeer(e, ds) { var bz = bereich(e.oft, ds); return !tageVon(bz[0], bz[1]).some(function (r) { var d = data.days[r.datum]; return d && (d.status || d.von); }); }
+    function bLetzter(ds) { var x = ds; for (var i = 0; i < 62; i++) { x = E.addDays(x, -1); var t = data.days[x]; if (t && (t.status || t.von)) return x; } return null; }
+    function bDatumPassend(e, ds) { if (!e || !bLeer(e, ds)) return ds; var l = bLetzter(ds); return l || ds; } // leerer Tag (z. B. nach dem Speichern schon auf morgen gesprungen): den letzten eingetragenen Tag nehmen
     function bBau(e, ds) {
       var bz = bereich(e.oft, ds), von = bz[0], bis = bz[1], p = E.parseISO(von), alle = tageVon(von, bis), v = bVerf(von);
       var geht = function (x) { var y = BF[x.f]; return y && bfGeht(y, v, e.oft); };
@@ -6614,7 +6634,7 @@
     function merken() { var p = data.profil || (data.profil = {}); p.berichtName = $('#rb-name').value.trim(); p.berichtMail = $('#rb-mail').value.trim(); if ($('#rb-rechts')) p.berichtRechts = $('#rb-rechts').value.trim(); p.dienstort = $('#rb-dienstort').value.trim(); p.weitModus = $('#rb-weitmodus').value; if ($('#rb-was')) p.berichtWahl = $('#rb-was').value; try { save(); } catch (e) { } }
     function fuellen() { var pr = data.profil || {}; if ($('#rb-dienstort')) $('#rb-dienstort').value = pr.dienstort || ''; if ($('#rb-weitmodus')) $('#rb-weitmodus').value = pr.weitModus || 'km'; if ($('#rb-weitwahl')) { $('#rb-weitwahl').checked = !!pr.weitWahl; var wz = wAt(todayISO()); $('#rb-weitwahlw').hidden = !wz || !wz.diaeten || wz.diaeten.modell === 'aus' || !E.bausteine(wz).kunden; } var hat = !!((pr.vorname || '') + (pr.nachname || '')).trim(); if (hat) $('#rb-name').value = ((pr.vorname || '') + ' ' + (pr.nachname || '')).trim(); else if (!$('#rb-name').value) $('#rb-name').value = pr.berichtName || ''; if (!$('#rb-mail').value) $('#rb-mail').value = pr.berichtMail || ''; if ($('#rb-rechts') && document.activeElement !== $('#rb-rechts')) $('#rb-rechts').value = pr.berichtRechts || ''; bRender(); bWahlRender(pr.berichtWahl); var wd0 = wAt(todayISO()), dz0 = !!wd0 && !!wd0.diaeten && wd0.diaeten.modell !== 'aus'; if ($('#rb-dienstort')) $('#rb-dienstort').closest('.field').hidden = !dz0 && !pr.dienstort; $('#rb-sigon').checked = pr.sigAn === true; $('#rb-sigwrap').hidden = !$('#rb-sigon').checked; }
     fuellen();
-    var vorgabe = null; card.addEventListener('toggle', function () { if (!card.open) return; fuellen(); $('#rb-datum').value = vorgabe || (ui.edDate && /^\d{4}-\d{2}-\d{2}$/.test(ui.edDate) ? ui.edDate : todayISO()); vorgabe = null; });
+    var vorgabe = null; card.addEventListener('toggle', function () { if (!card.open) return; fuellen(); var d0 = ui.edDate && /^\d{4}-\d{2}-\d{2}$/.test(ui.edDate) ? ui.edDate : todayISO(); $('#rb-datum').value = vorgabe || bDatumPassend(bWahl(), d0); vorgabe = null; });
     $('#rb-sigon').addEventListener('change', function () { $('#rb-sigwrap').hidden = !this.checked; (data.profil || (data.profil = {})).sigAn = this.checked; merken(); });
     $('#rb-name').addEventListener('change', merken); $('#rb-mail').addEventListener('change', merken); if ($('#rb-rechts')) $('#rb-rechts').addEventListener('change', merken); $('#rb-dienstort').addEventListener('change', merken); $('#rb-weitmodus').addEventListener('change', function () { merken(); if (this.value === 'karte' && !(data.profil || {}).dienstort) toast('Trag bitte auch deinen Dienstort ein, sonst kann die App keine Entfernung ausrechnen.'); });
     $('#rb-weitwahl').addEventListener('change', function () { (data.profil || (data.profil = {})).weitWahl = this.checked; save(); ins('weitwahl_' + (this.checked ? 'an' : 'aus')); toast(this.checked ? 'Eingeschaltet. Hast du an einem Tag mehrere Kunden oder Baustellen, tippst du beim Tag unter „Mehr zum Tag“ an, was auf den Diätenzettel kommt.' : 'Ausgeschaltet. Die App fragt dich beim Erstellen des Diätenzettels.'); try { weitRender(); } catch (e) { } });
@@ -6873,7 +6893,9 @@
     /* Schritt 2: Bericht anzeigen, ein Knopf „Senden“ */
     function zeigeBericht(mitOv) {
       var e0 = bWahl(); if (e0 && e0.fotos && !zeigeBericht.ok) { mitFotos(e0, $('#rb-datum').value || todayISO(), function () { zeigeBericht.ok = true; try { zeigeBericht(mitOv); } finally { zeigeBericht.ok = false; } }); return; } /* Fotos erst vom Handy laden */
-      var erg; try { erg = bauen(); } catch (e) { zu(); toast('Der Bericht konnte nicht erstellt werden.'); return; }
+      var eW = bWahl(), dW = $('#rb-datum').value || todayISO(), dN = bDatumPassend(eW, dW);
+      if (dN !== dW) { $('#rb-datum').value = dN; toast(abw1('Für den {0} ist noch nichts eingetragen. Ich zeige dir den Bericht vom {1}.', [fmtDate(dW), fmtDate(dN)]), 6000); }
+      var erg; try { erg = bauen(); } catch (e) { fehlerMerken(e && e.message, '', 'Bericht'); zu(); toast('Der Bericht konnte nicht erstellt werden.'); return; }
       sigOv = undefined; ins('bericht_' + erg.typ);
       var flx = null; try { flx = new File([erg.bytes], erg.name, { type: 'application/pdf' }); } catch (e) { }
       var kannTeilen = !!(flx && navigator.share && (!navigator.canShare || navigator.canShare({ files: [flx] })));
