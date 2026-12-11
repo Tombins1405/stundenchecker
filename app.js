@@ -821,7 +821,7 @@
       (k.length ? ABW_B + '\n(' + ABW_BV + ')\n' + k.map(function (r) { return '- ' + r[0] + ': ' + r[1]; }).join('\n') + '\n\n' : '');
   }
   function abwListeText(l) {
-    var a = l.filter(function (x) { return !abwIstB(x); }), b = l.filter(abwIstB), f = function (x) { return MON[x.m - 1] + ' ' + x.y + ': ' + (x.de || x.text); };
+    var a = l.filter(function (x) { return !abwIstB(x); }), b = l.filter(abwIstB), f = function (x) { return MON[x.m - 1] + ' ' + x.y + ': ' + (x.de || x.text) + (abwAK(x) ? ' (' + abw1('Für die Arbeiterkammer aufgehoben am {0}.', [fmtDate(abwAK(x))], 1) + ')' : ''); };
     return (a.length ? ABW_A + ':\n' + a.map(f).join('\n') + '\n\n' : '') + (b.length ? ABW_B + ':\n' + b.map(f).join('\n') + '\n' : '');
   }
   function abwSummeHtml(l) {
@@ -831,21 +831,25 @@
       (k.length ? '<div class="notice kvb" style="margin-bottom:10px"><strong>' + esc(abwLab(ABW_B)) + '</strong><p class="hint" style="margin:4px 0 0">' + esc(abwLab(ABW_BV)) + '</p><table class="cmp" style="margin-top:6px"><tbody>' + k.map(tr).join('') + '</tbody></table></div>' : '');
   }
   // Verfallsfrist laut Kollektivvertrag (nur wo geprüft hinterlegt): schriftlich einfordern bis …
-  function abwFrist(x) {
-    if ((abwIstB(x) && !x.vf) || !(x.fehl > 0 || x.eur > 0 || x.kat === 'satz' || x.kat === 'firma')) return '';
-    var w = wAt(x.y + '-' + (x.m < 10 ? '0' : '') + x.m + '-01'), vf = x.vf || (w && E.verfallFuer && E.verfallFuer(w.paket)); if (!vf) return ''; if (vf.nurUeber && x.kat !== 'ueber') return '';
+  function abwFrist(x) { var o = abwFristDatum(x); if (!o) return ''; var d = o.d, vf = o.vf;
+    var t = d >= todayISO() ? abw1(abwLab(vf.schriftlich ? 'Frist laut Kollektivvertrag: bis {0} schriftlich bei der Firma einfordern, sonst verfällt der Anspruch ({1}).' : 'Frist laut Kollektivvertrag: bis {0} bei der Firma einfordern, am besten schriftlich, sonst verfällt der Anspruch ({1}).'), [fmtDate(d), vf.quelle])
+      : abw1(abwLab('Die Frist laut Kollektivvertrag ist wahrscheinlich am {0} abgelaufen ({1}). Frag die Arbeiterkammer, ob du trotzdem noch etwas tun kannst, zum Beispiel wenn die Lohnabrechnung nicht ordnungsgemäß war.'), [fmtDate(d), vf.quelle]);
+    return ' <small class="abwfrist" style="display:block">⏳ ' + esc(t) + '</small>';
+  }
+  function abwFristDatum(x) { // Verfallsfrist laut KV für einen festgehaltenen Punkt: { d, vf } oder null
+    if ((abwIstB(x) && !x.vf) || !(x.fehl > 0 || x.eur > 0 || x.kat === 'satz' || x.kat === 'firma')) return null;
+    var w = wAt(x.y + '-' + (x.m < 10 ? '0' : '') + x.m + '-01'), vf = x.vf || (w && E.verfallFuer && E.verfallFuer(w.paket)); if (!vf) return null; if (vf.nurUeber && x.kat !== 'ueber') return null;
     var zt = +((data.profil || {}).zahltag) || 15, y = x.y, m = x.m + 1 + vf.monate, d; while (m > 12) { m -= 12; y++; }
     if (x.vf && x.ab) { var pa = E.parseISO(x.ab), yy = pa.y, mm = pa.m + vf.monate; while (mm > 12) { mm -= 12; yy++; } d = E.iso(yy, mm, Math.min(pa.d, E.daysInMonth(yy, mm))); } // Reisekosten: ab Ende der Dienstreise, vorsichtig ab dem ersten Reisetag gerechnet
     else if (x.kat === 'ueber' && vf.ueberJahr) { var jy = x.y + 1, jm = vf.monate; while (jm > 12) { jm -= 12; jy++; } d = E.iso(jy, jm, E.daysInMonth(jy, jm)); } // Überstunden: Frist läuft ab Ende des Kalenderjahres
     else if (x.kat === 'ueber' && vf.ueberMonate) { var uy = x.y, um = x.m + vf.ueberMonate; while (um > 12) { um -= 12; uy++; } d = E.iso(uy, um, 1); } // kürzere Frist für Überstunden, vorsichtig ab dem Monatsersten
     else if (vf.ab === 'leistung') { var ly = x.y, lm = x.m + vf.monate; while (lm > 12) { lm -= 12; ly++; } d = E.iso(ly, lm, 1); } // „nach dem Tag der Leistung“: vorsichtig ab dem Monatsersten gerechnet
     else d = E.iso(y, m, Math.min(zt, E.daysInMonth(y, m)));
-    var t = d >= todayISO() ? abw1(abwLab(vf.schriftlich ? 'Frist laut Kollektivvertrag: bis {0} schriftlich bei der Firma einfordern, sonst verfällt der Anspruch ({1}).' : 'Frist laut Kollektivvertrag: bis {0} bei der Firma einfordern, am besten schriftlich, sonst verfällt der Anspruch ({1}).'), [fmtDate(d), vf.quelle])
-      : abw1(abwLab('Die Frist laut Kollektivvertrag ist wahrscheinlich am {0} abgelaufen ({1}). Frag die Arbeiterkammer, ob du trotzdem noch etwas tun kannst, zum Beispiel wenn die Lohnabrechnung nicht ordnungsgemäß war.'), [fmtDate(d), vf.quelle]);
-    return ' <small class="abwfrist" style="display:block">⏳ ' + esc(t) + '</small>';
+    return { d: d, vf: vf };
   }
+  function abwAK(x) { var a = (data.profil || {}).abwAK; return (a && a[abwKey(x)]) || ''; } // Datum, an dem der Punkt für die Arbeiterkammer aufgehoben wurde
   function abwListeHtml(l) {
-    var a = l.filter(function (x) { return !abwIstB(x); }), b = l.filter(abwIstB), li = function (x) { return '<li data-abw="' + (abwIstB(x) ? 'kvref' : x.kat) + '"><b>' + monKurz(x.y, x.m) + ':</b> ' + esc(x.text) + abwFrist(x) + (x.afr ? ' <button type="button" class="linkbtn" data-afr="' + esc(x.afr.k) + '">' + esc(abwLab('Später nachgezahlt? Eintragen')) + '</button>' : '') + ' <button type="button" class="linkbtn abwgk" data-gk="' + esc(abwKey(x)) + '">' + esc(abwLab('Geklärt')) + '</button></li>'; };
+    var a = l.filter(function (x) { return !abwIstB(x); }), b = l.filter(abwIstB), li = function (x) { return '<li data-abw="' + (abwIstB(x) ? 'kvref' : x.kat) + '"><b>' + monKurz(x.y, x.m) + ':</b> ' + esc(x.text) + (abwAK(x) ? ' <small class="abwak" style="display:block">' + esc(abw1('Für die Arbeiterkammer aufgehoben am {0}.', [fmtDate(abwAK(x))])) + '</small>' : '') + abwFrist(x) + (x.afr ? ' <button type="button" class="linkbtn" data-afr="' + esc(x.afr.k) + '">' + esc(abwLab('Später nachgezahlt? Eintragen')) + '</button>' : '') + ' <button type="button" class="linkbtn abwgk" data-gk="' + esc(abwKey(x)) + '">' + esc(abwLab('Geklärt')) + '</button></li>'; };
     return (a.length ? '<p class="abwh">' + esc(abwLab(ABW_A)) + '</p><ul class="rot" style="margin:0;padding-left:20px">' + a.map(li).join('') + '</ul>' : '') +
       (b.length ? '<p class="abwh">' + esc(abwLab(ABW_B)) + '</p><ul class="kvl" style="margin:0;padding-left:20px">' + b.map(li).join('') + '</ul>' : '');
   }
@@ -1352,9 +1356,10 @@
     if (g.fix) h += '<p class="no"><span>' + L(g.fix.text) + '</span> <b>' + g.fix.liste.map(function (x) { return esc(fmtShort(x.datum)); }).join(', ') + '</b></p><p class="no">' + L('Soll ich diese Tage richtig stellen? Dann siehst du richtig, wie es deine Firma macht und wie es laut Gesetz wäre.') + '</p><div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><button type="button" class="btn primary" id="ab-fr-ja">' + L('Ja, richtig stellen') + '</button></div>';
     if (g.liste.length) h += '<p class="no">' + L(g.fix ? 'Prüfe auch diese Einstellungen:' : 'Vielleicht stimmt eine Einstellung nicht ganz. Prüfe sie mit deinem Lohnzettel:') + '</p><ul class="abgr">' + g.liste.map(function (x, i) { return '<li><span>' + esc(abwLab(x.t)) + '</span> <button type="button" class="linkbtn" data-abgr="' + i + '">' + L('Hinführen') + '</button></li>'; }).join('') + '</ul>';
     if (offen.length) { var fr = ''; offen.some(function (x) { fr = abwFrist(x); return !!fr; }); h += '<p class="no">' + L('Ich habe das bei „Festgehaltene Abweichungen“ notiert. Es bleibt dort, bis du es als geklärt markierst.') + '</p>' + fr; }
+    var akD = offen.length && offen.every(abwAK) ? offen.map(abwAK).sort()[0] : ''; if (akD) h += '<p class="no">' + esc(abw1('Für die Arbeiterkammer aufgehoben am {0}.', [fmtDate(akD)])) + '</p>';
     var gefr = pf.abFirmaGefragt && pf.abFirmaGefragt[key]; if (gefr && fk.de.length) h += '<p class="no">' + esc(abw1('Am {0} hast du die Nachricht an die Firma geteilt.', [fmtDate(gefr)])) + '</p>';
     if (fk.de.length) h += '<p class="no"><b>' + L('Findest du den Grund nicht?') + '</b> ' + L('Frag deine Firma schriftlich nach einer Erklärung. Ich habe die Nachricht schon vorbereitet. Bekommst du keine Antwort, nimm die Liste zur Arbeiterkammer mit.') + '</p>' +
-      '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><button type="button" class="btn primary" id="ab-msg">' + L('Nachricht an die Firma') + '</button><button type="button" class="btn" id="ab-grund-an">' + L('Ich kenne den Grund') + '</button></div>' +
+      '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><button type="button" class="btn primary" id="ab-msg">' + L('Nachricht an die Firma') + '</button><button type="button" class="btn" id="ab-grund-an">' + L('Ich kenne den Grund') + '</button>' + (offen.length && !akD ? '<span style="display:inline-flex;align-items:center;gap:4px"><button type="button" class="btn" id="ab-ak">' + L('Für die Arbeiterkammer aufheben') + '</button><button type="button" class="info" id="ab-ak-info" aria-label="Info"></button></span>' : '') + '</div>' +
       '<div id="ab-grund-box" hidden><div class="field"><label for="abgr-grund">' + L('Was ist der Grund? (optional, nur für dich)') + '</label><input type="text" id="abgr-grund" maxlength="200" autocomplete="off"></div><button type="button" class="btn" id="ab-grund-ok">' + L('Als geklärt markieren') + '</button></div>';
     h += '<button type="button" class="linkbtn" id="ab-fr-nein">' + L('Passt so, nicht mehr fragen') + '</button></div>';
     el.innerHTML = h;
@@ -1362,13 +1367,15 @@
     $('#ab-fr-nein').onclick = function () { var p2 = data.profil || (data.profil = {}); (p2.abGrNein || (p2.abGrNein = {}))[key] = true; save(); el.innerHTML = ''; };
     $$('#ab-frei [data-abgr]').forEach(function (b) { b.onclick = function () { var z = g.liste[+b.dataset.abgr]; ins('mia_grund_' + z.sel.slice(1)); miaOrtGo({ sel: z.sel }); }; });
     var mb = $('#ab-msg'); if (mb) mb.onclick = function () { ins('ab_nachricht'); var tx = abNachricht(fk.de); if (navigator.share) navigator.share({ text: tx }).catch(function () { }); else if (navigator.clipboard) navigator.clipboard.writeText(tx).then(function () { toast(abwLab('Nachricht kopiert. Füge sie in WhatsApp oder E-Mail ein.')); }); var p3 = data.profil || (data.profil = {}); (p3.abFirmaGefragt || (p3.abFirmaGefragt = {}))[key] = todayISO(); save(); };
+    var aki = $('#ab-ak-info'); if (aki) { var aks = document.createElement('small'); aks.hidden = true; aks.textContent = abwLab('Lohnt sich eine Nachfrage bei der Firma nicht, zum Beispiel bei einem kleinen Betrag, hebe ich es für die Arbeiterkammer auf und frage dich nicht mehr. Kommen über die Monate 100 € oder mehr zusammen, sage ich dir Bescheid. Achtung: Eine Frist laut Kollektivvertrag läuft trotzdem weiter. Gibt es eine, erinnere ich dich 4 Wochen vorher.'); aki._sm = aks; }
+    var akb = $('#ab-ak'); if (akb) akb.onclick = function () { ins('ab_ak'); var p5 = data.profil || (data.profil = {}), a5 = p5.abwAK || (p5.abwAK = {}); offen.forEach(function (x) { if (!a5[abwKey(x)]) a5[abwKey(x)] = todayISO(); }); save(); toast(abwLab('Für die Arbeiterkammer aufgehoben. Du findest es unter „Festgehaltene Abweichungen“.'), 4500); abGruende(rows); };
     var ga = $('#ab-grund-an'); if (ga) ga.onclick = function () { var bx = $('#ab-grund-box'); bx.hidden = !bx.hidden; if (!bx.hidden) $('#abgr-grund').focus(); };
     var go = $('#ab-grund-ok'); if (go) go.onclick = function () { var gr = ($('#abgr-grund').value || '').trim(), p4 = data.profil || (data.profil = {}); if (!p4.abwGeklaert) p4.abwGeklaert = {}; offen.forEach(function (x) { p4.abwGeklaert[abwKey(x)] = { d: todayISO(), grund: gr }; }); (p4.abGrNein || (p4.abGrNein = {}))[key] = true; save(); el.innerHTML = ''; toast(abwLab('Als geklärt markiert. Du findest es weiter unter „Festgehaltene Abweichungen“, „Bereits geklärt“.'), 5000); };
   }
   // Mia meldet sich von selbst, wenn ein Lohnzettel zu deinem Nachteil abweicht (neuester offener Monat, je Stand nur einmal)
   function abwMiaMonat() {
     var pf = data.profil || {}, l = abwListe().filter(function (x) { return !abwIstB(x) && (x.eur >= 20 || (x.fehl >= 1 && ['stunden', 'ueber', 'diaeten'].indexOf(x.kat) >= 0)); }), g = {};
-    l.forEach(function (x) { var k = x.y + '-' + pad(x.m); if (!data.abgleich[k]) return; var o = g[k] || (g[k] = { key: k, y: x.y, m: x.m, eur: 0, n: 0 }); o.n++; if (x.eur > 0) o.eur += x.eur; });
+    l.forEach(function (x) { var k = x.y + '-' + pad(x.m); if (!data.abgleich[k] || abwAK(x)) return; var o = g[k] || (g[k] = { key: k, y: x.y, m: x.m, eur: 0, n: 0 }); o.n++; if (x.eur > 0) o.eur += x.eur; });
     var grenze = E.addDays(todayISO(), -130).slice(0, 7), ks = Object.keys(g).filter(function (k) { return k >= grenze && !(pf.abGrNein && pf.abGrNein[k]); }).sort().reverse();
     for (var i = 0; i < ks.length; i++) {
       var o = g[ks[i]], sig = o.n + '|' + Math.round(o.eur); if (pf.abwMiaGesehen && pf.abwMiaGesehen[o.key] === sig) continue;
@@ -1383,9 +1390,23 @@
     if (!ks.length) return null; var k = ks[ks.length - 1];
     return { key: k, tage: Math.round((new Date(todayISO()) - new Date(fg[k])) / 864e5), mon: abwLab(MON[+k.slice(5, 7) - 1]) + ' ' + k.slice(0, 4) };
   }
+  function abwMiaFrist() { // Verfallsfrist läuft in den nächsten 4 Wochen ab und die Firma wurde (laut App) noch nicht gefragt
+    var pf = data.profil || {}, heute = todayISO(), bis = E.addDays(heute, 28), best = null;
+    abwListe().forEach(function (x) {
+      if (!(x.eur >= 20 || x.fehl >= 1)) return; var k = x.y + '-' + pad(x.m); if ((pf.abFirmaGefragt && pf.abFirmaGefragt[k]) || (pf.abGrNein && pf.abGrNein[k])) return;
+      var o = abwFristDatum(x); if (!o || o.d < heute || o.d > bis) return; var st = o.d <= E.addDays(heute, 7) ? 'dringend' : 'wichtig';
+      if (pf.abwFristGesehen && pf.abwFristGesehen[k] === st) return; if (!best || o.d < best.d) best = { key: k, d: o.d, stufe: st, mon: abwLab(MON[x.m - 1]) + ' ' + x.y };
+    });
+    return best;
+  }
+  var AK_STUFEN = [100, 250, 500, 1000];
+  function abwMiaAKSumme() { // für die Arbeiterkammer aufgehobene Beträge summieren sich: Bescheid geben, wenn eine Stufe erreicht ist
+    var su = 0; abwListe().forEach(function (x) { if (!abwIstB(x) && abwAK(x) && x.eur > 0) su += x.eur; });
+    var st = 0; AK_STUFEN.forEach(function (s) { if (su >= s) st = s; }); return st > (+((data.profil || {}).abAKStufe) || 0) ? { stufe: st, summe: su } : null;
+  }
   function abNachricht(de) { // Nachricht an die Firma, immer auf Deutsch
     var mo = ['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][ui.m - 1] + ' ' + ui.y;
-    return 'Hallo,\n\nauf meinem Lohnzettel für ' + mo + ' habe ich Unterschiede zu meiner eigenen Zeitaufzeichnung gefunden:\n' + de.map(function (x) { return '- ' + x; }).join('\n') + '\n\nBitte erklärt mir, wie das zustande kommt, oder korrigiert es mit der nächsten Abrechnung.\n\nDanke und liebe Grüße';
+    return 'Hallo,\n\nauf meinem Lohnzettel für ' + mo + ' habe ich Unterschiede zu meiner eigenen Zeitaufzeichnung gefunden:\n' + de.map(function (x) { return '- ' + x; }).join('\n') + '\n\nBitte erklärt mir, wie das zustande kommt. Falls mir etwas zusteht, mache ich es hiermit geltend und bitte um Nachzahlung mit der nächsten Abrechnung.\n\nDanke und liebe Grüße';
   }
   function abBericht(rows, given, lz, bad) { // Kontrollbericht: Aufzeichnung, Lohnzettel, Unterschied, wie gerechnet, was zu klären ist
     var el = $('#ab-bericht'); if (!el) return;
@@ -3063,6 +3084,8 @@
     var zuW = data.settings.length ? E.wertAt(data.settings, todayISO()) : null;
     if (zuW && zuW.zuschlag && zuW.zuschlag.art !== 'kv' && (+zuW.zuschlag.so > 0 || +zuW.zuschlag.ft > 0 || +zuW.zuschlag.sa > 0) && !(data.profil && data.profil.zuartFrage)) out.push({ k: 'zuart', text: 'Neu: Zuschläge für Sonn- und Feiertage kann ich jetzt nach Kollektivvertrag und Gesetz rechnen, in einer eigenen Zeile. Bei dir zählen sie noch als zusätzliche Stunden. Wenn deine Firma so zählt, lass es so: Ich zeige dir dann bei den Abweichungen daneben, was nach Kollektivvertrag herauskäme. Soll ich stattdessen ganz auf Kollektivvertrag umstellen? Das kannst du in den Einstellungen bei den Zuschlägen jederzeit ändern.' });
     if (wL && wL.vertrag && wL.vertrag.art === 'kein' && !paketDE(wL) && !(data.profil && data.profil.dzHinweis)) out.push({ k: 'dienstzettel', text: 'Du hast nichts Schriftliches von deiner Firma? Sie muss dir gleich zu Beginn einen Dienstzettel geben, mit Lohn, Arbeitszeit, Kollektivvertrag und Urlaub. Verlange ihn am besten schriftlich, zum Beispiel per E-Mail. Soll ich dir zeigen, was laut Gesetz gilt?' });
+    try { var lzF = abwMiaFrist(); if (lzF) out.push({ k: 'lzfrist_' + lzF.key + '_' + lzF.stufe, stufe: lzF.stufe, text: abw1('Für {0} läuft am {1} die Frist laut Kollektivvertrag ab. Was dir laut Lohnzettel fehlt, verfällt danach wahrscheinlich. Willst du es bis dahin schriftlich bei der Firma einfordern? Ich zeige dir die fertige Nachricht. Schick sie am besten per E-Mail und heb eine Kopie auf.', [lzF.mon, fmtDate(lzF.d)]) }); } catch (e) { }
+    try { var lzS = abwMiaAKSumme(); if (lzS) out.push({ k: 'lzaksum_' + lzS.stufe, stufe: 'wichtig', text: abw1('Für die Arbeiterkammer hast du inzwischen zusammen etwa {0} aufgehoben. Jetzt kann sich eine Nachfrage bei der Firma oder ein Termin bei der Arbeiterkammer lohnen. Soll ich dir die Liste zeigen?', [eur.format(Math.round(lzS.summe))]) }); } catch (e) { }
     try { var lzN = abwMiaNach(); if (lzN) out.push({ k: 'lzabwnach_' + lzN.key, stufe: 'wichtig', text: abw1('Vor {0} Tagen hast du deine Firma wegen des Lohnzettels für {1} gefragt. Hast du eine Antwort bekommen? Wenn ja, markiere es als geklärt und schreib den Grund dazu. Wenn nicht, nimm die Liste zur Arbeiterkammer mit.', [lzN.tage, lzN.mon]) }); } catch (e) { }
     try { var lzA = abwMiaMonat(); if (lzA) out.push({ k: 'lzabw_' + lzA.key, stufe: 'wichtig', pose: 'eyes', text: abw1('Dein Lohnzettel für {0} weicht von deiner Aufzeichnung ab, {1} Ich habe es festgehalten. Soll ich dir zeigen, woran es liegen kann und was du tun kannst?', [lzA.mon, lzA.fakt]) }); } catch (e) { }
     try { muMia(out); } catch (e) { }
@@ -3207,6 +3230,8 @@
     else if (k === 'assistmehr') { tourStart(true); }
     else if (k === 'lohn') { lzUi.modus = 'pruef'; lzOpen(); }
     else if (k === 'kvauto') { var pk2 = data.profil || (data.profil = {}); pk2.kvAutoOk = true; save(); show('einstellungen'); setTimeout(function () { var el = $('#s-paket') || $('#s-beruf'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); var f = el.closest('.field') || el; f.classList.add('mia-treffer'); setTimeout(function () { f.classList.remove('mia-treffer'); }, 4000); } }, 150); }
+    else if (k.indexOf('lzfrist_') === 0) { var fk2 = k.slice(8, 15), fs2 = k.slice(16), pf7 = data.profil || (data.profil = {}); (pf7.abwFristGesehen || (pf7.abwFristGesehen = {}))[fk2] = fs2; save(); ui.y = +fk2.slice(0, 4); ui.m = +fk2.slice(5, 7); show('lohn'); setTimeout(function () { var el = $('#ab-msg') || $('#ab-gruende') || $('#m-abgleich'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('mia-treffer'); setTimeout(function () { el.classList.remove('mia-treffer'); }, 3200); } }, 250); }
+    else if (k.indexOf('lzaksum_') === 0) { var pf8 = data.profil || (data.profil = {}); pf8.abAKStufe = +k.slice(8); save(); miaOrtGo(miaWoGet('abweichungen')); }
     else if (k.indexOf('lzabwnach_') === 0) { var nk = k.slice(10), pf6 = data.profil || (data.profil = {}); (pf6.abwNachGesehen || (pf6.abwNachGesehen = {}))[nk] = todayISO(); save(); ui.y = +nk.slice(0, 4); ui.m = +nk.slice(5, 7); show('lohn'); setTimeout(function () { var el = $('#ab-gruende') || $('#m-abgleich'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('mia-treffer'); setTimeout(function () { el.classList.remove('mia-treffer'); }, 3200); } }, 250); }
     else if (k.indexOf('lzabw_') === 0) { var ak = k.slice(6), lzA2 = abwMiaMonat(), pf5 = data.profil || (data.profil = {}); (pf5.abwMiaGesehen || (pf5.abwMiaGesehen = {}))[ak] = lzA2 && lzA2.key === ak ? lzA2.sig : '1'; save(); ui.y = +ak.slice(0, 4); ui.m = +ak.slice(5, 7); show('lohn'); setTimeout(function () { var el = $('#ab-gruende') || $('#m-abgleich') || $('#v-lohn'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('mia-treffer'); setTimeout(function () { el.classList.remove('mia-treffer'); }, 3200); } }, 250); }
     else if (k === 'abweichung') { var am = ui.abwMon; if (am) { ui.y = am.y; ui.m = am.m; var pf3 = data.profil || {}; if (pf3.abGrNein) delete pf3.abGrNein[am.y + '-' + pad(am.m)]; } show('lohn'); setTimeout(function () { var el = $('#ab-gruende') || $('#m-abgleich'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); else { show('einstellungen'); setTimeout(function () { var e2 = $('#s-umodell'); if (e2) e2.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120); } }, 160); }
