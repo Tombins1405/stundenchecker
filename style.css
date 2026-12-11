@@ -1337,3 +1337,7 @@ h3[data-ico="pen"]::before { background: #283593; }
 .vt-s { margin: 4px 0 8px; padding-left: 18px; font-style: italic; }
 .abgr { margin: 4px 0 8px; padding-left: 18px; }
 .abgr li { margin-bottom: 4px; }
+
+/* Link dahinter: Namen von Feldern und Überschriften in Hinweisen sind antippbar und führen hin */
+::highlight(ortlink) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; background-color: rgba(21, 101, 192, .10); }
+.hat-ortlink { cursor: pointer; }
