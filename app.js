@@ -129,6 +129,7 @@
   function veraltet() { try { var v = localStorage.getItem('stundenchecker.appver') || '', me = window.APP_VERSION || ''; if (me && (!v || me > v)) { localStorage.setItem('stundenchecker.appver', me); return false; } return !!me && v > me; } catch (e) { return false; } }
   veraltet();
   function save() {
+    ui.dataVer = (ui.dataVer || 0) + 1;
     fremdeAenderung();
     if (veraltet()) setTimeout(function () { // höchstens einmal in 10 Minuten und nur mit Internet, damit nie eine Neulade-Schleife entsteht
       try { if (typeof isDirty === 'function' && isDirty()) return; if (navigator.onLine === false) return; var lr = +localStorage.getItem('stundenchecker.verReload') || 0; if (Date.now() - lr < 600000) return; localStorage.setItem('stundenchecker.verReload', String(Date.now())); } catch (e) { return; }
@@ -689,7 +690,13 @@
     (sm.freiListe || []).concat(zaAngeordnet(y, m)).forEach(function (x) { if (kvD[x.datum] || !freiVerstoss(x)) return; if (x.modus === 'urlaub') g.urTage++; else if (x.modus === 'za') g.za += x.std; else g.ub += x.std; });
     return g;
   }
-  function abwListeAlle() {
+  var ABW_CACHE = { k: '', l: null };
+  function abwListeAlle() { // zwischengespeichert, bis sich Daten, Tag oder Sprache ändern (Mia fragt oft)
+    var ck = ''; try { ck = (ui.dataVer || 0) + '|' + todayISO() + '|' + uiLang() + '|' + Object.keys(data.days).length + '|' + JSON.stringify(data.abgleich).length + '|' + JSON.stringify(data.settings).length + '|' + JSON.stringify(data.profil || {}).length; } catch (e) { }
+    if (ck && ABW_CACHE.k === ck && ABW_CACHE.l) return ABW_CACHE.l.slice();
+    var l = abwListeAlleNeu(); ABW_CACHE = { k: ck, l: l }; return l.slice();
+  }
+  function abwListeAlleNeu() {
     var out = [], mon = {};
     (function () { // Arbeit vor dem Eintritt bzw. vor der Anmeldung bei der Krankenkasse
       var pf = data.profil || {}, ein = pf.eintritt, anm = pf.anmeldung, grenze = anm && (!ein || anm > ein) ? anm : ein; if (!grenze) return;
@@ -745,6 +752,14 @@
         out.push({ y: y, m: m, kat: 'ueber', fehl: r.diff < 0 ? -r.diff : 0, eur: ew, text: abw1('Überstunden: Du hast {0} h aufgeschrieben, auf dem Lohnzettel stehen {1} h (Unterschied {2} h).', [fh(r.app), fh(r.paid + r.konto), (r.diff > 0 ? '+' : '−') + fh(Math.abs(r.diff))]) + (r.diff < 0 && sw > 0 && Math.abs(Math.abs(r.diff) - sw) < 0.02 ? abw1(' Der Unterschied ist genau so groß wie deine Ausfallstunden ({0} h): Die Firma hat sie offenbar mit den Überstunden verrechnet.', [fh(sw)]) : ''), de: abw1('Überstunden: Du hast {0} h aufgeschrieben, auf dem Lohnzettel stehen {1} h (Unterschied {2} h).', [fh(r.app), fh(r.paid + r.konto), (r.diff > 0 ? '+' : '−') + fh(Math.abs(r.diff))], 1) + (r.diff < 0 && sw > 0 && Math.abs(Math.abs(r.diff) - sw) < 0.02 ? abw1(' Der Unterschied ist genau so groß wie deine Ausfallstunden ({0} h): Die Firma hat sie offenbar mit den Überstunden verrechnet.', [fh(sw)], 1) : '') });
       }
     });
+    Object.keys(mon).sort().forEach(function (k) { // Brutto: weniger Geld am Lohnzettel, das keine andere Zeile erklärt (Lohnsatz, Zuschläge, Prämien …)
+      var y = +k.slice(0, 4), m = +k.slice(5, 7), lzB = (data.abgleich || {})[k]; if (!(y > 2000 && m >= 1 && m <= 12) || !lzB || lzB.brutto == null || lzB.brutto === '') return;
+      var bd = null; try { bd = bruttoDiff(abSumme(E.calcMonth(data, y, m, todayISO(), { ohneSpaeter: true }).summe, y, m), y, m); } catch (e) { } if (!bd || !bd.bad) return;
+      var schon = out.filter(function (x) { return x.y === y && x.m === m && !abwIstB(x) && x.kat !== 'sonder' && x.eur > 0; }).reduce(function (a, x) { return a + x.eur; }, 0);
+      var rest = Math.round((-bd.d - schon) * 100) / 100; if (rest < Math.max(20, bd.est * 0.02)) return;
+      var bA = [eur.format(bd.est), eur.format(bd.lz), eur.format(rest)], bT = schon > 0 ? 'Brutto: laut deiner Aufzeichnung etwa {0}, laut Lohnzettel {1} (ohne Sonderzahlungen). {2} davon erklärt keine andere Zeile.' : 'Brutto: laut deiner Aufzeichnung etwa {0}, laut Lohnzettel {1} (ohne Sonderzahlungen), also {2} weniger.';
+      out.push({ y: y, m: m, kat: 'brutto', fehl: rest, eur: rest, text: abw1(bT, bA), de: abw1(bT, bA, 1) });
+    });
     ((data.profil && data.profil.sonder) || []).forEach(function (sz0) {
       var g = sndGruppe(sz0); if (g[g.length - 1] !== sz0) return; var sz = { art: sz0.art, jahr: sz0.jahr, voll: sndVoll(g), ist: sndIstSumme(g) }; // eine Meldung je Art und Jahr, Teilzahlungen zusammen
       var an = E.sonderAnteil(data.profil.eintritt, +sz.jahr), soll = E.sonderSoll(sz.voll, an), kvs = sndKv(sz0); if (kvs && kvs.soll != null && (soll === null || kvs.soll > soll)) soll = kvs.soll; // Kollektivvertrag ist das Mindeste
@@ -754,12 +769,12 @@
   }
   // Zusammenfassung in Zahlen: was dir gegenüber deiner Aufzeichnung fehlt (nur Minus-Abweichungen). Sätze bewusst einzeln und ohne Zusammenbau, damit sie übersetzt werden können.
   function abwSumme(l) {
-    var t = { diaeten: 0, stunden: 0, ueber: 0, sonder: 0, eur: 0, firma: 0, firmaTage: 0, firmaEur: 0, urTage: 0, praem: {}, ohneEuro: false };
+    var t = { diaeten: 0, stunden: 0, ueber: 0, sonder: 0, brutto: 0, eur: 0, firma: 0, firmaTage: 0, firmaEur: 0, urTage: 0, praem: {}, ohneEuro: false };
     l.forEach(function (x) {
       if (x.kat === 'firma' && x.urTag) { t.urTage += x.urTag; return; }
       if (!(x.fehl > 0)) return;
       if (x.kat === 'firma') { t.firma += x.fehl; t.firmaTage++; if (x.eur != null) t.firmaEur += x.eur; return; }
-      if (x.kat === 'praemien') { var n = (x.de || x.text).split(':')[0]; n = abwLab(n); t.praem[n] = (t.praem[n] || 0) + x.fehl; } else if (x.kat === 'sonder') t.sonder += x.fehl; else if (x.kat === 'diaeten') t.diaeten += x.fehl; else if (x.kat === 'ueber') t.ueber += x.fehl; else t.stunden += x.fehl;
+      if (x.kat === 'praemien') { var n = (x.de || x.text).split(':')[0]; n = abwLab(n); t.praem[n] = (t.praem[n] || 0) + x.fehl; } else if (x.kat === 'sonder') t.sonder += x.fehl; else if (x.kat === 'brutto') t.brutto += x.fehl; else if (x.kat === 'diaeten') t.diaeten += x.fehl; else if (x.kat === 'ueber') t.ueber += x.fehl; else t.stunden += x.fehl;
       if (x.eur != null) t.eur += x.eur; else if (x.kat !== 'praemien' && x.kat !== 'sonder') t.ohneEuro = true;
     });
     return t;
@@ -769,6 +784,7 @@
     if (t.diaeten > 0) z.push(['Diäten', fh(t.diaeten) + ' h', 'diaeten']);
     Object.keys(t.praem).forEach(function (n) { z.push([n, eur.format(t.praem[n]), 'praemien']); });
     if (t.sonder > 0) z.push(['Sonderzahlungen', eur.format(t.sonder), 'sonder']);
+    if (t.brutto > 0) z.push(['Brutto, bei gleichen Stunden weniger Geld', eur.format(t.brutto), 'brutto']);
     if (t.stunden > 0) z.push(['Stunden', fh(t.stunden) + ' h', 'stunden']);
     if (t.ueber > 0) z.push(['Überstunden', fh(t.ueber) + ' h', 'ueber']);
     if (z.length) z.push(['Summe der Differenzen in Euro (geschätzt)', eur.format(t.eur) + (t.ohneEuro ? ' (ohne Posten ohne Stundenlohn)' : ''), '']);
@@ -1021,9 +1037,16 @@
   function bruttoSchaetzung() {
     var bv = bruttoTeile(); return bv && bv.ok ? bv.brutto : null;
   }
-  function bruttoTeile() { // Schätzung mit allen Teilen; Überstunden, die laut Lohnzettel aufs Zeitausgleich-Konto gingen, zählen nicht als ausbezahlt
-    var wm = wAt(ui.y + '-' + (ui.m < 10 ? '0' : '') + ui.m + '-01'), lz = data.abgleich[monthKey()] || {}, za = hasN(lz.zaKonto) && +lz.zaKonto > 0 && ui.summe ? E.zaUeber(+lz.zaKonto, ui.summe.zaUmr) : 0;
-    return ui.summe ? E.bruttoVorschau(ui.summe, wm, false, { zaStd: za }) : null;
+  function bruttoTeile() { return bruttoTeileFuer(ui.summe, ui.y, ui.m); }
+  function bruttoTeileFuer(sm, y, m) { // Schätzung mit allen Teilen; Überstunden, die laut Lohnzettel aufs Zeitausgleich-Konto gingen, zählen nicht als ausbezahlt
+    var key = y + '-' + pad(m), wm = wAt(key + '-01'), lz = data.abgleich[key] || {}, za = hasN(lz.zaKonto) && +lz.zaKonto > 0 && sm ? E.zaUeber(+lz.zaKonto, sm.zaUmr) : 0;
+    return sm && wm ? E.bruttoVorschau(sm, wm, false, { zaStd: za }) : null;
+  }
+  function bruttoDiff(sm, y, m) { // Brutto am Lohnzettel (ohne Sonderzahlungen) gegen die Schätzung; „bad“ = deutlich weniger am Lohnzettel
+    var key = y + '-' + pad(m), bv = bruttoTeileFuer(sm, y, m); if (!bv || !bv.ok) return null;
+    var v = bruttoLfd(data.abgleich[key], key); if (v == null) return null;
+    var d = Math.round((v - bv.brutto) * 100) / 100, g = Math.max(20, bv.brutto * 0.02);
+    return { d: d, est: bv.brutto, lz: v, teile: bv.teile, bad: d < -g, mehr: d > g };
   }
   var BT_LAB = { lohn: 'Lohn (Normalstunden, Feiertage, Urlaub, Krankenstand)', ueber: 'Überstunden mit Zuschlag', mehr: 'Mehrstunden mit Zuschlag', ftarbeit: 'Feiertagsarbeit', zuschlag: 'Zuschläge', praemien: 'Prämien', dienste: 'Bereitschaft und Einsätze', zaZuschlag: 'Überstunden aufs Zeitausgleich-Konto' };
   function bruttoRechengang() {
@@ -1036,7 +1059,7 @@
       else if (t.key === 'zaZuschlag') r = t.zaUmr === 'getrennt' ? abw1('{0} h ins Zeitausgleich-Konto, ausbezahlt nur der Zuschlag {1} %', [f0(t.std), f0(t.pct)]) : abw1('{0} h ins Zeitausgleich-Konto, diesen Monat nicht ausbezahlt', [f0(t.std)]);
       return '<tr><td>' + esc(abwLab(BT_LAB[t.key] || t.key)) + (r ? '<br><small>' + esc(r) + '</small>' : '') + '</td><td class="num">' + eur.format(t.euro) + '</td></tr>';
     }).join('');
-    return '<details class="btrg"><summary>' + esc(abwLab('So rechnet die App das Brutto')) + '</summary><table class="tbl">' + z + '<tr class="sum"><td><b>' + esc(abwLab('Deine Aufzeichnung')) + '</b></td><td class="num"><b>' + eur.format(bv.brutto) + '</b></td></tr></table>' +
+    return '<details class="btrg" id="ab-btrg"><summary>' + esc(abwLab('So rechnet die App das Brutto')) + '</summary><table class="tbl">' + z + '<tr class="sum"><td><b>' + esc(abwLab('Deine Aufzeichnung')) + '</b></td><td class="num"><b>' + eur.format(bv.brutto) + '</b></td></tr></table>' +
       '<p class="hint">' + esc(abwLab('Urlaub und Feiertage bezahlt die Firma oft mit einem höheren Stundensatz (Durchschnitt mit regelmäßigen Überstunden). Die App rechnet sie hier mit deinem normalen Stundenlohn. Diäten sind nicht dabei, sie stehen auf dem Lohnzettel extra.')) + '</p></details>';
   }
   function renderAbBrutto() {
@@ -1270,7 +1293,8 @@
   // Lohnzettel weicht ab: Mia fragt, ob eine Einstellung der Grund sein kann, und führt hin. Tage ohne Arbeit, die anders verrechnet wurden, stellt sie auf Wunsch gleich richtig.
   function abGruendeListe(rows, sm, wm, y, m) {
     var out = [], key = function (k) { return rows.filter(function (r) { return r.key === k; })[0]; }, bad = function (r) { return r && (r.status === 'mehr' || r.status === 'weniger') && r.diff != null; };
-    if (!sm || !wm || !rows.some(bad)) return { liste: out };
+    var bd = null; try { bd = sm && wm ? bruttoDiff(sm, y, m) : null; } catch (e) { }
+    if (!sm || !wm || !(rows.some(bad) || (bd && bd.bad))) return { liste: out, bd: bd };
     var ru = key('ueber') || key('gleit'), rl = key('lohn'), l = sm.freiListe || [], fix = null;
     function sum(a) { return a.reduce(function (t, x) { return t + x.std; }, 0); }
     if (bad(ru) && l.length) {
@@ -1291,20 +1315,77 @@
     if (D != null && tage >= 3 && Math.abs(D) > 0.2 && Math.abs(D) / tage < 0.25 && !wm.runAn) out.push({ sel: '#s-runan', t: 'Der Unterschied ist kleiner als eine Viertelstunde je Arbeitstag. Rundet deine Firma Beginn und Ende?' });
     if (hasN(lz.zaKonto) && (!wm.zaUmr || wm.zaUmr === 'offen')) out.push({ sel: '#s-zau', t: 'Auf deinem Lohnzettel steht ein Zeitausgleich-Konto. Stell ein, wie deine Firma Überstunden in Zeitausgleich umrechnet.' });
     if (bad(ru) && rl && (rl.status === 'gleich' || rl.status === 'klein') && !fix) out.push({ sel: '#s-umodell', t: 'Deine normalen Stunden stimmen, nur die Überstunden nicht. Zählt deine Firma Überstunden je Tag, je Woche oder je Monat?' });
-    return { liste: out.slice(0, 4), fix: fix };
+    if (bd && bd.bad) { // Brutto: weniger Geld am Lohnzettel
+      var lzx = data.abgleich[y + '-' + pad(m)] || {}, fehl = -bd.d, tl = {}, bvor = out.length; (bd.teile || []).forEach(function (t) { tl[t.key] = t; });
+      if (bd.lz > 0 && bd.lz / bd.est >= 0.5 && bd.lz / bd.est <= 0.85) out.unshift({ sel: '#ab-brutto', t: 'Dein Brutto am Lohnzettel ist um ein Sechstel bis die Hälfte kleiner als meine Rechnung. Hast du vielleicht den Auszahlungsbetrag (netto) eingetragen? Hier gehört die Summe „Brutto“ hin.' });
+      var TT = { zuschlag: ['#s-zsa', 'Der Unterschied ist fast genau so groß wie die Zuschläge in meiner Rechnung ({0}). Stehen sie auf deinem Lohnzettel? Vielleicht rechnet die Firma sie erst im Folgemonat ab, oder sie sind anders eingestellt.'], praemien: ['#s-praemien', 'Der Unterschied ist fast genau so groß wie deine Prämien in meiner Rechnung ({0}). Stimmen Betrag und Einheit bei „Meine Prämien“, und zahlt die Firma sie in diesem Monat aus?'], ueber: ['#s-zau', 'Der Unterschied ist fast genau so groß wie deine Überstunden mit Zuschlag ({0}). Gehen sie vielleicht aufs Zeitausgleich-Konto, statt ausbezahlt zu werden?'], mehr: ['#s-zau', 'Der Unterschied ist fast genau so groß wie deine Mehrstunden mit Zuschlag ({0}). Gehen sie vielleicht aufs Zeitausgleich-Konto, statt ausbezahlt zu werden?'], dienste: ['#s-dienste', 'Der Unterschied ist fast genau so groß wie Bereitschaft und Einsätze in meiner Rechnung ({0}). Stimmen die Beträge bei „Bereitschaft und Notdienst“?'], ftarbeit: ['#s-zsa', 'Der Unterschied ist fast genau so groß wie deine Feiertagsarbeit in meiner Rechnung ({0}). Bezahlt die Firma Feiertagsarbeit anders?'] };
+      Object.keys(TT).forEach(function (k2) { var t = tl[k2]; if (t && t.euro >= 10 && Math.abs(fehl - t.euro) <= Math.max(5, t.euro * 0.08)) out.unshift({ sel: TT[k2][0], t: abw1(TT[k2][1], [eur.format(t.euro)]) }); });
+      var lohnT = tl.lohn, hS = lohnT && lohnT.std; if (!(+wm.monatslohn > 0) && hS > 0) {
+        if (hasN(lzx.satz) && Math.abs(+lzx.satz - +wm.stundenlohn) > 0.004) out.push({ sel: '#s-lohn', t: abw1('Auf deinem Lohnzettel steht ein anderer Stundenlohn ({0}) als in deinen Einstellungen ({1}). Prüfe, welcher stimmt.', [eur.format(+lzx.satz), eur.format(+wm.stundenlohn)]) });
+        else if (!hasN(lzx.satz) && fehl / hS <= 3) out.push({ sel: '#ab-satz', t: abw1('Das wären etwa {0} pro Stunde. Steht auf deinem Lohnzettel ein Stundenlohn? Trag ihn ein, dann sehe ich, ob er zu deiner Einstellung passt.', [eur.format(Math.round(fehl / hS * 100) / 100)]) });
+      }
+      if (+wm.monatslohn > 0) out.push({ sel: '#s-monat', t: abw1('Stimmt dein Monatslohn in den Einstellungen ({0})? Bei Teilzeit oder Beginn mitten im Monat zahlt die Firma anteilig.', [eur.format(+wm.monatslohn)]) });
+      if (!wm.folgemonat && out.length === bvor && ((tl.zuschlag && tl.zuschlag.euro > 0) || (tl.ueber && tl.ueber.euro > 0))) out.push({ sel: '#s-folge', t: 'Rechnet deine Firma Zuschläge und Überstunden erst im Folgemonat ab? Dann stell es hier ein.' });
+      out.push({ sel: '#ab-btrg', t: 'Vergleiche Zeile für Zeile, wie ich das Brutto rechne, mit deinem Lohnzettel.' });
+    }
+    var seen = {}; out = out.filter(function (x) { if (seen[x.sel]) return false; seen[x.sel] = 1; return true; });
+    return { liste: out.slice(0, 5), fix: fix, bd: bd };
+  }
+  function abFakten(rows, bd) { // was genau abweicht, in einfachen Worten (für die Box und die Nachricht an die Firma)
+    var f = [], de = [];
+    rows.forEach(function (r) {
+      if (!(r.status === 'mehr' || r.status === 'weniger') || r.diff == null || r.key === 'pr_sum') return;
+      var w = r.unit === '€' ? eur.format(Math.abs(r.diff)) : fh(Math.abs(r.diff)) + ' h', T = r.diff < 0 ? '{0}: auf dem Lohnzettel {1} weniger als in deiner Aufzeichnung.' : '{0}: auf dem Lohnzettel {1} mehr als in deiner Aufzeichnung.';
+      f.push(abw1(T, [abwLab(r.label), w])); if (r.diff < 0) de.push(r.label + ': auf dem Lohnzettel ' + w + ' weniger als in meiner Aufzeichnung.'); // an die Firma nur, was zu deinem Nachteil ist (auf Deutsch)
+    });
+    if (bd && bd.bad) { var A2 = [eur.format(-bd.d)]; f.push(abw1('Brutto: auf dem Lohnzettel {0} weniger als nach deiner Aufzeichnung (ohne Sonderzahlungen, geschätzt).', A2)); de.push('Brutto: auf dem Lohnzettel ' + A2[0] + ' weniger, als ich nach meiner Aufzeichnung erwarte (ohne Sonderzahlungen).'); }
+    return { f: f, de: de };
   }
   function abGruende(rows) {
     var el = $('#ab-frei'); if (!el) return; el.innerHTML = '';
     var key = monthKey(), pf = data.profil || {}; if ((ui.freiNein && ui.freiNein[key]) || (pf.abGrNein && pf.abGrNein[key])) return;
-    var g = abGruendeListe(rows, ui.summe, wAt(key + '-01'), ui.y, ui.m); if (!g.fix && !g.liste.length) return;
-    var L = function (t) { return esc(abwLab(t)); }, h = '<div class="hint-box" id="ab-gruende">' + miaKopf() + '<p class="no"><b>' + L('Woran kann der Unterschied liegen?') + '</b></p>';
+    var g = abGruendeListe(rows, ui.summe, wAt(key + '-01'), ui.y, ui.m), fk = abFakten(rows, g.bd);
+    if (!g.fix && !g.liste.length && !fk.f.length) return;
+    var L = function (t) { return esc(abwLab(t)); }, offen = abwListe().filter(function (x) { return x.y === ui.y && x.m === ui.m && !abwIstB(x) && (x.fehl > 0 || x.eur > 0); });
+    var h = '<div class="hint-box" id="ab-gruende">' + miaKopf() + '<p class="no"><b>' + L('Woran kann der Unterschied liegen?') + '</b></p>';
+    if (fk.f.length) h += '<p class="no">' + L('Das ist Fakt:') + '</p><ul class="abgr">' + fk.f.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
     if (g.fix) h += '<p class="no"><span>' + L(g.fix.text) + '</span> <b>' + g.fix.liste.map(function (x) { return esc(fmtShort(x.datum)); }).join(', ') + '</b></p><p class="no">' + L('Soll ich diese Tage richtig stellen? Dann siehst du richtig, wie es deine Firma macht und wie es laut Gesetz wäre.') + '</p><div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><button type="button" class="btn primary" id="ab-fr-ja">' + L('Ja, richtig stellen') + '</button></div>';
     if (g.liste.length) h += '<p class="no">' + L(g.fix ? 'Prüfe auch diese Einstellungen:' : 'Vielleicht stimmt eine Einstellung nicht ganz. Prüfe sie mit deinem Lohnzettel:') + '</p><ul class="abgr">' + g.liste.map(function (x, i) { return '<li><span>' + esc(abwLab(x.t)) + '</span> <button type="button" class="linkbtn" data-abgr="' + i + '">' + L('Hinführen') + '</button></li>'; }).join('') + '</ul>';
+    if (offen.length) { var fr = ''; offen.some(function (x) { fr = abwFrist(x); return !!fr; }); h += '<p class="no">' + L('Ich habe das bei „Festgehaltene Abweichungen“ notiert. Es bleibt dort, bis du es als geklärt markierst.') + '</p>' + fr; }
+    var gefr = pf.abFirmaGefragt && pf.abFirmaGefragt[key]; if (gefr && fk.de.length) h += '<p class="no">' + esc(abw1('Am {0} hast du die Nachricht an die Firma geteilt.', [fmtDate(gefr)])) + '</p>';
+    if (fk.de.length) h += '<p class="no"><b>' + L('Findest du den Grund nicht?') + '</b> ' + L('Frag deine Firma schriftlich nach einer Erklärung. Ich habe die Nachricht schon vorbereitet. Bekommst du keine Antwort, nimm die Liste zur Arbeiterkammer mit.') + '</p>' +
+      '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><button type="button" class="btn primary" id="ab-msg">' + L('Nachricht an die Firma') + '</button><button type="button" class="btn" id="ab-grund-an">' + L('Ich kenne den Grund') + '</button></div>' +
+      '<div id="ab-grund-box" hidden><div class="field"><label for="abgr-grund">' + L('Was ist der Grund? (optional, nur für dich)') + '</label><input type="text" id="abgr-grund" maxlength="200" autocomplete="off"></div><button type="button" class="btn" id="ab-grund-ok">' + L('Als geklärt markieren') + '</button></div>';
     h += '<button type="button" class="linkbtn" id="ab-fr-nein">' + L('Passt so, nicht mehr fragen') + '</button></div>';
     el.innerHTML = h;
     var ja = $('#ab-fr-ja'); if (ja) ja.onclick = function () { g.fix.liste.forEach(function (x) { if (data.days[x.datum]) data.days[x.datum].fv = g.fix.neu; }); save(); el.innerHTML = ''; toast('Die Tage sind richtig gestellt.'); renderMonat(); };
     $('#ab-fr-nein').onclick = function () { var p2 = data.profil || (data.profil = {}); (p2.abGrNein || (p2.abGrNein = {}))[key] = true; save(); el.innerHTML = ''; };
-    $$('#ab-frei [data-abgr]').forEach(function (b) { b.onclick = function () { ins('mia_grund_' + g.liste[+b.dataset.abgr].sel.slice(3)); miaOrtGo({ sel: g.liste[+b.dataset.abgr].sel }); }; });
+    $$('#ab-frei [data-abgr]').forEach(function (b) { b.onclick = function () { var z = g.liste[+b.dataset.abgr]; ins('mia_grund_' + z.sel.slice(1)); miaOrtGo({ sel: z.sel }); }; });
+    var mb = $('#ab-msg'); if (mb) mb.onclick = function () { ins('ab_nachricht'); var tx = abNachricht(fk.de); if (navigator.share) navigator.share({ text: tx }).catch(function () { }); else if (navigator.clipboard) navigator.clipboard.writeText(tx).then(function () { toast(abwLab('Nachricht kopiert. Füge sie in WhatsApp oder E-Mail ein.')); }); var p3 = data.profil || (data.profil = {}); (p3.abFirmaGefragt || (p3.abFirmaGefragt = {}))[key] = todayISO(); save(); };
+    var ga = $('#ab-grund-an'); if (ga) ga.onclick = function () { var bx = $('#ab-grund-box'); bx.hidden = !bx.hidden; if (!bx.hidden) $('#abgr-grund').focus(); };
+    var go = $('#ab-grund-ok'); if (go) go.onclick = function () { var gr = ($('#abgr-grund').value || '').trim(), p4 = data.profil || (data.profil = {}); if (!p4.abwGeklaert) p4.abwGeklaert = {}; offen.forEach(function (x) { p4.abwGeklaert[abwKey(x)] = { d: todayISO(), grund: gr }; }); (p4.abGrNein || (p4.abGrNein = {}))[key] = true; save(); el.innerHTML = ''; toast(abwLab('Als geklärt markiert. Du findest es weiter unter „Festgehaltene Abweichungen“, „Bereits geklärt“.'), 5000); };
+  }
+  // Mia meldet sich von selbst, wenn ein Lohnzettel zu deinem Nachteil abweicht (neuester offener Monat, je Stand nur einmal)
+  function abwMiaMonat() {
+    var pf = data.profil || {}, l = abwListe().filter(function (x) { return !abwIstB(x) && (x.eur >= 20 || (x.fehl >= 1 && ['stunden', 'ueber', 'diaeten'].indexOf(x.kat) >= 0)); }), g = {};
+    l.forEach(function (x) { var k = x.y + '-' + pad(x.m); if (!data.abgleich[k]) return; var o = g[k] || (g[k] = { key: k, y: x.y, m: x.m, eur: 0, n: 0 }); o.n++; if (x.eur > 0) o.eur += x.eur; });
+    var grenze = E.addDays(todayISO(), -130).slice(0, 7), ks = Object.keys(g).filter(function (k) { return k >= grenze && !(pf.abGrNein && pf.abGrNein[k]); }).sort().reverse();
+    for (var i = 0; i < ks.length; i++) {
+      var o = g[ks[i]], sig = o.n + '|' + Math.round(o.eur); if (pf.abwMiaGesehen && pf.abwMiaGesehen[o.key] === sig) continue;
+      o.sig = sig; o.mon = abwLab(MON[o.m - 1]) + ' ' + o.y; o.fakt = o.eur > 0 ? abw1('zusammen etwa {0} zu deinem Nachteil.', [eur.format(Math.round(o.eur))]) : abw1(o.n === 1 ? 'in einem Punkt zu deinem Nachteil.' : 'in {0} Punkten zu deinem Nachteil.', [o.n]); return o;
+    }
+    return null;
+  }
+  function abwMiaNach() { // zwei Wochen nach der Nachricht an die Firma: Mia hakt nach, wenn es noch offen ist
+    var pf = data.profil || {}, fg = pf.abFirmaGefragt || {}, grenze = E.addDays(todayISO(), -14), offen = {};
+    abwListe().forEach(function (x) { if (!abwIstB(x) && (x.fehl > 0 || x.eur > 0)) offen[x.y + '-' + pad(x.m)] = 1; });
+    var ks = Object.keys(fg).filter(function (k) { return fg[k] <= grenze && offen[k] && !(pf.abwNachGesehen && pf.abwNachGesehen[k]) && !(pf.abGrNein && pf.abGrNein[k]); }).sort();
+    if (!ks.length) return null; var k = ks[ks.length - 1];
+    return { key: k, tage: Math.round((new Date(todayISO()) - new Date(fg[k])) / 864e5), mon: abwLab(MON[+k.slice(5, 7) - 1]) + ' ' + k.slice(0, 4) };
+  }
+  function abNachricht(de) { // Nachricht an die Firma, immer auf Deutsch
+    var mo = ['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][ui.m - 1] + ' ' + ui.y;
+    return 'Hallo,\n\nauf meinem Lohnzettel für ' + mo + ' habe ich Unterschiede zu meiner eigenen Zeitaufzeichnung gefunden:\n' + de.map(function (x) { return '- ' + x; }).join('\n') + '\n\nBitte erklärt mir, wie das zustande kommt, oder korrigiert es mit der nächsten Abrechnung.\n\nDanke und liebe Grüße';
   }
   function abBericht(rows, given, lz, bad) { // Kontrollbericht: Aufzeichnung, Lohnzettel, Unterschied, wie gerechnet, was zu klären ist
     var el = $('#ab-bericht'); if (!el) return;
@@ -1667,7 +1748,7 @@
     var akn = (data.profil && data.profil.akNotizen) || [];
     var aknHtml = akn.length ? '<div class="notice warn aknotiz"><strong>' + esc(abwLab('Für die Arbeiterkammer notiert')) + '</strong><ul>' + akn.map(function (x, i) { return '<li>' + esc(akNotizText(x)) + ' <button type="button" class="linkbtn" data-akdel="' + i + '">' + esc(abwLab('Erledigt')) + '</button></li>'; }).join('') + '</ul></div>' : '';
     var gkl = abwGeklaertListe(), gkm = abwGk();
-    var gkHtml = gkl.length ? '<details class="auf abwgkl" style="margin-top:10px"><summary><span>' + esc(abwLab('Bereits geklärt')) + ' (' + gkl.length + ')</span></summary><ul style="margin:0;padding-left:20px;color:var(--muted)">' + gkl.map(function (x) { var g = gkm[abwKey(x)] || {}; return '<li>✓ <b>' + monKurz(x.y, x.m) + ':</b> ' + esc(x.text) + (g.d ? ' <small>(' + esc(abwLab('geklärt am')) + ' ' + fmtDate(g.d) + ')</small>' : '') + ' <button type="button" class="linkbtn" data-gkweg="' + esc(abwKey(x)) + '">' + esc(abwLab('Wieder offen')) + '</button></li>'; }).join('') + '</ul></details>' : '';
+    var gkHtml = gkl.length ? '<details class="auf abwgkl" style="margin-top:10px"><summary><span>' + esc(abwLab('Bereits geklärt')) + ' (' + gkl.length + ')</span></summary><ul style="margin:0;padding-left:20px;color:var(--muted)">' + gkl.map(function (x) { var g = gkm[abwKey(x)] || {}; return '<li>✓ <b>' + monKurz(x.y, x.m) + ':</b> ' + esc(x.text) + (g.d ? ' <small>(' + esc(abwLab('geklärt am')) + ' ' + fmtDate(g.d) + ')</small>' : '') + (g.grund ? ' <small>' + esc(abwLab('Grund:')) + ' ' + esc(g.grund) + '</small>' : '') + ' <button type="button" class="linkbtn" data-gkweg="' + esc(abwKey(x)) + '">' + esc(abwLab('Wieder offen')) + '</button></li>'; }).join('') + '</ul></details>' : '';
     $('#k-abw').innerHTML = abw.length || akn.length || gkl.length ? aknHtml + (abw.length ? abwSummeHtml(abw) + abwListeHtml(abw) : '<p class="hint">' + esc(abwLab('Keine offenen Abweichungen.')) + '</p>') + gkHtml + '<button type="button" class="btn" id="abw-copy" style="margin-top:10px">Liste kopieren (für die Arbeiterkammer)</button>' : '<p class="hint">Keine Abweichungen festgehalten.</p>';
     $$('#k-abw [data-gk]').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); var pf = data.profil || (data.profil = {}); if (!pf.abwGeklaert) pf.abwGeklaert = {}; pf.abwGeklaert[b.dataset.gk] = { d: todayISO() }; save(); renderKonten(); toast(abwLab('Als geklärt markiert. Du findest es unten bei „Bereits geklärt“.'), 4000); }; });
     $$('#k-abw [data-afr]').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); aufrollEintragen(b.dataset.afr, abw); }; });
@@ -2982,6 +3063,8 @@
     var zuW = data.settings.length ? E.wertAt(data.settings, todayISO()) : null;
     if (zuW && zuW.zuschlag && zuW.zuschlag.art !== 'kv' && (+zuW.zuschlag.so > 0 || +zuW.zuschlag.ft > 0 || +zuW.zuschlag.sa > 0) && !(data.profil && data.profil.zuartFrage)) out.push({ k: 'zuart', text: 'Neu: Zuschläge für Sonn- und Feiertage kann ich jetzt nach Kollektivvertrag und Gesetz rechnen, in einer eigenen Zeile. Bei dir zählen sie noch als zusätzliche Stunden. Wenn deine Firma so zählt, lass es so: Ich zeige dir dann bei den Abweichungen daneben, was nach Kollektivvertrag herauskäme. Soll ich stattdessen ganz auf Kollektivvertrag umstellen? Das kannst du in den Einstellungen bei den Zuschlägen jederzeit ändern.' });
     if (wL && wL.vertrag && wL.vertrag.art === 'kein' && !paketDE(wL) && !(data.profil && data.profil.dzHinweis)) out.push({ k: 'dienstzettel', text: 'Du hast nichts Schriftliches von deiner Firma? Sie muss dir gleich zu Beginn einen Dienstzettel geben, mit Lohn, Arbeitszeit, Kollektivvertrag und Urlaub. Verlange ihn am besten schriftlich, zum Beispiel per E-Mail. Soll ich dir zeigen, was laut Gesetz gilt?' });
+    try { var lzN = abwMiaNach(); if (lzN) out.push({ k: 'lzabwnach_' + lzN.key, stufe: 'wichtig', text: abw1('Vor {0} Tagen hast du deine Firma wegen des Lohnzettels für {1} gefragt. Hast du eine Antwort bekommen? Wenn ja, markiere es als geklärt und schreib den Grund dazu. Wenn nicht, nimm die Liste zur Arbeiterkammer mit.', [lzN.tage, lzN.mon]) }); } catch (e) { }
+    try { var lzA = abwMiaMonat(); if (lzA) out.push({ k: 'lzabw_' + lzA.key, stufe: 'wichtig', pose: 'eyes', text: abw1('Dein Lohnzettel für {0} weicht von deiner Aufzeichnung ab, {1} Ich habe es festgehalten. Soll ich dir zeigen, woran es liegen kann und was du tun kannst?', [lzA.mon, lzA.fakt]) }); } catch (e) { }
     try { muMia(out); } catch (e) { }
     try { jugGebFrage(out); } catch (e) { }
     if (zuW) { var ukT = unterKvTexte(zuW, todayISO()); if (ukT.length) out.push({ k: 'unterkv_' + (zuW.gueltigAb || ''), text: ukT.join(' ') }); }
@@ -3022,6 +3105,7 @@
     ui.miaListe = out.filter(function (s) { return s.stufe === 'dringend' || s.k.indexOf('frist_') === 0 || s.k.indexOf('news_') === 0 || s.k === 'schnellneu' || s.k === 'update' || (c.skip[s.k] || 0) < (s.stufe === 'wichtig' ? 4 : 2); }); // Dringendes kommt wieder, bis es erledigt ist
     return ui.miaListe[0] || null;
   }
+  try { window.__abwListe = function () { return abwListe(); }; } catch (e) { }
   try { window.__miaListe = function () { ui.miaManuell = true; try { miaNext(); } finally { ui.miaManuell = false; } return (ui.miaListe || []).map(function (x) { return x.k; }); }; } catch (e) { }
   function updateTage() { try { var t = +localStorage.getItem('stundenchecker.neuSeit') || 0; return t ? (Date.now() - t) / 86400000 : 0; } catch (e) { return 0; } }
   function miaStufe(k) { // welche Meldung wie dringend ist
@@ -3123,6 +3207,8 @@
     else if (k === 'assistmehr') { tourStart(true); }
     else if (k === 'lohn') { lzUi.modus = 'pruef'; lzOpen(); }
     else if (k === 'kvauto') { var pk2 = data.profil || (data.profil = {}); pk2.kvAutoOk = true; save(); show('einstellungen'); setTimeout(function () { var el = $('#s-paket') || $('#s-beruf'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); var f = el.closest('.field') || el; f.classList.add('mia-treffer'); setTimeout(function () { f.classList.remove('mia-treffer'); }, 4000); } }, 150); }
+    else if (k.indexOf('lzabwnach_') === 0) { var nk = k.slice(10), pf6 = data.profil || (data.profil = {}); (pf6.abwNachGesehen || (pf6.abwNachGesehen = {}))[nk] = todayISO(); save(); ui.y = +nk.slice(0, 4); ui.m = +nk.slice(5, 7); show('lohn'); setTimeout(function () { var el = $('#ab-gruende') || $('#m-abgleich'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('mia-treffer'); setTimeout(function () { el.classList.remove('mia-treffer'); }, 3200); } }, 250); }
+    else if (k.indexOf('lzabw_') === 0) { var ak = k.slice(6), lzA2 = abwMiaMonat(), pf5 = data.profil || (data.profil = {}); (pf5.abwMiaGesehen || (pf5.abwMiaGesehen = {}))[ak] = lzA2 && lzA2.key === ak ? lzA2.sig : '1'; save(); ui.y = +ak.slice(0, 4); ui.m = +ak.slice(5, 7); show('lohn'); setTimeout(function () { var el = $('#ab-gruende') || $('#m-abgleich') || $('#v-lohn'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('mia-treffer'); setTimeout(function () { el.classList.remove('mia-treffer'); }, 3200); } }, 250); }
     else if (k === 'abweichung') { var am = ui.abwMon; if (am) { ui.y = am.y; ui.m = am.m; var pf3 = data.profil || {}; if (pf3.abGrNein) delete pf3.abGrNein[am.y + '-' + pad(am.m)]; } show('lohn'); setTimeout(function () { var el = $('#ab-gruende') || $('#m-abgleich'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); else { show('einstellungen'); setTimeout(function () { var e2 = $('#s-umodell'); if (e2) e2.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120); } }, 160); }
     else if (k === 'dienstzettel') { var pd = data.profil || (data.profil = {}); pd.dzHinweis = true; save(); rechteDialog(); setTimeout(function () { var li2 = [].filter.call(document.querySelectorAll('#lz-body li'), function (x) { return /Dienstzettel|служебн|Dienstzettel/i.test(x.textContent) || x.textContent.indexOf('§ 2') >= 0; })[0]; if (li2) { li2.scrollIntoView({ block: 'center' }); li2.classList.add('mia-treffer'); setTimeout(function () { li2.classList.remove('mia-treffer'); }, 3200); } }, 120); }
     else if (k === 'tag') { show('erfassen'); }
