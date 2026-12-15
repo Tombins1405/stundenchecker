@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="de" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f2937">
+<meta name="referrer" content="origin">
+<meta name="google" content="notranslate">
+<meta name="format-detection" content="telephone=no,email=no,address=no,date=no">
+<title>Stunden-Checker – prüft deinen Lohn- und Gehaltszettel</title>
+<meta name="apple-mobile-web-app-title" content="Stunden-Checker">
+<meta name="application-name" content="Stunden-Checker">
+<meta name="description" content="Prüft deinen Lohn- und Gehaltszettel: Arbeitszeit, Diäten und Prämien aufschreiben und gegenüberstellen, was die Firma zahlt und was dir laut Kollektivvertrag und Gesetz zusteht.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Stunden-Checker – prüft deinen Lohn- und Gehaltszettel">
+<meta property="og:description" content="Mehr als eine Stunden-App: Arbeitszeit, Diäten und Prämien aufschreiben, Lohn- oder Gehaltszettel einlesen und gegenüberstellen, was die Firma zahlt und was dir laut Kollektivvertrag und Gesetz zusteht.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>try{var k0=localStorage.getItem("stundenchecker.icon");k0&&/^(lkw|lkwkran|bagger|kran|euro|laptop|ordner|wagen|schluessel|haube|stern|bus|zug|transporter|auto|rettung|stapler|paket|hammer|zahnrad|herz|zahn|eimer|schild|schere|brille|brot|besteck|blatt|gondel|zylinder)$/.test(k0)&&(document.querySelector('link[rel="manifest"]').href="manifest-"+k0+".webmanifest",document.querySelector('link[rel="apple-touch-icon"]').href="icons/app-"+k0+"-192.png")}catch(e){}</script>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="lib/fonts/fonts.css">
+<link rel="stylesheet" href="style.css?v=20261215093059">
+</head>
+<body>
+
+<div id="auth" class="auth" hidden>
+  <div class="auth-box">
+    <div class="brand">Stunden<b>-</b>Checker</div>
+    <div class="a-claim">
+      <strong>Prüft deinen Lohn- und Gehaltszettel</strong>
+      <span>Mehr als eine Stunden-App:</span>
+      <ol><li>Aufschreiben: Arbeitszeit, Diäten und Prämien</li><li>Lohn- oder Gehaltszettel einlesen</li><li>Gegenüberstellen: was die Firma zahlt und was dir laut Kollektivvertrag und Gesetz zusteht</li></ol>
+    </div>
+    <button type="button" class="btn a-inst" id="a-install" data-install="1" hidden>📲 Als App aufs Handy legen</button>
+    <div class="a-tabs">
+      <button type="button" id="a-tab-login" class="on">Anmelden</button>
+      <button type="button" id="a-tab-reg">Neu hier</button>
+    </div>
+    <form id="a-form" novalidate>
+      <div class="field"><label for="a-mail">E-Mail-Adresse</label><input type="email" id="a-mail" autocomplete="username" inputmode="email" autocapitalize="off"></div>
+      <div class="field"><label for="a-pw">Passwort</label>
+        <div class="a-pwrow"><input type="password" id="a-pw" autocomplete="current-password"><button type="button" class="eyebtn" data-eye="a-pw" aria-label="Passwort anzeigen" aria-pressed="false"><svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.7A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div>
+        <small id="a-pwhint" hidden>Mindestens 6 Zeichen. Schreib dir das Passwort auf, damit du es nicht vergisst.</small>
+      </div>
+      <div class="field" id="a-pw2box" hidden><label for="a-pw2">Passwort wiederholen</label>
+        <div class="a-pwrow"><input type="password" id="a-pw2" autocomplete="new-password"><button type="button" class="eyebtn" data-eye="a-pw2" aria-label="Passwort anzeigen" aria-pressed="false"><svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.7A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div>
+      </div>
+      <div class="field" id="a-codebox" hidden><label for="a-code">Einladungscode</label><input type="text" id="a-code" autocomplete="off" autocapitalize="characters" maxlength="20" placeholder="TC-XXXXXX"></div>
+      <p id="a-msg" class="a-msg" hidden></p>
+      <button type="submit" class="btn primary" id="a-go">Anmelden</button>
+      <button type="button" class="linkbtn" id="a-forgot">Passwort vergessen?</button>
+    </form>
+    <div class="a-or"><span>oder</span></div>
+    <button type="button" class="btn" id="a-google">Mit Google anmelden</button>
+    <p class="a-consent">Mit dem Anlegen oder Anmelden stimmst du den Nutzungsbedingungen zu und nimmst die Datenschutzerklärung zur Kenntnis.</p>
+    <p class="legal-links"><a href="impressum.html" target="_blank" rel="noopener">Impressum</a> · <a href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a> · <a href="agb.html" target="_blank" rel="noopener">Nutzungsbedingungen (AGB)</a></p>
+  </div>
+</div>
+
+<div id="probe-banner" class="notice bad" hidden style="margin:0;border-radius:0;text-align:center"><b>Ausprobier-Modus</b> – Du probierst gerade aus. Deine echten Daten sind sicher und bleiben unverändert. <button type="button" class="btn" id="probe-banner-back">Zurück zu meinen Daten</button></div>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">Stunden<b>-</b>Checker</div>
+    <div class="slogan">Prüft deinen Lohn- und Gehaltszettel</div>
+    <select id="ui-lang" class="langsel" aria-label="Sprache / Język / Nyelv / Dil"></select>
+  </div>
+</header>
+<nav class="tabs" aria-label="Hauptmenü">
+  <div class="wrap">
+    <button type="button" class="tab" data-view="erfassen"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>Erfassen</button>
+    <button type="button" class="tab" data-view="monat"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Übersicht</button>
+    <button type="button" class="tab" data-view="lohn"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Lohnzettel</button>
+    <button type="button" class="tab" data-view="konten"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Profil</button>
+    <button type="button" class="tab" data-view="einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Einstellungen</button>
+  </div>
+</nav>
+<div id="mia-float" class="miafloat" hidden>
+  <div class="miabubble2" id="mia-bubble" hidden>
+    <span class="mia-stufe" id="mia-stufe" hidden></span>
+    <p id="mia-text"></p>
+    <div class="btns"><button type="button" class="btn primary" id="mia-go">Zeig mir</button><button type="button" class="btn" id="mia-alt" hidden>Selbst eintippen</button><button type="button" class="btn" id="mia-later">Später</button></div>
+    <button type="button" class="linkbtn" id="mia-assist">Einstellungen mit Mia durchgehen</button>
+    <button type="button" class="linkbtn" id="mia-tour">Rundgang mit Mia starten</button>
+    <button type="button" class="linkbtn" id="mia-askbtn">Frag mich etwas</button>
+    <div id="mia-ask" hidden>
+      <select id="mia-lang" aria-label="Sprache"></select>
+      <div class="askrow"><textarea id="mia-q" rows="2" maxlength="300" autocomplete="off" placeholder="Deine Frage"></textarea><button type="button" class="btn" id="mia-mic" aria-label="Sprechen" hidden>🎤</button><button type="button" class="btn primary" id="mia-send">Los</button></div>
+      <div id="mia-asked" class="askasked" hidden></div>
+      <div id="mia-ans" class="askans nott" hidden></div>
+      <div id="mia-goask" class="askgo" hidden><div id="mia-pfad" class="miapfad"></div><div>Soll ich dich dorthin bringen?</div><div class="btns"><button type="button" class="btn" id="mia-goyes">Ja, bring mich hin</button><button type="button" class="btn" id="mia-gono">Nein, danke</button></div></div>
+      <button type="button" class="linkbtn" id="mia-read" hidden>Vorlesen</button>
+      <div id="mia-chips" class="askchips nott"></div>
+    </div>
+    <button type="button" class="linkbtn" id="mia-quiet">Mia ruhig stellen</button>
+  </div>
+  <button type="button" class="miabtn2" id="mia-btn" aria-label="Mia"></button>
+</div>
+<button type="button" class="fbfloat" id="fb-float" title="Rückmeldung" aria-label="Rückmeldung" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="3"/></svg><span class="fbl">Rückmeldung</span></button>
+<div id="wiz" class="cropov" hidden><div class="cropbox wizbox" id="wiz-body"></div></div>
+<div id="crop" class="cropov" hidden><div class="cropbox"><p><strong>Bild verschieben und mit dem Regler vergrößern</strong></p><canvas id="crop-c" width="280" height="280"></canvas><input type="range" id="crop-z" min="100" max="400" value="100" aria-label="Zoom"><div class="btns"><button type="button" class="btn" id="crop-ok">Übernehmen</button><button type="button" class="btn" id="crop-x">Abbrechen</button></div></div></div>
+<div class="installbar" id="updatebar" hidden><div class="ib-top"><span>Es gibt eine neue Version vom Stunden-Checker.</span><button type="button" class="btn" id="update-go">Jetzt aktualisieren</button></div></div>
+<div class="installbar" id="installbar" hidden><div class="ib-top"><span>Stunden-Checker als App auf dein Handy legen?</span><button type="button" class="btn" id="install-go">Installieren</button><button type="button" class="iconbtn" id="install-x" aria-label="Schließen">×</button></div></div>
+
+
+<main class="wrap">
+
+  <div id="open-day" class="notice warn" hidden>
+    <span id="open-day-text"></span>
+    <button type="button" class="btn primary" id="od-go">Ende eintragen</button>
+  </div>
+
+  
+  <section id="v-monat" class="view" aria-label="Monatsübersicht">
+    <div id="storage-warn" class="notice bad" hidden>Dieser Browser erlaubt kein Speichern. Deine Eingaben gehen beim Schließen der Seite verloren. Bitte erlaube Website-Daten oder öffne die Seite in einem normalen (nicht privaten) Fenster.</div>
+
+    <div id="onboard" class="card" hidden>
+      <h3>Willkommen im Stunden-Checker</h3>
+      <p class="hint">Wähle deine Branche. Die App lädt dann die passenden Regeln aus dem Kollektivvertrag. Alle Werte kannst du später ändern, auch ab einem bestimmten Datum.</p>
+      <div class="btns">
+        <button type="button" class="btn primary" data-start="gueter">Lkw / Güterbeförderung</button>
+        <button type="button" class="btn primary" data-start="bau">Bau / Maschinist / Bagger</button>
+        <button type="button" class="btn" data-start="eigen">Eigene Werte</button>
+      </div>
+    </div>
+
+    <div class="seg" id="m-seg" role="group" aria-label="Ansicht">
+      <button type="button" class="segb" data-seg="monat" aria-pressed="true">Monat</button>
+      <button type="button" class="segb" data-seg="konten" aria-pressed="false">Jahr und Konten</button>
+    </div>
+    <div id="m-pane-monat">
+    <div class="monthnav">
+      <button type="button" class="iconbtn" id="m-prev" aria-label="Vorheriger Monat"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div style="text-align:center"><h2 id="m-title"></h2><button type="button" class="linkbtn" id="m-today">Zum aktuellen Monat</button></div>
+      <button type="button" class="iconbtn" id="m-next" aria-label="Nächster Monat"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+
+    <div id="m-summary"></div>
+    <p id="m-counts" class="counts"></p>
+    <p id="m-frei" class="counts" hidden></p>
+    <p id="m-ab" class="hint" hidden></p>
+    <div id="m-grid" class="mgrid" hidden></div>
+    <ul id="m-days" class="days"></ul>
+    <button type="button" class="linkbtn" id="m-legende">Legende: Was bedeuten die Symbole?</button>
+    </div>
+    <div id="m-pane-konten" hidden>
+    <div class="card" id="k-jahr">
+      <h3 data-ico="chart">Stunden im Jahr<button type="button" class="info" id="jahr-info" aria-label="Info"></button></h3>
+      <div id="k-jahr-chart"></div>
+    </div>
+    <div class="card" id="k-brutto" hidden>
+      <h3 data-ico="stack">Brutto im Jahr (geschätzt)<button type="button" class="info" id="kb-info" aria-label="Info"></button></h3>
+      <div id="k-brutto-chart"></div>
+    </div>
+    <div class="card">
+      <h3 data-ico="balance">Stundenkartei<button type="button" class="info" id="sk-info" aria-label="Info"></button></h3>
+      <div id="k-std"></div>
+    </div>
+    <div class="card">
+      <h3 data-ico="sun">Urlaubskartei</h3>
+      <p class="hint">Anspruch pro Monat, genommene Tage und Stand. Trage rechts den Stand ein, den dein Lohnzettel zeigt (Abschnitt „Urlaub – Verbrauch“, letzte Zahl „Endsaldo“ = Resturlaub). Dann siehst du sofort, ob es passt.</p>
+      <div id="k-urlaub"></div>
+      <div id="k-allin"></div>
+    </div>
+    <div class="card">
+      <h3 data-ico="swap">Zeitausgleich-Konto</h3>
+      <p class="hint">Überstunden, die nicht ausbezahlt, sondern aufs Konto gebucht werden. Du sammelst sie zum Beispiel für den Winter. Wie viele Stunden in diesem Monat aufs Konto gebucht oder abgebaut wurden, trägst du im Monatsabgleich ein (Zeile „Zeitausgleich-Konto“). „Konto neu“ ist dein Stand danach.</p>
+      <div id="k-za"></div>
+    </div>
+    <div class="card" id="k-stat" hidden>
+      <h3 data-ico="bars">Abweichungen je Monat<button type="button" class="info" id="st-info" aria-label="Info"></button></h3>
+      <div id="k-stat-chart"></div>
+    </div>
+    <div class="card">
+      <h3 data-ico="flag">Festgehaltene Abweichungen</h3>
+      <p class="hint">Hier bleibt jede Abweichung stehen, auch wenn deine Firma sie so handhabt. Du kannst die Liste kopieren und der Arbeiterkammer geben.</p>
+      <div id="k-abw"></div>
+    </div>
+    <div class="card">
+      <h3 data-ico="clock">Überstunden im Überblick<button type="button" class="info" id="ue-info" aria-label="Info"></button></h3>
+      <div id="k-ueber"></div>
+    </div>
+    <div class="card">
+      <details id="pl-det">
+        <summary><h3 data-ico="plan" style="display:inline">Freie Tage planen</h3></summary>
+        <p class="hint">Die besten Brückentage: mit wenigen Urlaubs- oder Zeitausgleichstagen möglichst viele Tage am Stück frei. Samstag und Sonntag zählen als frei. Frag vorher im Betrieb nach, ob an diesen Tagen gearbeitet wird.</p>
+        <div id="pl-jahre" class="wzlist" style="flex-direction:row;gap:8px"></div>
+        <div id="pl-liste"></div>
+      </details>
+    </div>
+    </div>
+  </section>
+
+  
+  <section id="v-lohn" class="view" aria-label="Lohnzettel" hidden>
+    <div class="monthnav">
+      <button type="button" class="iconbtn" id="lm-prev" aria-label="Vorheriger Monat"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div style="text-align:center"><h2 id="lm-title"></h2><button type="button" class="linkbtn" id="lm-today">Zum aktuellen Monat</button></div>
+      <button type="button" class="iconbtn" id="lm-next" aria-label="Nächster Monat"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="card" id="s-lz">
+      <h3 data-ico="scan">Lohnzettel automatisch lesen</h3>
+      <p class="hint">Nur auf deinem Gerät, nichts wird hochgeladen. Du bestätigst jede Zeile.</p>
+      <label class="check" hidden><input type="checkbox" id="lz-chk"> Der Stunden-Checker darf meinen Lohnzettel auf diesem Handy lesen</label>
+      <div class="btns"><button type="button" class="btn" id="lz-start">Lohnzettel lesen</button><button type="button" class="btn primary" id="lz-erkl" hidden>📄 Lohnzettel erklären</button></div>
+      <p class="hint" id="lz-erkl-leer" hidden>Lies den Lohnzettel für diesen Monat ein, dann erkläre ich ihn dir.</p>
+      <button type="button" class="linkbtn" id="lz-aus" style="align-self:flex-start" hidden>Lohnzettel nicht mehr lesen lassen</button>
+      <button type="button" class="linkbtn" id="lz-wipe" style="align-self:flex-start">Alle Lohnzettel-Eingaben aller Monate löschen</button>
+      <button type="button" class="linkbtn" id="lz-forget" style="align-self:flex-start">Gemerkte Zeilenbezeichnungen löschen</button>
+    </div>
+
+    <div id="m-abgleich" class="card">
+      <h3 data-ico="check">Stimmt mein Lohnzettel?</h3>
+      <p class="hint">Schau auf deinen Lohnzettel und tippe die Stunden ab, so wie sie dort stehen. Jede Zeile hier heißt wie auf dem Lohnzettel. Du musst nicht alle Zeilen ausfüllen.</p>
+      <div id="ab-lzsrc"></div>
+      <div id="ab-spaeter"></div>
+      <div id="ab-art"></div>
+      <div id="ab-rows"></div>
+      <button type="button" class="linkbtn" id="ab-more" style="align-self:flex-start">Mein Lohnzettel hat noch andere Zeilen (zum Beispiel Sonderurlaub, Urlaub oder Zulagen)</button>
+      <div id="ab-frei"></div>
+      <div id="ab-satzwrap"></div>
+      <div id="ab-bruttowrap"></div>
+      <div class="sndbox" id="sndbox">
+      <h4 class="abx-h">Sonderzahlungen</h4>
+      <small>Urlaubszuschuss, Weihnachtsgeld, 13. und 14. Gehalt. Ob du Anspruch hast und wie hoch er ist, steht im Kollektivvertrag oder Arbeitsvertrag. In Österreich ist es oft ein Monatsgehalt, im Eintrittsjahr anteilig. In Deutschland gibt es keinen allgemeinen gesetzlichen Anspruch, er kommt aus Tarifvertrag, Arbeitsvertrag oder betrieblicher Übung. Trage den Jahresbetrag laut Vertrag ein, die App rechnet den Anteil für das Eintrittsjahr dazu.</small>
+      <div id="k-sonder"></div>
+      <button type="button" class="btn" id="snd-add">+ Sonderzahlung</button>
+    </div>
+      <div id="ab-korr"></div>
+      <div id="ab-extra"></div>
+      <div id="ab-result" aria-live="polite"></div>
+      <div id="ab-bericht"></div>
+      <button type="button" class="linkbtn" id="ab-clear" style="align-self:flex-start">Alle Eingaben dieses Monats löschen</button>
+      <details class="how"><summary>Wie kommt die App auf diese Zahlen?</summary>
+        <p>Die App zählt alle Stunden des Monats zusammen, auch bezahlten Urlaub, Krankenstand und Feiertage. Davon zieht sie die Sollstunden ab: alle deine Arbeitstage (Standard Montag bis Freitag) mal Tagessoll. Was darüber liegt, sind die Überstunden. Den Rest teilt sie auf die Zeilen „Lohn“, „Feiertagslohn“, „Urlaub“ und „Krankenstand“ auf, so wie es auch dein Lohnzettel macht. Das passt, wenn in den Einstellungen „Pro Monat“ gewählt ist.</p>
+      </details>
+    </div>
+    <div class="card" id="k-nach-card">
+      <h3 data-ico="receipt">Nachzahlungen und Korrekturen</h3>
+      <p class="hint">Alles, was die Firma später nachgezahlt oder zurückverrechnet hat. Eintragen kannst du es im Monatsabgleich beim Lohnzettel.</p>
+      <div id="k-nach"></div>
+    </div>
+  </section>
+
+  
+  <section id="v-erfassen" class="view" aria-label="Tag erfassen" hidden>
+    <div class="eddate">
+      <button type="button" class="iconbtn" id="e-prev" aria-label="Vorheriger Tag"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="when"><strong id="e-title"></strong><span id="e-tags"></span></div>
+      <button type="button" class="iconbtn" id="e-next" aria-label="Nächster Tag"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+
+    <div class="card" id="sq-card">
+      <details class="how" id="sq-det"><summary>Schnell erfassen</summary>
+        <p>Schreib oder sprich, was du gearbeitet hast. Zum Beispiel: „Gestern von 7 bis 16 Uhr, 30 Minuten Pause“.</p>
+        <p id="sq-fotop">Oder fotografiere den Tagesbericht deiner Firma: Ich übernehme nur die Zeiten (Datum, Beginn, Ende, Pause). Die Schrift lese ich direkt auf deinem Handy, das Foto wird nirgendwohin geschickt. Prüfe das Ergebnis, bei Handschrift kann es Fehler geben.</p>
+        <input type="file" id="sq-file" accept="image/*" capture="environment" hidden><input type="file" id="sq-gfile" accept="image/*" hidden>
+        <textarea id="sq-text" rows="3" maxlength="600" style="font-family:inherit;font-size:1rem;min-height:84px"></textarea>
+        <div class="btns" style="margin-top:8px"><button type="button" class="btn" id="sq-mic" hidden>Sprechen</button><button type="button" class="btn" id="sq-foto">Foto vom Tagesbericht</button><button type="button" class="btn" id="sq-gal">Aus Galerie wählen</button><button type="button" class="btn primary" id="sq-go">Weiter</button></div>
+        <div id="sq-state" class="muted" hidden>Es wird zugehört … sprich jetzt.</div>
+        <div id="sq-fstate" class="muted" hidden></div>
+        <div id="sq-res" class="askgo" hidden></div>
+      </details>
+    </div>
+
+    <form id="e-form" class="card" autocomplete="off" novalidate>
+      <div class="grid2 g-datum">
+        <div class="field"><label for="e-date">Datum</label><input type="date" id="e-date"></div>
+        <div class="field"><label for="e-status">Art des Tages</label><select id="e-status"></select></div>
+      </div>
+      <div class="notice" id="e-plan-hint" hidden></div>
+      <button type="button" class="linkbtn" id="e-plan-open" hidden>Dienstplan eintragen oder ändern</button>
+      <button type="button" class="linkbtn" id="e-mehr">Mehrere Tage auf einmal eintragen</button>
+
+      <div class="field" id="e-erbox" hidden>
+        <label for="e-erx">Von der Firma bezahlte Stunden (optional)</label>
+        <input type="number" id="e-erx" inputmode="decimal" step="0.25" min="0">
+        <small>Leer lassen: Der Tag wird von deinen Überstunden abgezogen. Trage zum Beispiel 8 ein, wenn die Firma den Tag extra bezahlt hat.</small>
+      </div>
+
+      <div class="field" id="e-frbox" hidden>
+        <label for="e-fv">Wie geht deine Firma mit diesem Tag um?</label>
+        <select id="e-fv"><option value="">Wie in den Einstellungen</option><option value="bezahlt">Die Firma zahlt den Tag normal weiter</option><option value="urlaub">Der Tag wird von meinem Urlaub abgezogen</option><option value="za">Der Tag wird von meinem Zeitausgleich abgezogen</option><option value="unbezahlt">Der Tag ist unbezahlt</option><option value="offen">Weiß ich noch nicht</option></select>
+      </div>
+
+      <div id="e-work" class="view" style="gap:14px">
+        <div class="grid2">
+          <div class="field"><label for="e-von">Beginn</label><input type="text" readonly="readonly" inputmode="none" data-time="1" placeholder="--:--" id="e-von"><button type="button" class="linkbtn" id="e-von-now" style="align-self:flex-start">Jetzt</button></div>
+          <div class="field"><label for="e-bis">Ende</label><input type="text" readonly="readonly" inputmode="none" data-time="1" placeholder="--:--" id="e-bis"><button type="button" class="linkbtn" id="e-bis-now" style="align-self:flex-start">Jetzt</button><button type="button" class="linkbtn" id="e-bis-sugg" style="align-self:flex-start" hidden></button></div>
+        </div>
+        <button type="button" class="linkbtn" id="e-copy" style="align-self:flex-start">Zeiten wie am letzten Arbeitstag übernehmen</button>
+
+        <div class="field">
+          <span class="lbl">Pausen</span>
+          <div id="e-pausen" class="pausen"></div>
+          <button type="button" class="btn" id="e-addpause">+ Pause hinzufügen</button>
+        </div>
+
+        <details class="field mehrbox" id="e-mehrbox"><summary><span>Mehr zum Tag</span><small id="e-mehrsum" class="nott"></small></summary><div class="mehrin">
+        <div class="field" id="e-fzgroup">
+          <span class="lbl">Fahrzeug (optional)</span>
+          <div id="e-fahrzeuge" class="pausen"></div>
+          <datalist id="f-kfz-list"></datalist>
+          <button type="button" class="btn" id="e-addfz">+ Fahrzeug hinzufügen</button>
+        </div>
+
+        <div class="field" id="e-kgroup">
+          <span class="lbl" id="e-klbl">Kunden / Baustellen mit Tätigkeiten (optional)</span>
+          <div id="e-kunden" class="pausen"></div>
+          <datalist id="e-notiz-list"></datalist>
+          <button type="button" class="btn" id="e-copykunde" hidden>Kunden und Tätigkeiten vom letzten Tag übernehmen (ohne Zeiten)</button>
+          <button type="button" class="btn" id="e-addkunde">+ Kunde / Baustelle hinzufügen</button>
+          <div class="field" id="e-weitgroup" hidden>
+            <span class="lbl" id="e-weitl">Was kommt auf den Diätenzettel?</span>
+            <div class="chips" id="e-weitchips"></div>
+          </div>
+        </div>
+
+        <div class="field" id="e-dvgroup" hidden>
+          <span class="lbl">Arztbesuch oder Amtsweg während der Arbeitszeit (optional)</span>
+          <div id="e-dv"></div>
+        </div>
+        <div class="field" id="e-fotogroup" hidden>
+          <span class="lbl">Fotos zum Tag (optional, bleiben nur auf deinem Handy)</span>
+          <div id="e-fotos" class="fotos"></div>
+          <input type="file" id="e-fotoin" accept="image/*" multiple="multiple" hidden>
+          <button type="button" class="btn" id="e-fotoadd">📷 + Foto</button>
+        </div>
+        <div class="field ftmehr" id="e-ftmehr" hidden><span id="e-ftmehrt"></span> <button type="button" class="linkbtn" id="e-ftgo">In den Einstellungen einschalten</button></div>
+        <div class="field" id="e-hogroup" hidden><label class="check" for="e-ho"><input type="checkbox" id="e-ho"><span>Heute im Homeoffice</span></label></div>
+        <div class="field" id="e-reisegroup" hidden>
+          <label for="e-reise">Dienstreise</label><select id="e-reise"></select>
+          <div id="e-reisemehr" hidden>
+            <label class="check" for="e-reisenacht"><input type="checkbox" id="e-reisenacht"><span>Übernachtung (die Nacht nach diesem Tag)</span></label>
+            <label class="check" for="e-reisehotel" id="e-reisehotelf" hidden><input type="checkbox" id="e-reisehotel"><span>Die Unterkunft zahlt die Firma (Hotel gebucht oder Quartier gestellt)</span></label>
+            <label for="e-reiseessen">Essen von der Firma bezahlt</label><select id="e-reiseessen"><option value="0">Keines</option><option value="1">Ein Mittag- oder Abendessen</option><option value="2">Mittag- und Abendessen</option></select>
+            <label for="e-reisefz">Unterwegs mit</label><select id="e-reisefz"><option value="firma">Firmenauto oder Poolauto</option><option value="privat">eigenem Auto (Kilometergeld)</option><option value="oeffi">Bahn, Bus oder Flugzeug</option></select>
+            <div id="e-reisekmf" hidden><label for="e-reisekm">Kilometer mit dem eigenen Auto</label><input type="number" id="e-reisekm" inputmode="decimal" step="1" min="0"></div>
+            <small id="e-reiseinfo"></small>
+          </div>
+        </div>
+        <div class="field" id="e-praemiengroup" hidden>
+          <span class="lbl">Prämien</span>
+          <div id="e-praemien"></div>
+        </div>
+
+        <div class="field" id="e-swgroup" hidden>
+          <label class="check" for="e-swon"><input type="checkbox" id="e-swon"><span id="e-swonl">Ich wurde früher heimgeschickt</span></label>
+          <div id="e-swbox" hidden>
+            <div class="field"><label for="e-swgrund">Warum?</label><input type="text" id="e-swgrund" maxlength="160" autocomplete="off" placeholder="zum Beispiel Regen, keine Arbeit, um 11:00 heimgeschickt"></div>
+            <div class="field"><label for="e-sw"><span id="e-swlbl">Ausfallstunden</span></label><input type="number" id="e-sw" inputmode="decimal" step="0.5" min="0"><small id="e-swhint">Die App rechnet die Ausfallstunden selbst aus: die normalen Stunden des Tages minus die Stunden, die du gearbeitet hast. Du kannst die Zahl ändern.</small></div>
+          </div>
+        </div>
+
+        <details class="field" id="e-extra-box">
+          <summary>Besonderheit: zusätzlich bezahlte Stunden</summary>
+          <label for="e-extra">Stunden</label>
+          <input type="number" id="e-extra" inputmode="decimal" step="0.25" min="0">
+          <small>Sehr selten, zum Beispiel Sonderurlaub, wenn du am selben Tag trotzdem gearbeitet hast. Die Stunden werden zur Arbeitszeit dazugezählt.</small>
+        </details>
+
+        <div class="field">
+          <label for="e-diaeten">Diätenstunden</label>
+          <input type="number" id="e-diaeten" inputmode="decimal" step="0.25" min="0">
+          <small>Leer lassen übernimmt den Vorschlag. Trage eine Zahl ein, wenn deine Firma anders zählt.</small>
+        </div>
+        </div></details>
+      </div>
+
+      <div class="field" id="e-dienstgroup" hidden>
+        <span class="lbl">Bereitschaft / Notdienst</span>
+        <div id="e-dienste"></div>
+      </div>
+
+      <details class="field" id="e-an-box">
+        <summary>Notiz zum Tag</summary>
+        <div id="e-an-art" hidden>
+          <span class="lbl">Wie kam es zu diesem Tag?</span>
+          <div class="chips">
+            <button type="button" class="chip pick" data-an="wunsch" aria-pressed="false">Ich habe es gewünscht</button>
+            <button type="button" class="chip pick" data-an="verein" aria-pressed="false">Mit der Firma vereinbart</button>
+            <button type="button" class="chip pick" data-an="firma" aria-pressed="false">Die Firma hat es angeordnet</button>
+          </div>
+        </div>
+        <button type="button" class="linkbtn" id="e-an-zeit" style="align-self:flex-start;margin-bottom:6px">+ Jetzt mit Uhrzeit festhalten</button>
+        <textarea id="e-an" rows="4" maxlength="1000" placeholder="Zum Beispiel: Grund, wer was gesagt hat, wann du gefragt hast"></textarea>
+        <small id="e-an-ts"></small>
+      </details>
+
+      <div id="e-preview" class="result" aria-live="polite"></div>
+      <details class="field" id="e-kz-box" open hidden>
+        <summary><span><i class="kzpf" aria-hidden="true"></i><span id="e-kz-title">Zeit pro Kunde</span></span><b id="e-kz-sum"></b></summary>
+        <div id="e-kz" class="result" aria-live="polite"></div>
+      </details>
+      <div id="e-warn"></div>
+      <p class="hint" id="e-ets-row" hidden style="margin:4px 0 8px"><small id="e-ets"></small> <button type="button" class="info" id="e-ets-info" aria-label="Info"></button></p>
+
+      <div class="btns">
+        <button type="button" class="btn primary" id="e-save">Speichern</button>
+        <button type="button" class="btn danger" id="e-delete">Tag löschen</button>
+      </div>
+    </form>
+    <details id="rb-card" class="card rbcard"><summary><strong>Berichte als PDF</strong></summary>
+      <div class="field"><label for="rb-was">Welcher Bericht?</label><select id="rb-was" class="nott"></select></div>
+      <div class="field"><label for="rb-art">Für welchen Zeitraum?</label><select id="rb-art"><option value="tag">Ein Tag</option><option value="woche">Eine Woche</option><option value="halb">Ein halber Monat (1.–15. oder 16.–Ende)</option><option value="monat">Ein Monat</option></select></div>
+      <div class="field"><label for="rb-datum">Für den Tag, die Woche oder den Monat von</label><input type="date" id="rb-datum"></div>
+      <div class="btns"><button type="button" class="btn primary" id="rb-share">PDF erstellen und senden</button><button type="button" class="btn" id="rb-dl">PDF speichern</button></div>
+      <div class="btns"><button type="button" class="btn" id="rb-kal">📅 In den Handy-Kalender</button></div>
+    </details>
+  </section>
+
+  
+  <section id="v-konten" class="view" aria-label="Konto" hidden>
+    <div class="card xcard" id="x-card">
+      <h3 data-ico="extras">Extras und Werkzeuge</h3>
+      <div class="xgrid" id="x-grid"></div>
+    </div>
+    <div class="card">
+      <h3 data-ico="user">Mein Profil</h3>
+      <div class="field"><label for="s-foto">Profilbild (optional, bleibt nur auf diesem Handy)</label><div class="btns"><label class="btn" for="s-kamera">Foto aufnehmen</label><label class="btn" for="s-foto">Aus Galerie wählen</label></div><input type="file" id="s-kamera" accept="image/*" capture="user" hidden><input type="file" id="s-foto" accept="image/*" hidden><div id="s-fotobox"></div></div>
+      <p class="hint">Aus dem Eintrittsdatum rechnet die App deinen Urlaubsanspruch aus und prüft ihn gegen den Lohnzettel.</p>
+      <div class="grid2">
+        <div class="field" id="k-blwrap" hidden><label for="k-bl">Bundesland (für die Feiertage)</label><select id="k-bl"></select></div>
+        <div class="field"><label for="k-lztag">Lohnzettel kommt meist um den … des Monats</label><input type="number" id="k-lztag" inputmode="numeric" min="1" max="31" step="1" placeholder="10"><small>Mia fragt erst ab diesem Tag nach deinem Lohnzettel.</small></div>
+        <div class="field"><label for="k-urlaubjahr">Urlaubstage pro Jahr</label><input type="number" id="k-urlaubjahr" inputmode="decimal" step="0.5" min="0" placeholder="25"><small>Wie viele Urlaubstage du pro Jahr hast, steht in deinem Dienstvertrag. Oft sind es 25 Arbeitstage.</small></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="k-urlaubstart">Urlaub beim Eintritt (Tage)</label><input type="number" id="k-urlaubstart" inputmode="decimal" step="0.01" placeholder="0"><small>Nur wenn du Urlaub mitgenommen hast.</small></div>
+        <div class="field"><label for="k-zastart">Zeitausgleich beim Start (Std)</label><input type="number" id="k-zastart" inputmode="decimal" step="0.25" placeholder="0"><small>Stand des Zeitausgleich-Kontos vor deinem ersten Eintrag.</small></div>
+      </div>
+      <label class="check"><input type="checkbox" id="k-kmvortag"> km-Stand vom letzten Mal beim Fahrzeug automatisch eintragen</label>
+      <div class="field"><span class="lbl">Mein Begleiter</span>
+        <div class="miachoose" id="mia-choose"></div>
+        <label for="mia-name" style="margin-top:8px">Name</label>
+        <input type="text" id="mia-name" maxlength="20" autocomplete="off" placeholder="Mia">
+        <div class="field" style="margin-top:8px"><label class="check" for="mia-eigen"><input type="checkbox" id="mia-eigen"><span>Mia selbst gestalten</span></label><small>Schalte ein, wenn du Kleidung und Zubehör selbst wählen willst. Ausgeschaltet passt sich Mia deinem Beruf an.</small></div>
+        <div id="mia-look" hidden>
+          <div class="field"><label for="mia-l-kopf">Kopf</label><select id="mia-l-kopf"></select></div>
+          <div class="field"><label for="mia-l-oben">Oberteil</label><select id="mia-l-oben"></select></div>
+          <div class="field"><label for="mia-l-unten">Unterteil</label><select id="mia-l-unten"></select></div>
+          <div class="field" id="mia-f-kopf" hidden><label for="mia-l-kopfF">Farbe Kopf</label><select id="mia-l-kopfF"></select></div>
+          <div class="field" id="mia-f-oben" hidden><label for="mia-l-obenF">Farbe Oberteil</label><select id="mia-l-obenF"></select></div>
+          <div class="field" id="mia-f-unten" hidden><label for="mia-l-untenF">Farbe Unterteil</label><select id="mia-l-untenF"></select></div>
+          <div class="field"><label for="mia-l-zubehoer">Zubehör</label><select id="mia-l-zubehoer"></select></div>
+        </div>
+        <label class="check" for="mia-spricht" style="margin-top:8px"><input type="checkbox" id="mia-spricht"><span>Mia spricht mit</span></label>
+        <div id="mia-vwrap" hidden>
+          <label for="mia-stimme" style="margin-top:8px">Stimme</label>
+          <select id="mia-stimme"></select>
+          <label for="mia-klang" style="margin-top:8px">Klang</label>
+          <select id="mia-klang"></select>
+          <label for="mia-pitch" style="margin-top:8px">Stimmhöhe (tief bis hoch)</label>
+          <input type="range" id="mia-pitch" min="0.5" max="2" step="0.05" value="1">
+          <label for="mia-rate" style="margin-top:8px">Tempo (langsam bis schnell)</label>
+          <input type="range" id="mia-rate" min="0.6" max="1.6" step="0.05" value="1">
+          <button type="button" class="btn" id="mia-probe" style="margin-top:8px">Probe hören</button>
+        </div>
+      </div>
+      <div class="field"><span class="lbl">Mein App-Symbol</span>
+        <div id="icon-pick2" class="ipicks"></div>
+        <label class="btn" for="icon-file" style="margin-top:8px;text-align:center">Eigenes Foto verwenden</label>
+        <p class="hint" id="icon-foto-hint" hidden>Ein eigenes Foto kann Android nur als Verknüpfung mit kleinem Browser-Zeichen anlegen, nicht als richtige App. Für die richtige App wähle eines der fertigen Symbole.</p>
+        <input type="file" id="icon-file" accept="image/*" hidden>
+      </div>
+      <button type="button" class="btn primary" id="k-install" data-install="1" hidden>📲 Als App aufs Handy legen</button>
+    </div>
+    <div class="card" id="news-card">
+      <h3 data-ico="news">Neuigkeiten</h3>
+      <label class="check" for="news-an"><input type="checkbox" id="news-an"><span>Mia sagt mir Neuigkeiten</span></label>
+      <div id="news-opt" hidden>
+        <label class="check" for="news-alle"><input type="checkbox" id="news-alle"><span>Auch Neuigkeiten für andere Berufe</span></label>
+        <div class="seg" id="news-freq" role="group" aria-label="Wie oft">
+          <button type="button" class="segb" data-nf="sofort" aria-pressed="false">Sofort</button>
+          <button type="button" class="segb" data-nf="woche" aria-pressed="false">Wöchentlich</button>
+          <button type="button" class="segb" data-nf="monat" aria-pressed="false">Monatlich</button>
+        </div>
+      </div>
+      <div id="news-list"></div>
+    </div>
+    <div class="card" id="fr-card">
+      <h3 data-ico="badge">Ausbildungen, Ausweise und Fristen</h3>
+      <div class="field"><label>Meine Ausbildungen und Fristen</label><small>Lege Abschlüsse, Kurse, Ausweise und Prüfungen an, mit oder ohne Ablaufdatum. Trage die Daten von deinem Dokument ein, die Vorschläge je Beruf sind nur Beispiele. Die App ersetzt keinen Nachweis, es gilt nur dein Dokument. Mit Ablaufdatum erinnert dich Mia rechtzeitig, die Kalenderdatei legt den Termin in den Handy-Kalender. Ändert sich das Datum, lade sie neu.</small></div>
+      <div id="fr-zurueck" class="hint-box" hidden></div>
+      <div id="fr-list"></div>
+      <div class="btns"><button type="button" class="btn" id="fr-add">+ Aus Vorschlägen</button><button type="button" class="btn" id="fr-eigen">+ Eigene Frist</button><button type="button" class="btn" id="fr-eigen-a">+ Eigene Ausbildung</button></div>
+      <div id="fr-vorl" hidden></div>
+    </div>
+
+      <div class="card"><button type="button" class="btn" id="tour-start">Rundgang mit Mia starten</button></div>
+    <div class="card">
+      <details id="an-card"><summary><span><strong>Notizen zu den Tagen</strong> (Aufstellung für ein Beratungsgespräch)</span></summary>
+        <p class="hint">Alle Tage, zu denen du eine Notiz geschrieben hast, mit Datum und Uhrzeit der Eintragung. Das hilft dir, wenn du später etwas klären willst.</p>
+        <div id="an-list"></div>
+        <div class="btns"><button type="button" class="btn" id="an-share">Aufstellung teilen oder kopieren</button></div>
+      </details>
+    </div>
+      <div class="card" id="fb-card" hidden>
+      <details id="fb-det"><summary><span><strong>Rückmeldung an den Entwickler</strong></span></summary>
+      <div class="field"><label for="fb-art">Worum geht es?</label>
+        <select id="fb-art"><option value="fehler">Etwas stimmt nicht</option><option value="wunsch">Anregung</option><option value="frage">Ich habe eine Frage</option><option value="lob">Das gefällt mir</option></select></div>
+      <div class="field"><label for="fb-text">Deine Nachricht</label><textarea id="fb-text" rows="4" maxlength="4000"></textarea></div>
+      <div class="field"><label for="fb-img">Bild anhängen (optional)</label><input type="file" id="fb-img" accept="image/*"><small>Bitte keine Beträge, Namen oder Sozialversicherungsnummer auf dem Bild.</small></div>
+      <img id="fb-prev" alt="" hidden style="max-width:100%;max-height:220px;border-radius:8px;margin:6px 0">
+      <button type="button" class="btn primary" id="fb-send">Senden</button>
+      <p id="fb-msg" class="hint" hidden></p>
+</details>
+    </div>
+  </section>
+
+  
+  <section id="v-einstellungen" class="view" aria-label="Einstellungen" hidden>
+    <div class="card" id="s-need" hidden><h3 data-ico="target">Was die App für den Lohnzettel-Vergleich braucht</h3><small>Nur Stunden aufschreiben geht auch ohne diese Angaben. Für den Vergleich mit dem Lohnzettel braucht die App Beruf und Lohn. Sonst rechnet sie mit Standardwerten und das Ergebnis kann abweichen. Zuschläge und Wochenstunden kommen aus dem Kollektivvertrag und sollten mit deinem Lohnzettel verglichen werden. Prämien und Diäten werden nur verglichen, wenn du sie unten eingeschaltet hast.</small><ul id="s-needl" class="nl"></ul></div>
+    <div class="card" id="a-account" hidden>
+      <h3 data-ico="key">Konto</h3>
+      <p>Angemeldet als <strong id="a-user"></strong></p>
+      <p id="a-sync" class="a-sync"></p>
+      <button type="button" class="btn" id="a-logout">Abmelden</button>
+      <p class="legal-links"><a href="impressum.html" target="_blank" rel="noopener">Impressum</a> · <a href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a> · <a href="agb.html" target="_blank" rel="noopener">Nutzungsbedingungen (AGB)</a></p>
+    </div>
+
+    <div class="card" id="s-lzeinst">
+      <h3 data-ico="sliders">Einstellungen mit dem Lohnzettel</h3>
+      <small>Ich lese deinen Lohnzettel nur hier auf deinem Handy und vergleiche ihn mit deinen Einstellungen. Du bestätigst jede Änderung selbst.</small>
+      <div class="btns"><button type="button" class="btn" id="lz-einst">Meine Einstellungen mit dem Lohnzettel prüfen</button></div>
+    </div>
+
+    <div class="card" id="s-profil">
+      <h3 data-ico="card">Meine Daten</h3>
+      <div class="field"><label for="s-titelvor">Titel vor dem Namen (optional)</label><input type="text" id="s-titelvor" maxlength="30" autocomplete="honorific-prefix" placeholder="Dr., Mag., Ing., DI"></div>
+      <div class="field"><label for="s-vorname">Vorname</label><input type="text" id="s-vorname" maxlength="40" autocomplete="given-name"></div>
+      <div class="field"><label for="s-nachname">Nachname</label><input type="text" id="s-nachname" maxlength="60" autocomplete="family-name"></div>
+      <div class="field"><label for="s-titelnach">Titel nach dem Namen (optional)</label><input type="text" id="s-titelnach" maxlength="30" autocomplete="honorific-suffix" placeholder="BA, MSc, MBA, PhD"></div>
+      <div class="field"><label for="s-geb">Geburtsdatum (optional)</label><input type="date" id="s-geb"></div>
+      <div class="field"><label for="s-firma">Meine Firma (steht auf den Berichten)</label><input type="text" id="s-firma" maxlength="80" autocomplete="organization" placeholder="zum Beispiel Musterfirma GmbH"></div>
+      <div class="field"><label for="s-land">Bundesland, in dem du arbeitest (optional)</label><select id="s-land"></select><small>Manche Kollektivverträge und Zulagen sind je Bundesland verschieden. Dann schlägt dir die App die passenden vor.</small></div>
+      <div class="field"><label for="k-eintritt">Eintritt in die Firma (dein erster Arbeitstag)</label><input type="date" id="k-eintritt"><small>Das Eintrittsdatum braucht die App für den Urlaub und für die Stufe in deinem Kollektivvertrag.</small></div>
+      <div class="field"><label for="k-anmeldung">Angemeldet ab (optional)</label><input type="date" id="k-anmeldung"><small>Nur wenn dich die Firma erst nach deinem ersten Arbeitstag bei der Krankenkasse angemeldet hat.</small></div>
+      <div class="field"><label for="k-zahltag">Auszahlung am (Tag im Folgemonat, optional)</label><input type="number" id="k-zahltag" min="1" max="31" inputmode="numeric" placeholder="zum Beispiel 10"><small>Der Tag, an dem dein Lohn aufs Konto kommt. Die App zeigt ihn bei der Übersicht an.</small></div>
+    </div>
+
+    <div class="card" id="s-mutter">
+      <h3 data-ico="baby">Schwangerschaft und Stillzeit (optional)</h3>
+      <p class="hint">Für Schwangere und Stillende gelten in jedem Beruf eigene Schutzregeln. Schaltest du das ein, zeigt dir die App beim Eintragen, wenn etwas nicht erlaubt ist, und erinnert dich an wichtige Fristen. Die Angaben siehst nur du, sie kommen in keine Statistik.</p>
+      <label class="check" for="mu-an"><input type="checkbox" id="mu-an"><span>Ich bin schwanger</span></label>
+      <div id="mu-sbox" hidden>
+        <div class="field"><label for="mu-et">Errechneter Geburtstermin</label><input type="date" id="mu-et"></div>
+        <div class="field"><label for="mu-meld">Der Firma gemeldet am (optional)</label><input type="date" id="mu-meld"></div>
+        <div class="field"><label for="mu-geburt">Tag der Geburt (wenn das Kind da ist)</label><input type="date" id="mu-geburt"></div>
+        <label class="check" for="mu-zwoelf"><input type="checkbox" id="mu-zwoelf"><span>Frühgeburt, Mehrlingsgeburt oder Kaiserschnitt</span></label>
+      </div>
+      <label class="check" for="mu-still"><input type="checkbox" id="mu-still"><span>Ich stille</span></label>
+      <div id="mu-info"></div>
+      <button type="button" class="linkbtn" id="mu-rechte">Deine Rechte: Schwangerschaft, Geburt und Karenz</button>
+    </div>
+
+    <div class="card" id="s-probe" hidden>
+      <h3 data-ico="flask">Ausprobier-Modus</h3>
+      <p class="hint">Hier kannst du andere Berufe ausprobieren, ohne deine echten Daten zu verändern. Alles, was du hier einträgst, wird beim Zurückwechseln gelöscht.</p>
+      <button type="button" class="btn" id="s-probe-go">Ausprobier-Modus starten</button>
+      <button type="button" class="btn" id="s-probe-back" hidden>Zurück zu meinen Daten</button>
+    </div>
+
+    <div class="card" id="s-beruf">
+      <h3 data-ico="bag">Mein Beruf</h3>
+      <p id="s-beruf-now" class="hint"></p>
+      <div class="grid2" style="align-items:end">
+        <div class="field"><label for="s-beruf-ab">Ändern ab</label><input type="date" id="s-beruf-ab"></div>
+        <button type="button" class="btn" id="s-beruf-go">Beruf oder Arbeitsweise ändern</button>
+      </div>
+      <details class="wzfehlt" id="s-kv"><summary>Mein Kollektivvertrag<span id="s-kv-cur"></span></summary>
+        <p class="hint" id="kv-jetzt" hidden></p>
+        <button type="button" class="btn" id="kv-aendern">Kollektivvertrag oder Lohngruppe ändern</button>
+        <p class="hint kv-melden">Fehlt dein Kollektivvertrag oder stimmt etwas nicht? Trag es hier ein, dann prüfen wir es.</p>
+        <div class="field"><label for="kv-name">Wie heißt dein Kollektivvertrag? (steht oft auf dem Lohnzettel)</label><input type="text" id="kv-name" maxlength="120" autocomplete="off"></div>
+        <div class="field"><label for="kv-gruppe">Einstufung oder Lohngruppe</label><small>Die Lohngruppe (oder Einstufung) bestimmt, welchen Mindestlohn dir der Kollektivvertrag zusteht. Du musst sie nicht kennen: Trage einfach deinen Stundenlohn vom Lohnzettel ein. Kennst du sie, kann die App prüfen, ob dein Lohn dem Kollektivvertrag entspricht. Du findest sie oben auf dem Lohnzettel (bei „Einstufung“, „Lohngruppe“ oder „Verwendungsgruppe“) oder im Dienstvertrag. Steht sie nirgends, frag in der Firma nach.</small><input type="text" id="kv-gruppe" maxlength="80" autocomplete="off"></div>
+        <div class="field"><label for="kv-branche">Branche deines Betriebs</label><input type="text" id="kv-branche" maxlength="80" autocomplete="off" placeholder="zum Beispiel Werbung, Handel, IT oder Transport"></div>
+        <div class="field"><label for="kv-wst">Wochenstunden laut Vertrag</label><input type="number" id="kv-wst" inputmode="decimal" min="0" max="60" step="0.5"></div>
+        <button type="button" class="btn" id="kv-send">Speichern und an den Entwickler schicken</button>
+        <div id="kv-vorschlag" class="notice" hidden></div>
+      </details>
+    </div>
+
+    <div class="card" id="s-bs">
+      <h3 data-ico="toggle">Was ich in der App brauche</h3>
+      <label class="check"><input type="checkbox" data-bsx="fahrzeug"> Fahrzeug (Kennzeichen, km-Stand, Betriebsflüssigkeiten)</label>
+      <label class="check"><input type="checkbox" data-bsx="kunden"> <span id="s-bs-kl">Kunden / Baustellen mit Tätigkeiten</span></label>
+      <label class="check"><input type="checkbox" data-bsx="praemien"> Prämien</label>
+      <label class="check"><input type="checkbox" data-bsx="dienste"> Bereitschaft und Notdienst</label>
+      <label class="check"><input type="checkbox" data-bsx="homeoffice"> Homeoffice-Tage</label>
+      <label class="check"><input type="checkbox" data-bsx="reisen"> Dienstreisen (Inland und Ausland)</label>
+      <label class="check"><input type="checkbox" data-bsx="dienstplan"> Dienstplan mit Schichten</label>
+      <label class="check"><input type="checkbox" data-bsx="bericht"> Berichte als PDF (zum Speichern oder für die Firma)</label>
+    </div>
+    <div class="card" id="s-form" hidden>
+      <h3 id="s-formtitle">Meine Werte</h3>
+
+      <details class="field" id="s-adv">
+        <summary>Erweitert: Regelpaket und Startdatum dieser Werte</summary>
+        <div class="field">
+          <label for="s-ab">Diese Werte gelten ab</label>
+          <input type="date" id="s-ab" data-path="gueltigAb" data-type="text">
+        </div>
+        <div class="field">
+          <label for="s-paket">Regelpaket</label>
+          <select id="s-paket"></select>
+          <div id="s-paketinfo" class="notice"></div>
+          <button type="button" class="btn" id="s-paketload">Alle Werte durch die Vorgaben des Pakets ersetzen</button>
+          <small>Nur für den Start oder wenn du die Firma wechselst. Das ersetzt alle Werte ab diesem Datum, auch Stundenlohn und Diäten. Für eine Lohnerhöhung brauchst du das nicht, die trägst du bei „Stundenlohn“ ein.</small>
+        </div>
+      </details>
+
+      <h3 data-ico="hourglass">Stunden</h3>
+      <div class="field">
+        <label for="s-umodell">Wie zählt deine Firma Überstunden?</label>
+        <select id="s-umodell" data-path="ueberstunden.modell" data-type="text">
+          <option value="tag-saldo">Pro Tag: alles über dem Tagessoll</option>
+          <option value="bau">Pro Woche: ab Tagesgrenze und über den Wochenstunden</option>
+          <option value="monat">Pro Monat: alle Stunden des Monats minus Sollstunden</option>
+          <option value="gleit">Gleitzeit: Plus- und Minusstunden auf einem Konto</option>
+        </select>
+        <details class="how"><summary>Wie wird das gerechnet?</summary><div id="s-uinfo" class="notice"></div>
+        <small>Nicht sicher? Schau auf deinen Lohnzettel oder frag im Büro, ob Überstunden pro Tag oder pro Woche gerechnet werden. Solange es unklar ist, nimm „Pro Monat“, so wird es auf vielen Lohnzetteln gerechnet, oder „Pro Tag“, wie in deiner Excel.</small></details>
+      </div>
+      <div class="field"><label for="s-zau">Wie schreibt deine Firma Überstunden als Zeitausgleich gut?</label>
+        <select id="s-zau" data-path="zaUmr" data-type="text">
+          <option value="offen">Weiß ich noch nicht</option>
+          <option value="eingerechnet">1 Überstunde = 1,5 Stunden Zeitausgleich (Zuschlag ist drin)</option>
+          <option value="getrennt">1 Überstunde = 1 Stunde Zeitausgleich, der Zuschlag wird ausbezahlt</option>
+          <option value="ohne">1 Überstunde = 1 Stunde Zeitausgleich, der Zuschlag wird nicht bezahlt</option>
+        </select>
+        <small>In Österreich gilt nach § 10 Arbeitszeitgesetz: Der Überstundenzuschlag ist beim Zeitausgleich zu berücksichtigen oder gesondert auszuzahlen. Bei 50 % Zuschlag heißt das entweder 1:1,5 oder 1:1 und der Zuschlag wird bezahlt. Dein Kollektivvertrag kann es anders regeln, zum Beispiel 1:2 bei 100 % Zuschlag. Beim Freinehmen wird der Zeitausgleich immer Stunde für Stunde abgezogen. In Deutschland gibt es kein gesetzliches Verhältnis, es hängt von deinem Tarif- oder Arbeitsvertrag ab. Auf deinem Lohnzettel steht beim Zeitausgleich-Konto zum Beispiel 15 Stunden für 10 Überstunden: dann wähle die Auswahl mit 1,5 Stunden.</small><div id="s-zauinfo" class="notice" hidden><span data-g="1" hidden>Dein Kollektivvertrag nennt für Überstunden als Zeitausgleich 1:1,5 (Zuschlag ist drin), bei Nacht oder Sonntag teils 1:2. Wähle 1:1,5.</span><span data-g="2" hidden>Dein Kollektivvertrag legt dafür kein festes Verhältnis fest. Überstunden werden normalerweise in Geld bezahlt, Zeitausgleich gibt es nur nach Vereinbarung. Schau auf deinen Lohnzettel.</span><span data-g="3" hidden>Dein Kollektivvertrag: Zeitausgleich 1:1,5 bei 50 % Zuschlag und 1:2 bei 100 % Zuschlag. Die App hat nur eine Auswahl für alles: nimm 1:1,5 und prüfe deinen Lohnzettel.</span><span data-g="4" hidden>Im Bundesdienst gibt es für Überstunden an Werktagen je nach Anordnung Freizeit 1:1,5, Geld oder beides. Sonntag und Feiertag werden bezahlt. Mehrdienstleistungen werden 1:1 ausgeglichen.</span><span data-g="5" hidden>In Deutschland gibt es dafür kein gesetzliches Verhältnis. Es gilt dein Tarif- oder Arbeitsvertrag.</span></div></div>
+      <div class="field" id="s-gleitbox" hidden><label id="s-gleit-l">Sollzeit je Wochentag (Stunden)</label>
+        <div class="grid2">
+          <label for="s-sg1">Montag<input type="number" id="s-sg1" inputmode="decimal" step="0.25" min="0" data-path="ueberstunden.sollProTag.1" data-type="numnull"></label>
+          <label for="s-sg2">Dienstag<input type="number" id="s-sg2" inputmode="decimal" step="0.25" min="0" data-path="ueberstunden.sollProTag.2" data-type="numnull"></label>
+          <label for="s-sg3">Mittwoch<input type="number" id="s-sg3" inputmode="decimal" step="0.25" min="0" data-path="ueberstunden.sollProTag.3" data-type="numnull"></label>
+          <label for="s-sg4">Donnerstag<input type="number" id="s-sg4" inputmode="decimal" step="0.25" min="0" data-path="ueberstunden.sollProTag.4" data-type="numnull"></label>
+          <label for="s-sg5">Freitag<input type="number" id="s-sg5" inputmode="decimal" step="0.25" min="0" data-path="ueberstunden.sollProTag.5" data-type="numnull"></label>
+        </div>
+        <div class="grid2" style="margin-top:8px">
+          <label for="s-gstart">Startsaldo (Stunden, optional)<input type="number" id="s-gstart" inputmode="decimal" step="0.25" data-path="ueberstunden.gleitStart" data-type="numnull"></label>
+          <label for="s-gmax">Übertragungsgrenze Plus (Stunden, optional)<input type="number" id="s-gmax" inputmode="decimal" step="1" min="0" data-path="ueberstunden.gleitMax" data-type="numnull"></label>
+        </div>
+        <small id="s-gleit-k">Startsaldo: dein Gleitzeitkonto am Tag deines ersten Eintrags (Plus oder Minus). Übertragungsgrenze: Was am Quartalsende über dieser Zahl liegt, verfällt oder wird laut Gleitzeitvereinbarung bezahlt. Beides steht meist auf deinem Zeitnachweis.</small>
+        <small id="s-gleit-h">Leer lassen: Wochenstunden geteilt durch Arbeitstage. Zum Beispiel Montag bis Donnerstag 8,5 und Freitag 6.</small></div>
+      <div class="field"><label for="s-einst">Einstufung auf deinem Lohnzettel</label><input type="text" id="s-einst" maxlength="60" data-path="einstufung" data-type="text" placeholder="zum Beispiel Kraftfahrer 3a oder LG 1/A"></div>
+      <div id="s-lgbox"></div>
+      <div id="s-kvwarn" class="notice warn" hidden></div>
+      <div class="field"><label for="s-monat" id="s-monat-l">Fixer Monatslohn (€ brutto, optional)</label><input type="number" id="s-monat" inputmode="decimal" step="0.01" min="0" data-path="monatslohn" data-type="numnull" placeholder="zum Beispiel 2134,82"><small id="s-monat-h">Wenn dein Lohnzettel einen festen Monatslohn zeigt. Die App rechnet daraus den Stundenlohn (Monatslohn geteilt durch Monatsstunden).</small></div>
+      <label class="check" for="s-allin" id="s-allinfield"><input type="checkbox" id="s-allin" data-path="allIn" data-type="bool"><span>All-in-Vertrag (Überstunden sind im Gehalt enthalten)</span></label>
+      <div class="field" id="s-allingrund-f"><label for="s-allingrund">Grundgehalt laut Vertrag (€ brutto im Monat, optional)</label><input type="number" id="s-allingrund" inputmode="decimal" step="0.01" min="0" data-path="allInGrund" data-type="numnull"><small>Steht im Vertrag oder Dienstzettel. Ohne Angabe rechnet die App mit dem Mindestgehalt laut Kollektivvertrag.</small></div>
+      <div class="field"><label for="s-monatstd" id="s-monatstd-l">Monatsstunden für den Fixlohn</label><input type="number" id="s-monatstd" inputmode="decimal" step="0.01" min="1" data-path="monatsStd" data-type="numnull" placeholder="173"><small>Durch diese Zahl wird dein Monatslohn geteilt, um den Stundenlohn zu errechnen. Sie steht meistens auf dem Lohnzettel, oft 173.</small></div>
+      <div class="field"><label for="s-lohn">Stundenlohn (€ pro Stunde)</label><input type="number" id="s-lohn" inputmode="decimal" step="0.01" min="0" data-path="stundenlohn" data-type="numnull"><small>Steht auf dem Lohnzettel bei „Lohn“. Damit rechnet die App aus, was ein Unterschied in Euro wert ist.</small><div id="s-lgtake"></div><div class="verlauf" id="s-lohn-verlauf" data-vf="stundenlohn" data-label="Neuer Stundenlohn"></div></div>
+      <div class="grid2">
+        <div class="field"><label for="s-woche">Wochenstunden</label><input type="number" id="s-woche" inputmode="decimal" step="0.5" min="0" data-path="ueberstunden.wochenStd" data-type="num"><small id="s-sollinfo">Normale Stunden pro Woche, zum Beispiel 40 (im Bau 39).</small></div>
+        <div class="field" id="s-vollzeitfield"><label for="s-vollzeit">Vollzeit laut Kollektivvertrag (Std pro Woche)</label><input type="number" id="s-vollzeit" inputmode="decimal" step="0.5" min="0" data-path="ueberstunden.vollzeitStd" data-type="numnull"><small>Nur für Teilzeit. Stunden über deine vereinbarten Wochenstunden bis zu dieser Grenze sind Mehrarbeit, erst darüber Überstunden. Leer lassen, wenn du Vollzeit arbeitest.</small></div>
+        <div class="field" id="s-mehrfield"><label for="s-mehr">Zuschlag auf Mehrarbeit (%)</label><input type="number" id="s-mehr" inputmode="decimal" step="1" min="0" data-path="ueberstunden.mehrPct" data-type="numnull" placeholder="25"><small>Gesetzlich 25 % in Österreich. Kein Zuschlag, wenn du die Mehrarbeit innerhalb von 3 Monaten 1:1 als Zeitausgleich nimmst. Dein Kollektivvertrag kann es anders regeln.</small></div>
+        <label class="check" for="s-zaa" id="s-zaafield"><input type="checkbox" id="s-zaa" data-path="ueberstunden.zaAusgleich" data-type="bool"><span>Zeitausgleich 1:1 im Quartal berücksichtigen</span></label>
+        <div class="field" id="s-tagsollfield"><label for="s-tagsoll">Stunden pro Arbeitstag (Tagessoll)</label><input type="number" id="s-tagsoll" inputmode="decimal" step="0.25" min="0" data-path="ueberstunden.tagesSollStd" data-type="numnull"><small id="s-tagsollinfo">Leer lassen: die App teilt die Wochenstunden durch deine Arbeitstage.</small></div>
+        <div class="field" id="s-grenzefield"><label for="s-grenze">Tagesgrenze (Std)</label><input type="number" id="s-grenze" inputmode="decimal" step="0.5" min="0" data-path="ueberstunden.tagesGrenze" data-type="numnull"><small>Ab mehr Stunden pro Tag zählt jede weitere als Überstunde, zum Beispiel 9.</small></div>
+      </div>
+
+      <div class="field"><label for="s-uzus">Überstundenzuschlag (%)</label><input type="number" id="s-uzus" inputmode="numeric" step="5" min="0" max="300" data-path="ueberstunden.zuschlagPct" data-type="num"><small>Auf dem Lohnzettel „Überstd.-Zusch. 50 %“. Wird nur für die Euro-Schätzung gebraucht.</small></div>
+
+      <div class="field"><label for="s-pauseauto">Automatischer Pausenabzug (Minuten pro Tag)</label><input type="number" id="s-pauseauto" inputmode="numeric" step="5" min="0" data-path="pauseAutoMin" data-type="numnull"><small>Viele Firmen ziehen jeden Tag automatisch eine Pause ab, zum Beispiel 60 Minuten. Das gilt nur für Tage ohne eingetragene Pause und nur für die Stunden. Die Diäten zählen weiter von Beginn bis Ende. Leer lassen, wenn bei dir nichts abgezogen wird.</small></div>
+      <div class="field"><label for="s-pauseab">Pausenabzug erst ab einer Arbeitszeit von (Stunden)</label><input type="number" id="s-pauseab" inputmode="decimal" step="0.5" min="0" data-path="pauseAutoAb" data-type="numnull" placeholder="6"><small>Leer lassen heißt: ab mehr als 6 Stunden, wie im Arbeitszeitgesetz. Kürzere Tage bleiben ohne Abzug.</small></div>
+
+      <label class="check" for="s-runan"><input type="checkbox" id="s-runan" data-path="runAn" data-type="bool"><span>Zeiten runden</span></label>
+      <div id="s-runbox" hidden>
+      <div class="field"><label for="s-runmin">Zeiten runden auf</label><select id="s-runmin" data-path="runMin" data-type="num"><option value="5">5 Minuten</option><option value="10">10 Minuten</option><option value="15">15 Minuten</option><option value="30">30 Minuten</option></select></div>
+      <div>
+        <div class="field"><label for="s-runbeg">Beginn runden</label><select id="s-runbeg" data-path="runBeg" data-type="text"><option value="nahe">Zur nächsten Marke</option><option value="auf">Aufrunden</option><option value="ab">Abrunden</option></select></div>
+        <div class="field"><label for="s-runend">Ende runden</label><select id="s-runend" data-path="runEnd" data-type="text"><option value="nahe">Zur nächsten Marke</option><option value="auf">Aufrunden</option><option value="ab">Abrunden</option></select></div>
+      </div>
+      <small>Beispiel bei 15 Minuten: Du beginnst um 6:38. Bei „Aufrunden“ zählt es ab 6:45, bei „Abrunden“ ab 6:30, bei „Zur nächsten Marke“ ab 6:45. Gerundet wird nur beim Rechnen, deine eingetragenen Zeiten bleiben.</small>
+      </div>
+
+      <h3 data-ico="star">Zuschläge für Stunden</h3>
+      <p class="hint" id="s-zu-hint"></p>
+      <div class="grid3">
+        <div class="field"><label for="s-zsa">Samstag (%)</label><input type="number" id="s-zsa" inputmode="numeric" step="5" min="0" max="300" data-path="zuschlag.sa" data-type="num"></div>
+        <div class="field"><label for="s-zso">Sonntag (%)</label><input type="number" id="s-zso" inputmode="numeric" step="5" min="0" max="300" data-path="zuschlag.so" data-type="num"></div>
+        <div class="field"><label for="s-zft">Feiertag (%)</label><input type="number" id="s-zft" inputmode="numeric" step="5" min="0" max="300" data-path="zuschlag.ft" data-type="num"></div>
+      </div>
+      <label class="check" for="s-zuart"><input type="checkbox" id="s-zuart" data-path="zuschlag.art" data-type="zuart"><span>Meine Firma zählt diese Zuschläge als zusätzliche Stunden</span></label>
+    </div>
+
+    <div class="card" id="s-form2" hidden>
+      <h3 data-ico="coin">Diäten</h3>
+      <div class="field">
+        <label for="s-dmodell">Wie werden Diäten berechnet?</label>
+        <select id="s-dmodell" data-path="diaeten.modell" data-type="text">
+          <option value="stunde">Pro Stunde</option>
+          <option value="tag">Pro Tag nach Stufen</option>
+          <option value="aus">Keine Diäten</option>
+        </select>
+        <div id="s-dinfo" class="notice"></div>
+      </div>
+      <div id="s-d-stunde" class="grid2">
+        <div class="field"><label for="s-dsatz">Satz je Stunde (€)</label><input type="number" id="s-dsatz" inputmode="decimal" step="0.01" min="0" data-path="diaeten.satz" data-type="num"></div>
+        <div class="field"><label for="s-dmax">Höchstens Stunden pro Tag</label><input type="number" id="s-dmax" inputmode="decimal" step="0.5" min="0" data-path="diaeten.maxStd" data-type="numnull"></div>
+      </div>
+      <div class="verlauf" id="s-dsatz-verlauf" data-vf="diaeten.satz" data-label="Neuer Diätensatz je Stunde"></div>
+      <div id="s-d-tag" class="field">
+        <span class="lbl">Stufen (Taggeld, wenn mehr als … Stunden)</span>
+        <div id="s-stufen" class="pausen"></div>
+        <button type="button" class="btn" id="s-addstufe">+ Stufe hinzufügen</button>
+      </div>
+      <div class="field" id="s-d-vorschlag">
+        <label for="s-dvor">Vorschlag für Diätenstunden</label>
+        <select id="s-dvor" data-path="diaeten.vorschlag" data-type="text">
+          <option value="anwesenheit">Anwesenheit (Beginn bis Ende, mit Pausen)</option>
+          <option value="netto">Arbeitsstunden ohne Pausen</option>
+          <option value="leer">Kein Vorschlag, ich trage selbst ein</option>
+        </select>
+      </div>
+      <label class="check" for="s-folge"><input type="checkbox" id="s-folge" data-path="folgemonat" data-type="bool"><span id="s-folge-t">Diäten und Überstunden werden erst im Folgemonat abgerechnet</span></label>
+
+      <h3 data-ico="home">Betrieb geschlossen / Betriebsurlaub</h3>
+      <div class="field"><label for="s-bf">Wie geht deine Firma damit um?</label>
+        <select id="s-bf" data-path="betriebFrei" data-type="text">
+          <option value="offen">Weiß ich noch nicht</option>
+          <option value="bezahlt">Die Firma zahlt den Tag normal weiter</option>
+          <option value="urlaub">Der Tag wird von meinem Urlaub abgezogen</option>
+          <option value="za">Der Tag wird von meinem Zeitausgleich abgezogen</option>
+          <option value="unbezahlt">Der Tag ist unbezahlt</option>
+        </select>
+        <small>Das gilt für Tage mit der Art „Betrieb geschlossen / Betriebsurlaub“. Für einen einzelnen Tag kannst du es beim Tag anders wählen. So erkennst du es am Lohnzettel: Werden deine Urlaubstage weniger, ist es Urlaub. Werden deine Überstunden oder dein Zeitausgleich weniger, ist es Zeitausgleich. Steht der Tag gar nicht drauf, ist er unbezahlt. Laut Gesetz brauchen Urlaub und Zeitausgleich eine Vereinbarung mit dir. Ohne Vereinbarung ist so ein Tag bezahlt, ohne Abzug. Ich rechne beides: wie es deine Firma macht und wie es laut Gesetz wäre.</small></div>
+
+      <h3 data-ico="door">Keine Arbeit (von der Firma freigestellt)</h3>
+      <div class="field"><label for="s-fv">Wie geht deine Firma damit um?</label>
+        <select id="s-fv" data-path="freiVerr" data-type="text">
+          <option value="offen">Weiß ich noch nicht</option>
+          <option value="bezahlt">Die Firma zahlt den Tag normal weiter</option>
+          <option value="urlaub">Der Tag wird von meinem Urlaub abgezogen</option>
+          <option value="za">Der Tag wird von meinem Zeitausgleich abgezogen</option>
+          <option value="unbezahlt">Der Tag ist unbezahlt</option>
+        </select>
+        <small>Das gilt für Tage mit der Art „Keine Arbeit (von der Firma freigestellt)“. Für einen einzelnen Tag kannst du es beim Tag anders wählen. So erkennst du es am Lohnzettel: Werden deine Urlaubstage weniger, ist es Urlaub. Werden deine Überstunden oder dein Zeitausgleich weniger, ist es Zeitausgleich. Steht der Tag gar nicht drauf, ist er unbezahlt. Laut Gesetz brauchen Urlaub und Zeitausgleich eine Vereinbarung mit dir. Ohne Vereinbarung ist so ein Tag bezahlt, ohne Abzug. Ich rechne beides: wie es deine Firma macht und wie es laut Gesetz wäre.</small></div>
+
+      <h3 data-ico="pen" id="s-vt-h">Arbeitsvertrag und Vereinbarungen</h3>
+      <div class="field"><label for="s-vt-art">Was hast du von deiner Firma schriftlich bekommen? (optional)</label>
+        <select id="s-vt-art" data-path="vertrag.art" data-type="text">
+          <option value="">Weiß ich nicht</option>
+          <option value="vertrag">Einen schriftlichen Arbeitsvertrag</option>
+          <option value="dienstzettel">Einen Dienstzettel</option>
+          <option value="kein">Nichts Schriftliches</option>
+        </select>
+        <small>Die Firma muss dir gleich zu Beginn einen Dienstzettel geben, außer du hast einen schriftlichen Arbeitsvertrag mit allen wichtigen Angaben (§ 2 Arbeitsvertragsrechts-Anpassungsgesetz). Fehlt er, verlange ihn schriftlich. Hast du ab dem 28. März 2024 angefangen, droht der Firma ohne Dienstzettel oder schriftlichen Vertrag eine Verwaltungsstrafe.</small></div>
+      <label class="check" for="s-vt-bu"><input type="checkbox" id="s-vt-bu" data-path="vertrag.bu" data-type="bool"><span>Betriebsurlaub ist mit mir schriftlich vereinbart (optional)</span></label>
+      <label class="check" for="s-vt-za"><input type="checkbox" id="s-vt-za" data-path="vertrag.za" data-type="bool"><span>Zeitausgleich statt Bezahlung ist mit mir schriftlich vereinbart (optional)</span></label>
+      <small id="s-vt-info">Schalte das nur ein, wenn es in deinem Arbeitsvertrag, Dienstzettel oder einer Betriebsvereinbarung steht. Dann zählt ein Abzug von Urlaub oder Zeitausgleich bei geschlossenem Betrieb oder ohne Arbeit auch laut Gesetz. Ist nichts vereinbart, rechne ich so einen Tag laut Gesetz als bezahlt.</small>
+      <button type="button" class="btn" id="s-vt-lesen" style="width:100%;margin:8px 0 14px">Vertrag oder Dienstzettel einlesen (Foto oder PDF)</button>
+      <input type="file" id="s-vt-file" accept="image/*,application/pdf" hidden>
+      <div id="s-vt-erg" hidden></div>
+
+      <h3 id="s-sw-h" data-ico="cloud">Schlechtwetter</h3>
+      <label class="check" for="s-sw"><input type="checkbox" id="s-sw" data-path="schlechtwetter" data-type="bool"><span id="s-sw-t">Die Schlechtwetterregelung (BUAK) gilt für mich</span></label>
+
+      <button type="button" class="btn danger" id="s-delete">Diese Werte löschen</button>
+    </div>
+
+
+
+    <div class="card" id="s-praemien">
+      <h3 data-ico="gift">Meine Prämien</h3>
+      <p class="hint">Alles, was deine Firma zusätzlich zahlt: zum Beispiel pro Stunde, pro Tag oder pro Stück. Die Beträge gelten für alle Monate gleich.</p>
+      <div id="pr-list"></div>
+      <p class="hint" id="pr-vorh" hidden>Häufige Zulagen in deiner Branche. Tippe darauf, dann trägst du nur noch den Betrag von deinem Lohnzettel ein.</p>
+      <div class="chips" id="pr-vor"></div>
+      <button type="button" class="btn" id="pr-add">+ Prämie hinzufügen</button>
+    </div>
+
+    <div class="card" id="s-dienste">
+      <h3 data-ico="bell">Bereitschaft und Notdienst</h3>
+      <p class="hint">Nur, wenn es das bei dir gibt. Wie es bezahlt wird, legst du selbst fest. Kennst du den Betrag nicht, lass ihn leer.</p>
+      <div id="ds-list"></div>
+      <div class="chips" id="ds-vor"><button type="button" class="chip" data-dsneu="bereitschaft">Bereitschaft</button><button type="button" class="chip" data-dsneu="notdienst">Notdiensteinsatz</button></div>
+      <button type="button" class="btn" id="ds-add">+ Eigenen Dienst hinzufügen</button>
+    </div>
+
+    <div class="card" id="s-eingabe">
+      <h3 data-ico="mic">Eingabehilfen</h3>
+      <label class="check" for="sq-set-text"><input type="checkbox" id="sq-set-text" checked="checked"><span>Karte „Schnell erfassen“ im Erfassen-Bereich anzeigen</span></label>
+      <label class="check" for="sq-set-foto"><input type="checkbox" id="sq-set-foto" checked="checked"><span>Foto vom Tagesbericht einlesen erlauben</span></label>
+      <label class="check" for="ft-steh" id="ft-stehw"><input type="checkbox" id="ft-steh"><span>Stehzeit / Wartezeit als Tätigkeit zum Antippen</span></label>
+      <label class="check" for="ft-foto"><input type="checkbox" id="ft-foto"><span>Fotos zum Tag (bleiben nur auf deinem Handy)</span></label>
+      <label class="check" for="ft-dv"><input type="checkbox" id="ft-dv"><span>Arztbesuch oder Amtsweg während der Arbeitszeit eintragen</span></label>
+      <label class="check" for="ft-lzerkl"><input type="checkbox" id="ft-lzerkl"><span>Lohnzettel erklären und beim Vergleichen daneben ansehen (das Bild bleibt nur auf deinem Handy)</span></label>
+    </div>
+
+    <div class="card" id="s-ansicht">
+      <h3 data-ico="grid">Ansicht</h3>
+      <div class="field"><label for="s-ansichtsel">Wie soll der Monat angezeigt werden?</label><select id="s-ansichtsel"><option value="liste">Liste</option><option value="raster">Monatsraster</option><option value="beides">Beides</option></select></div>
+    </div>
+
+    <div class="card" id="s-plan" hidden>
+      <h3 data-ico="list">Meine Schichten (Dienstplan)</h3>
+      <p class="hint">Lege deine Schichten mit Kürzel an, so wie sie auf deinem Dienstplan stehen, zum Beispiel F für Frühdienst. Den Dienstplan selbst trägst du bei Erfassen ein.</p>
+      <div id="s-schichten"></div>
+      <div class="btns"><button type="button" class="btn" id="s-sch-add">+ Schicht</button><button type="button" class="btn" id="s-sch-vor">Vorschläge laden</button></div>
+    </div>
+    <div class="card" id="s-berichte">
+      <h3 data-ico="doc">Berichte an die Firma</h3>
+      <div class="field" id="rb-berichte"><label>Welche Berichte verlangt deine Firma?</label><small>Lege jeden Bericht an, den du abgeben musst: was es ist, wie oft und was draufstehen soll. Die App fragt dich dann zur richtigen Zeit, ob sie ihn gleich fertig machen soll. Erstellen kannst du jeden Bericht auch jederzeit selbst unter „Erfassen“.</small></div>
+      <div id="rb-blist"></div>
+      <div class="btns"><button type="button" class="btn" id="rb-badd">+ Bericht dazu</button></div>
+      <div class="field"><label for="rb-dienstort">Dienstort (Firmensitz, optional, steht auf dem Diätenzettel)</label><input type="text" id="rb-dienstort" maxlength="80" autocomplete="off"></div>
+      <label class="check" id="rb-weitwahlw"><input type="checkbox" id="rb-weitwahl"><span>Beim Tag antippen, welcher Kunde oder welche Baustelle auf den Diätenzettel kommt</span></label>
+      <div class="field" hidden><label for="rb-weitmodus">Wie findet die App den am weitesten entfernten Ort?</label><select id="rb-weitmodus"><option value="km">Ich trage je Ort einmal die km ein, danach automatisch</option><option value="karte">Automatisch mit Landkarte (OpenStreetMap)</option><option value="selbst">Ich wähle den Ort jeden Tag selbst</option></select><small>Mit Landkarte wird nur der Ortsname (zum Beispiel „Baustelle Melk“) und dein Dienstort an OpenStreetMap geschickt, damit die App die Entfernung ausrechnen kann. Die km merkt sich die App, du kannst sie beim Tag ändern.</small></div>
+      <div class="field" hidden><label for="rb-name">Name auf den Berichten</label><input type="text" id="rb-name" maxlength="60" autocomplete="name"></div>
+      
+      <div class="field"><label for="rb-mail">E-Mail der Firma (optional)</label><input type="email" id="rb-mail" maxlength="100" autocomplete="off"></div>
+      <div class="field"><label for="rb-rechts">Zweiter Name rechts oben auf den Berichten (optional)</label><input type="text" id="rb-rechts" maxlength="60" autocomplete="off"><small>Zum Beispiel die Marke oder Niederlassung, wie sie rechts oben auf dem Formular deiner Firma steht. Links oben steht deine Firma aus „Meine Daten“.</small></div>
+      <div class="field" id="rb-kfzw" hidden><label>Farben für Kennzeichen (optional)</label><small>Gib jedem Kennzeichen eine eigene Farbe. Jede Farbe gibt es nur einmal, damit du die Fahrzeuge am Bericht gut auseinanderhältst. Die Farbe bleibt, bis du sie änderst. Auf dem Tages- und Halbmonatsbericht stehen Kennzeichen und km-Stand dann in dieser Farbe. Ohne Farbe bleibt alles schwarz.</small><div id="rb-kfzf"></div></div>
+      
+      <label class="check"><input type="checkbox" id="rb-sigon"> Meine Unterschrift auf die Berichte drucken</label>
+      <div class="field" id="rb-sigwrap" hidden><label for="rb-sig">Unterschreibe hier mit dem Finger oder der Maus</label><canvas id="rb-sig" width="480" height="150" style="width:100%;max-width:420px;height:auto;aspect-ratio:480/150;border:1px solid var(--line,#bbb);border-radius:8px;background:#fff;touch-action:none"></canvas><label class="btn" for="rb-sigfile" style="align-self:flex-start">Bild deiner Unterschrift wählen</label><input type="file" id="rb-sigfile" accept="image/*" hidden><button type="button" class="linkbtn" id="rb-sigclr" style="align-self:flex-start">Unterschrift löschen</button></div>
+    </div>
+
+    <div class="card" id="fest-card">
+      <h3 data-ico="repeat">Feste freie Tage</h3>
+      <p class="hint">Hast du jede Woche am gleichen Tag frei oder Berufsschule? Lege es hier einmal an. Die App trägt diese Tage für dich ein, wenn du weiter schreibst.</p>
+      <div id="fest-list"></div>
+      <button type="button" class="btn" id="fest-add">+ Fester Tag</button>
+    </div>
+
+    <div class="card" id="assist-card">
+      <button type="button" class="btn primary" id="assist-start">Mia hilft mir beim Einstellen</button>
+      <p class="hint">Mia führt dich Schritt für Schritt durch alle Felder. Du trägst gleich mit ein.</p>
+      <label class="check" for="mia-aktiv"><input type="checkbox" id="mia-aktiv"><span>Mia meldet sich von selbst, wenn etwas zu tun ist</span></label>
+      <label class="check"><input type="checkbox" id="s-tagf"> Mia führt mich jeden Tag Schritt für Schritt durch das Eintragen</label>
+      <label class="check"><input type="checkbox" id="s-luecke"> Nachfragen, wenn Tage ohne Eintrag bleiben</label>
+    </div>
+
+    <div class="card" id="s-help" hidden>
+      <h3 data-ico="chat">Mithelfen (optional)</h3>
+      <label class="check"><input type="checkbox" id="c-zaehl"><span>Anonym mitzählen, wie viele Unterschiede die App bei mir findet. Nur Summen je Beruf, ohne Namen, Firma und einzelne Zeilen.</span></label>
+      <label class="check"><input type="checkbox" id="c-stat"><span>Anonym melden, in welchem Beruf und wie stark mein Lohnzettel von meiner Aufzeichnung abweicht. Ohne Namen, E-Mail und genaue Beträge.</span></label>
+      <label class="check"><input type="checkbox" id="c-mia"><span>Fragen, die Mia nicht beantworten kann, an den Entwickler schicken, damit sie dazulernt.</span></label>
+      <label class="check"><input type="checkbox" id="c-praem"><span>Namen meiner selbst angelegten Prämien und Zulagen anonym melden (ohne Beträge), damit die App sie anderen in meinem Beruf vorschlagen kann.</span></label>
+      <label class="check"><input type="checkbox" id="c-lz"><span>Beim Einlesen meines Lohnzettels anonym melden, welches Lohnprogramm er hat, wie die Zeilen heißen, welcher Kollektivvertrag und welcher Beruf draufstehen, damit die App Lohnzettel besser lesen lernt. Ohne Namen, Adresse und Beträge.</span></label>
+      <label class="check"><input type="checkbox" id="c-firma"><span>Dabei auch den Firmennamen vom Lohnzettel mitschicken, damit die App lernt, wie eine Firma abrechnet.</span></label>
+    </div>
+
+    <div class="card">
+      <details id="s-all">
+        <summary><span><strong>Alle meine Werte nach Datum</strong> (für Fortgeschrittene)</span></summary>
+        <p class="hint" id="s-all-hint">Deine Werte gelten immer ab einem Datum. Einen neuen Stundenlohn oder Diätensatz legst du bequemer direkt bei „Stundenlohn“ und „Diäten“ unten an.</p>
+        <div id="s-list" class="chips" role="group" aria-label="Werte nach Datum"></div>
+        <div class="grid2" style="align-items:end">
+          <div class="field"><label for="s-newdate">Neue Werte gelten ab</label><input type="date" id="s-newdate"></div>
+          <button type="button" class="btn" id="s-new">Neue Werte ab diesem Datum anlegen</button>
+        </div>
+        <small>Die neuen Werte übernehmen alles vom bisherigen Stand. Du änderst nur, was sich geändert hat.</small>
+      </details>
+    </div>
+
+    <div class="card" id="b-card">
+      <details class="auf"><summary><span><strong>Sicherung</strong> (Daten sichern oder wiederherstellen)</span></summary>
+      <p class="hint">Deine Daten liegen nur auf diesem Gerät. Speichere die Sicherung als Datei, zum Beispiel in deinem Google Drive oder per WhatsApp an dich selbst.</p>
+      <div class="btns">
+        <button type="button" class="btn" id="b-save">Sicherung speichern oder teilen</button>
+      </div>
+      <div class="field"><label for="b-file">Oder aus einer Sicherungsdatei wiederherstellen</label><input type="file" id="b-file" accept=".json,application/json,text/plain"></div>
+      <div class="btns"><button type="button" class="btn primary" id="b-restore2" hidden>Daten aus der Datei übernehmen</button></div>
+      <details class="how"><summary>Für Fortgeschrittene: Sicherungstext</summary>
+        <div class="field"><label for="b-text">Sicherungstext</label><textarea id="b-text" spellcheck="false"></textarea></div>
+        <div class="btns"><button type="button" class="btn" id="b-copy">Kopieren</button><button type="button" class="btn" id="b-restore">Aus Text wiederherstellen</button></div>
+      </details>
+      <button type="button" class="btn danger" id="b-wipe">Alle Daten löschen</button>
+      </details>
+    </div>
+  
+  </section>
+
+</main>
+
+
+<div id="leave" class="overlay" role="dialog" aria-modal="true" aria-labelledby="leave-t" hidden>
+  <div class="sheet">
+    <h3 id="leave-t">Noch nicht gespeichert</h3>
+    <p>Diese Eingabe ist noch nicht gespeichert. Was möchtest du tun?</p>
+    <div class="btns">
+      <button type="button" class="btn primary" id="l-save">Speichern</button>
+      <button type="button" class="btn danger" id="l-discard">Verwerfen</button>
+      <button type="button" class="btn" id="l-back">Zurück zur Eingabe</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<div id="lk-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lk-h"><h3 id="lk-h"></h3><div id="lk-body"></div><div class="btns" id="lk-btns"></div></div></div>
+<div id="rb-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="rb-dh"><h3 id="rb-dh"></h3><div id="rb-dbody"></div><div class="btns" id="rb-dbtns"></div></div></div>
+<div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
+<div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
+<script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}})</script>
+<script>window.APP_VERSION="20261215093059"</script>
+<script src="engine.js?v=20261215093059"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js?v=20261215093059"></script>
+<script src="timepicker.js?v=20261215093059"></script>
+<script src="datepicker.js?v=20261215093059"></script>
+<script src="selectpicker.js?v=20261215093059"></script>
+<script src="pdf.js?v=20261215093059"></script>
+<script src="lzread.js?v=20261215093059"></script>
+<script src="lzerklaer.js?v=20261215093059"></script>
+<script src="app.js?v=20261215093059"></script>
+<script src="auth.js?v=20261215093059"></script>
+<script src="sync.js?v=20261215093059"></script>
+<script src="insights.js?v=20261215093059"></script>
+<div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
+  <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
+  <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
+  <button type="button" id="boot-reload" style="font-size:1.1rem;padding:14px 28px;border-radius:12px;border:0;background:#2f64bb;color:#fff">Neu laden</button>
+</div>
+<script>setTimeout(function(){try{if(window.__scBoot||!window.__scErr.length)return;var t=document.getElementById("boot-fail");t.hidden=!1,t.style.display="flex",document.getElementById("boot-reload").onclick=function(){location.reload()};var e="stundenchecker.bootfail",n=window.__scErr[0]+" v"+(window.APP_VERSION||"?");localStorage.getItem(e)!==n&&(localStorage.setItem(e,n),window.StundenInsights&&StundenInsights.admin("Startfehler: "+n))}catch(t){}},3e3)</script>
+<script></script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+/* Stunden-Checker (c) 2026 Thomas Teichmann. Alle Rechte vorbehalten. Kopieren, Weitergeben oder Nachbauen nur mit schriftlicher Erlaubnis. */
+self.addEventListener("install",function(){self.skipWaiting()}),self.addEventListener("activate",function(e){e.waitUntil(self.clients.claim())}),self.addEventListener("fetch",function(){});
