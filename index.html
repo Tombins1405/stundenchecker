@@ -21,7 +21,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261217234913">
+<link rel="stylesheet" href="style.css?v=20261218004420">
 </head>
 <body>
 
@@ -33,6 +33,7 @@
       <span>Mehr als eine Stunden-App:</span>
       <ol><li>Aufschreiben: Arbeitszeit, Diäten und Prämien</li><li>Lohn- oder Gehaltszettel einlesen</li><li>Gegenüberstellen: was die Firma zahlt und was dir laut Kollektivvertrag und Gesetz zusteht</li></ol>
     </div>
+    <details class="ds-box"><summary>🔒 Deine Lohnzettel und Verträge bleiben auf deinem Handy</summary><ul><li>Fotos und PDF-Dateien von Lohnzettel und Arbeitsvertrag liest die App nur auf deinem Handy. Sie werden nicht hochgeladen und nicht gespeichert.</li><li>Gespeichert werden nur die Angaben, die du bestätigst: auf deinem Handy und in deinem Konto auf einem Server in Frankfurt, damit nichts verloren geht.</li><li>Deine Firma erfährt nichts. Die App meldet nichts an deine Firma, an Behörden oder an die Sozialversicherung. Berichte an die Firma schickst nur du selbst.</li><li>Wir verkaufen keine Daten. „Mithelfen“ ist anonym, ohne Namen, ohne E-Mail-Adresse und ohne deinen Lohn, und du kannst es jederzeit ausschalten.</li></ul><a href="datenschutz.html" target="_blank" rel="noopener">Datenschutzerklärung lesen</a></details>
     <button type="button" class="btn a-inst" id="a-install" data-install="1" hidden>📲 Als App aufs Handy legen</button>
     <div class="a-tabs">
       <button type="button" id="a-tab-login" class="on">Anmelden</button>
@@ -521,9 +522,31 @@
 
     <div class="card" id="s-lzeinst">
       <h3 data-ico="sliders">Einstellungen mit dem Lohnzettel</h3>
-      <small>Ich lese deinen Lohnzettel nur hier auf deinem Handy und vergleiche ihn mit deinen Einstellungen. Du bestätigst jede Änderung selbst.</small>
+      <small>Der Lohnzettel zeigt, was du wirklich bekommst: Kollektivvertrag, Lohngruppe und Lohn. Der Arbeitsvertrag (Karte darunter) zeigt, was vereinbart ist. Mit beiden sieht die App Vereinbarung und Wirklichkeit nebeneinander. Ich lese den Lohnzettel nur hier auf deinem Handy, er wird nicht hochgeladen und nicht gespeichert. Du bestätigst jede Änderung selbst.</small>
       <div class="btns"><button type="button" class="btn" id="lz-einst">Meine Einstellungen mit dem Lohnzettel prüfen</button></div>
     </div>
+    <div class="card" id="s-vertrag" hidden>
+      <h3 data-ico="pen" id="s-vt-h">Arbeitsvertrag und Dienstzettel</h3>
+      <small>Der Vertrag zeigt, was vereinbart ist: Eintritt, Wochenstunden, Lohn, Urlaub, All-in und Vereinbarungen wie Betriebsurlaub. Ich prüfe ihn gegen Gesetz und Kollektivvertrag. Der Lohnzettel (Karte darüber) zeigt, was du wirklich bekommst. Mit beiden sieht die App, ob deine Firma zahlt, was vereinbart ist. Lies ein Foto oder eine PDF-Datei ein, auch mehrere Seiten. Ich lese das Dokument nur auf deinem Handy, es wird nicht hochgeladen und nicht gespeichert. Gespeichert werden nur die Werte, die du bestätigst, und das Prüfergebnis.</small>
+      <div class="field"><label for="s-vt-art">Was hast du von deiner Firma schriftlich bekommen? (optional)</label>
+        <select id="s-vt-art" data-path="vertrag.art" data-type="text">
+          <option value="">Weiß ich nicht</option>
+          <option value="vertrag">Einen schriftlichen Arbeitsvertrag</option>
+          <option value="dienstzettel">Einen Dienstzettel</option>
+          <option value="lehrvertrag">Einen Lehrvertrag</option>
+          <option value="kein">Nichts Schriftliches</option>
+        </select></div>
+      <div id="s-vt-kein" hidden></div>
+      <button type="button" class="btn primary" id="s-vt-lesen" style="width:100%;margin:8px 0">📄 Vertrag oder Dienstzettel einlesen und prüfen lassen</button>
+      <input type="file" id="s-vt-file" accept="image/*,application/pdf" multiple="multiple" hidden>
+      <div id="s-vt-erg" hidden></div>
+      <div id="s-vt-stand" hidden></div>
+      <h4 style="margin:14px 0 4px">Vereinbarungen</h4>
+      <label class="check" for="s-vt-bu"><input type="checkbox" id="s-vt-bu" data-path="vertrag.bu" data-type="bool"><span>Betriebsurlaub ist mit mir schriftlich vereinbart (optional)</span></label>
+      <label class="check" for="s-vt-za"><input type="checkbox" id="s-vt-za" data-path="vertrag.za" data-type="bool"><span>Zeitausgleich statt Bezahlung ist mit mir schriftlich vereinbart (optional)</span></label>
+      <small id="s-vt-info">Schalte das nur ein, wenn es in deinem Arbeitsvertrag, Dienstzettel oder einer Betriebsvereinbarung steht. Dann zählt ein Abzug von Urlaub oder Zeitausgleich bei geschlossenem Betrieb oder ohne Arbeit auch laut Gesetz. Ist nichts vereinbart, rechne ich so einen Tag laut Gesetz als bezahlt.</small>
+    </div>
+
 
     <div class="card" id="s-profil">
       <h3 data-ico="card">Meine Daten</h3>
@@ -591,27 +614,6 @@
       <label class="check"><input type="checkbox" data-bsx="reisen"> Dienstreisen (Inland und Ausland)</label>
       <label class="check"><input type="checkbox" data-bsx="dienstplan"> Dienstplan mit Schichten</label>
       <label class="check"><input type="checkbox" data-bsx="bericht"> Berichte als PDF (zum Speichern oder für die Firma)</label>
-    </div>
-    <div class="card" id="s-vertrag" hidden>
-      <h3 data-ico="pen" id="s-vt-h">Arbeitsvertrag und Dienstzettel</h3>
-      <div class="field"><label for="s-vt-art">Was hast du von deiner Firma schriftlich bekommen? (optional)</label>
-        <select id="s-vt-art" data-path="vertrag.art" data-type="text">
-          <option value="">Weiß ich nicht</option>
-          <option value="vertrag">Einen schriftlichen Arbeitsvertrag</option>
-          <option value="dienstzettel">Einen Dienstzettel</option>
-          <option value="lehrvertrag">Einen Lehrvertrag</option>
-          <option value="kein">Nichts Schriftliches</option>
-        </select></div>
-      <div id="s-vt-kein" hidden></div>
-      <button type="button" class="btn primary" id="s-vt-lesen" style="width:100%;margin:8px 0">📄 Vertrag oder Dienstzettel einlesen und prüfen lassen</button>
-      <input type="file" id="s-vt-file" accept="image/*,application/pdf" multiple="multiple" hidden>
-      <small class="hint" id="s-vt-wie">Foto oder PDF, auch mehrere Seiten auf einmal. Ich lese es nur auf deinem Handy, prüfe es gegen Gesetz und Kollektivvertrag und schlage dir die passenden Einstellungen vor.</small>
-      <div id="s-vt-erg" hidden></div>
-      <div id="s-vt-stand" hidden></div>
-      <h4 style="margin:14px 0 4px">Vereinbarungen</h4>
-      <label class="check" for="s-vt-bu"><input type="checkbox" id="s-vt-bu" data-path="vertrag.bu" data-type="bool"><span>Betriebsurlaub ist mit mir schriftlich vereinbart (optional)</span></label>
-      <label class="check" for="s-vt-za"><input type="checkbox" id="s-vt-za" data-path="vertrag.za" data-type="bool"><span>Zeitausgleich statt Bezahlung ist mit mir schriftlich vereinbart (optional)</span></label>
-      <small id="s-vt-info">Schalte das nur ein, wenn es in deinem Arbeitsvertrag, Dienstzettel oder einer Betriebsvereinbarung steht. Dann zählt ein Abzug von Urlaub oder Zeitausgleich bei geschlossenem Betrieb oder ohne Arbeit auch laut Gesetz. Ist nichts vereinbart, rechne ich so einen Tag laut Gesetz als bezahlt.</small>
     </div>
     <div class="card" id="s-form" hidden>
       <h3 id="s-formtitle">Meine Werte</h3>
@@ -903,22 +905,22 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}})</script>
-<script>window.APP_VERSION="20261217234913"</script>
-<script src="engine.js?v=20261217234913"></script>
+<script>window.APP_VERSION="20261218004420"</script>
+<script src="engine.js?v=20261218004420"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261217234913"></script>
-<script src="timepicker.js?v=20261217234913"></script>
-<script src="datepicker.js?v=20261217234913"></script>
-<script src="selectpicker.js?v=20261217234913"></script>
-<script src="pdf.js?v=20261217234913"></script>
-<script src="lzread.js?v=20261217234913"></script>
-<script src="lzerklaer.js?v=20261217234913"></script>
-<script src="app.js?v=20261217234913"></script>
-<script src="auth.js?v=20261217234913"></script>
-<script src="sync.js?v=20261217234913"></script>
-<script src="insights.js?v=20261217234913"></script>
+<script src="firebase-config.js?v=20261218004420"></script>
+<script src="timepicker.js?v=20261218004420"></script>
+<script src="datepicker.js?v=20261218004420"></script>
+<script src="selectpicker.js?v=20261218004420"></script>
+<script src="pdf.js?v=20261218004420"></script>
+<script src="lzread.js?v=20261218004420"></script>
+<script src="lzerklaer.js?v=20261218004420"></script>
+<script src="app.js?v=20261218004420"></script>
+<script src="auth.js?v=20261218004420"></script>
+<script src="sync.js?v=20261218004420"></script>
+<script src="insights.js?v=20261218004420"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
