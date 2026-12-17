@@ -21,7 +21,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261217185323">
+<link rel="stylesheet" href="style.css?v=20261217231336">
 </head>
 <body>
 
@@ -592,6 +592,27 @@
       <label class="check"><input type="checkbox" data-bsx="dienstplan"> Dienstplan mit Schichten</label>
       <label class="check"><input type="checkbox" data-bsx="bericht"> Berichte als PDF (zum Speichern oder für die Firma)</label>
     </div>
+    <div class="card" id="s-vertrag" hidden>
+      <h3 data-ico="pen" id="s-vt-h">Arbeitsvertrag und Dienstzettel</h3>
+      <div class="field"><label for="s-vt-art">Was hast du von deiner Firma schriftlich bekommen? (optional)</label>
+        <select id="s-vt-art" data-path="vertrag.art" data-type="text">
+          <option value="">Weiß ich nicht</option>
+          <option value="vertrag">Einen schriftlichen Arbeitsvertrag</option>
+          <option value="dienstzettel">Einen Dienstzettel</option>
+          <option value="lehrvertrag">Einen Lehrvertrag</option>
+          <option value="kein">Nichts Schriftliches</option>
+        </select></div>
+      <div id="s-vt-kein" hidden></div>
+      <button type="button" class="btn primary" id="s-vt-lesen" style="width:100%;margin:8px 0">📄 Vertrag oder Dienstzettel einlesen und prüfen lassen</button>
+      <input type="file" id="s-vt-file" accept="image/*,application/pdf" multiple="multiple" hidden>
+      <small class="hint" id="s-vt-wie">Foto oder PDF, auch mehrere Seiten auf einmal. Ich lese es nur auf deinem Handy, prüfe es gegen Gesetz und Kollektivvertrag und schlage dir die passenden Einstellungen vor.</small>
+      <div id="s-vt-erg" hidden></div>
+      <div id="s-vt-stand" hidden></div>
+      <h4 style="margin:14px 0 4px">Vereinbarungen</h4>
+      <label class="check" for="s-vt-bu"><input type="checkbox" id="s-vt-bu" data-path="vertrag.bu" data-type="bool"><span>Betriebsurlaub ist mit mir schriftlich vereinbart (optional)</span></label>
+      <label class="check" for="s-vt-za"><input type="checkbox" id="s-vt-za" data-path="vertrag.za" data-type="bool"><span>Zeitausgleich statt Bezahlung ist mit mir schriftlich vereinbart (optional)</span></label>
+      <small id="s-vt-info">Schalte das nur ein, wenn es in deinem Arbeitsvertrag, Dienstzettel oder einer Betriebsvereinbarung steht. Dann zählt ein Abzug von Urlaub oder Zeitausgleich bei geschlossenem Betrieb oder ohne Arbeit auch laut Gesetz. Ist nichts vereinbart, rechne ich so einen Tag laut Gesetz als bezahlt.</small>
+    </div>
     <div class="card" id="s-form" hidden>
       <h3 id="s-formtitle">Meine Werte</h3>
 
@@ -739,21 +760,6 @@
         </select>
         <small>Das gilt für Tage mit der Art „Keine Arbeit (von der Firma freigestellt)“. Für einen einzelnen Tag kannst du es beim Tag anders wählen. So erkennst du es am Lohnzettel: Werden deine Urlaubstage weniger, ist es Urlaub. Werden deine Überstunden oder dein Zeitausgleich weniger, ist es Zeitausgleich. Steht der Tag gar nicht drauf, ist er unbezahlt. Laut Gesetz brauchen Urlaub und Zeitausgleich eine Vereinbarung mit dir. Ohne Vereinbarung ist so ein Tag bezahlt, ohne Abzug. Ich rechne beides: wie es deine Firma macht und wie es laut Gesetz wäre.</small></div>
 
-      <h3 data-ico="pen" id="s-vt-h">Arbeitsvertrag und Vereinbarungen</h3>
-      <div class="field"><label for="s-vt-art">Was hast du von deiner Firma schriftlich bekommen? (optional)</label>
-        <select id="s-vt-art" data-path="vertrag.art" data-type="text">
-          <option value="">Weiß ich nicht</option>
-          <option value="vertrag">Einen schriftlichen Arbeitsvertrag</option>
-          <option value="dienstzettel">Einen Dienstzettel</option>
-          <option value="kein">Nichts Schriftliches</option>
-        </select>
-        <small>Die Firma muss dir gleich zu Beginn einen Dienstzettel geben, außer du hast einen schriftlichen Arbeitsvertrag mit allen wichtigen Angaben (§ 2 Arbeitsvertragsrechts-Anpassungsgesetz). Fehlt er, verlange ihn schriftlich. Hast du ab dem 28. März 2024 angefangen, droht der Firma ohne Dienstzettel oder schriftlichen Vertrag eine Verwaltungsstrafe.</small></div>
-      <label class="check" for="s-vt-bu"><input type="checkbox" id="s-vt-bu" data-path="vertrag.bu" data-type="bool"><span>Betriebsurlaub ist mit mir schriftlich vereinbart (optional)</span></label>
-      <label class="check" for="s-vt-za"><input type="checkbox" id="s-vt-za" data-path="vertrag.za" data-type="bool"><span>Zeitausgleich statt Bezahlung ist mit mir schriftlich vereinbart (optional)</span></label>
-      <small id="s-vt-info">Schalte das nur ein, wenn es in deinem Arbeitsvertrag, Dienstzettel oder einer Betriebsvereinbarung steht. Dann zählt ein Abzug von Urlaub oder Zeitausgleich bei geschlossenem Betrieb oder ohne Arbeit auch laut Gesetz. Ist nichts vereinbart, rechne ich so einen Tag laut Gesetz als bezahlt.</small>
-      <button type="button" class="btn" id="s-vt-lesen" style="width:100%;margin:8px 0 14px">Vertrag oder Dienstzettel einlesen (Foto oder PDF)</button>
-      <input type="file" id="s-vt-file" accept="image/*,application/pdf" hidden>
-      <div id="s-vt-erg" hidden></div>
 
       <h3 id="s-sw-h" data-ico="cloud">Schlechtwetter</h3>
       <label class="check" for="s-sw"><input type="checkbox" id="s-sw" data-path="schlechtwetter" data-type="bool"><span id="s-sw-t">Die Schlechtwetterregelung (BUAK) gilt für mich</span></label>
@@ -897,22 +903,22 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}})</script>
-<script>window.APP_VERSION="20261217185323"</script>
-<script src="engine.js?v=20261217185323"></script>
+<script>window.APP_VERSION="20261217231336"</script>
+<script src="engine.js?v=20261217231336"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261217185323"></script>
-<script src="timepicker.js?v=20261217185323"></script>
-<script src="datepicker.js?v=20261217185323"></script>
-<script src="selectpicker.js?v=20261217185323"></script>
-<script src="pdf.js?v=20261217185323"></script>
-<script src="lzread.js?v=20261217185323"></script>
-<script src="lzerklaer.js?v=20261217185323"></script>
-<script src="app.js?v=20261217185323"></script>
-<script src="auth.js?v=20261217185323"></script>
-<script src="sync.js?v=20261217185323"></script>
-<script src="insights.js?v=20261217185323"></script>
+<script src="firebase-config.js?v=20261217231336"></script>
+<script src="timepicker.js?v=20261217231336"></script>
+<script src="datepicker.js?v=20261217231336"></script>
+<script src="selectpicker.js?v=20261217231336"></script>
+<script src="pdf.js?v=20261217231336"></script>
+<script src="lzread.js?v=20261217231336"></script>
+<script src="lzerklaer.js?v=20261217231336"></script>
+<script src="app.js?v=20261217231336"></script>
+<script src="auth.js?v=20261217231336"></script>
+<script src="sync.js?v=20261217231336"></script>
+<script src="insights.js?v=20261217231336"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
