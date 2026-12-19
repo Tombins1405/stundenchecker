@@ -21,7 +21,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261218142444">
+<link rel="stylesheet" href="style.css?v=20261219121450">
 </head>
 <body>
 
@@ -277,7 +277,7 @@
       </div>
       <div class="notice" id="e-plan-hint" hidden></div>
       <button type="button" class="linkbtn" id="e-plan-open" hidden>Dienstplan eintragen oder ändern</button>
-      <button type="button" class="linkbtn" id="e-mehr">Mehrere Tage auf einmal eintragen</button>
+      <button type="button" class="btn e-mehr" id="e-mehr">Mehrere Tage auf einmal eintragen</button>
 
       <div class="field" id="e-erbox" hidden>
         <label for="e-erx">Von der Firma bezahlte Stunden (optional)</label>
@@ -837,6 +837,8 @@
       <p class="hint">Hast du jede Woche am gleichen Tag frei oder Berufsschule? Lege es hier einmal an. Die App trägt diese Tage für dich ein, wenn du weiter schreibst.</p>
       <div id="fest-list"></div>
       <button type="button" class="btn" id="fest-add">+ Fester Tag</button>
+      <p class="hint fest-zr">Urlaub, Betriebsurlaub oder ein längerer Krankenstand für einen bestimmten Zeitraum:</p>
+      <button type="button" class="btn" id="fest-mehr">Mehrere Tage auf einmal eintragen</button>
     </div>
 
     <div class="card" id="assist-card">
@@ -910,22 +912,22 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}})</script>
-<script>window.APP_VERSION="20261218142444"</script>
-<script src="engine.js?v=20261218142444"></script>
+<script>window.APP_VERSION="20261219121450"</script>
+<script src="engine.js?v=20261219121450"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261218142444"></script>
-<script src="timepicker.js?v=20261218142444"></script>
-<script src="datepicker.js?v=20261218142444"></script>
-<script src="selectpicker.js?v=20261218142444"></script>
-<script src="pdf.js?v=20261218142444"></script>
-<script src="lzread.js?v=20261218142444"></script>
-<script src="lzerklaer.js?v=20261218142444"></script>
-<script src="app.js?v=20261218142444"></script>
-<script src="auth.js?v=20261218142444"></script>
-<script src="sync.js?v=20261218142444"></script>
-<script src="insights.js?v=20261218142444"></script>
+<script src="firebase-config.js?v=20261219121450"></script>
+<script src="timepicker.js?v=20261219121450"></script>
+<script src="datepicker.js?v=20261219121450"></script>
+<script src="selectpicker.js?v=20261219121450"></script>
+<script src="pdf.js?v=20261219121450"></script>
+<script src="lzread.js?v=20261219121450"></script>
+<script src="lzerklaer.js?v=20261219121450"></script>
+<script src="app.js?v=20261219121450"></script>
+<script src="auth.js?v=20261219121450"></script>
+<script src="sync.js?v=20261219121450"></script>
+<script src="insights.js?v=20261219121450"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
