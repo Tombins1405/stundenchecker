@@ -21,7 +21,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261219160005">
+<link rel="stylesheet" href="style.css?v=20261221190840">
 </head>
 <body>
 
@@ -246,6 +246,16 @@
       <h3 data-ico="receipt">Nachzahlungen und Korrekturen</h3>
       <p class="hint">Alles, was die Firma später nachgezahlt oder zurückverrechnet hat. Eintragen kannst du es im Monatsabgleich beim Lohnzettel.</p>
       <div id="k-nach"></div>
+    </div>
+    <div class="card jlz" id="k-jlz" hidden>
+      <h3 data-ico="jahr">Jahreslohnzettel (L16) prüfen</h3>
+      <small>Den Jahreslohnzettel (L16) schickt die Firma bis Ende Februar ans Finanzamt. Du findest ihn in FinanzOnline unter „Steuerakt“, und die Firma muss ihn dir auf Verlangen geben. Lies ihn ein oder tippe die Zahlen ab, dann prüfe ich ihn gegen deine Aufzeichnung, deine Lohnzettel und den Kollektivvertrag. Alles unter Vorbehalt, Lese- und Tippfehler sind möglich. Das Bild wird nur auf deinem Handy gelesen, gespeichert werden nur die Zahlen.</small>
+      <div id="jlz-body"></div>
+    </div>
+    <div class="card stx" id="k-stx" hidden>
+      <h3 data-ico="steuer">Steuerausgleich-Helfer</h3>
+      <small>Ich sammle übers Jahr alles, was du beim Steuerausgleich (Arbeitnehmerveranlagung) angeben kannst: deine Ausgaben, den Taggeld-Unterschied aus deiner Aufzeichnung, Pendlerpauschale und Familienbonus Plus. Daraus mache ich dir eine Liste mit den Kennzahlen für FinanzOnline. Eintragen und abschicken machst du selbst in FinanzOnline oder mit der App FinanzOnline [+] des Finanzministeriums. Ich brauche keine Zugangsdaten. Das ist keine Steuerberatung, alles unter Vorbehalt. Die Arbeiterkammer hilft dir kostenlos.</small>
+      <div id="stx-body"></div>
     </div>
   </section>
 
@@ -619,6 +629,8 @@
       <label class="check"><input type="checkbox" data-bsx="reisen"> Dienstreisen (Inland und Ausland)</label>
       <label class="check"><input type="checkbox" data-bsx="dienstplan"> Dienstplan mit Schichten</label>
       <label class="check"><input type="checkbox" data-bsx="bericht"> Berichte als PDF (zum Speichern oder für die Firma)</label>
+      <label class="check"><input type="checkbox" data-bsx="jlz"> Jahreslohnzettel (L16) prüfen</label>
+      <label class="check"><input type="checkbox" data-bsx="steuer"> Steuerausgleich-Helfer</label>
     </div>
     <div class="card" id="s-form" hidden>
       <h3 id="s-formtitle">Meine Werte</h3>
@@ -912,22 +924,22 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}})</script>
-<script>window.APP_VERSION="20261219160005"</script>
-<script src="engine.js?v=20261219160005"></script>
+<script>window.APP_VERSION="20261221190840"</script>
+<script src="engine.js?v=20261221190840"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261219160005"></script>
-<script src="timepicker.js?v=20261219160005"></script>
-<script src="datepicker.js?v=20261219160005"></script>
-<script src="selectpicker.js?v=20261219160005"></script>
-<script src="pdf.js?v=20261219160005"></script>
-<script src="lzread.js?v=20261219160005"></script>
-<script src="lzerklaer.js?v=20261219160005"></script>
-<script src="app.js?v=20261219160005"></script>
-<script src="auth.js?v=20261219160005"></script>
-<script src="sync.js?v=20261219160005"></script>
-<script src="insights.js?v=20261219160005"></script>
+<script src="firebase-config.js?v=20261221190840"></script>
+<script src="timepicker.js?v=20261221190840"></script>
+<script src="datepicker.js?v=20261221190840"></script>
+<script src="selectpicker.js?v=20261221190840"></script>
+<script src="pdf.js?v=20261221190840"></script>
+<script src="lzread.js?v=20261221190840"></script>
+<script src="lzerklaer.js?v=20261221190840"></script>
+<script src="app.js?v=20261221190840"></script>
+<script src="auth.js?v=20261221190840"></script>
+<script src="sync.js?v=20261221190840"></script>
+<script src="insights.js?v=20261221190840"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
