@@ -21,7 +21,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261222091209">
+<link rel="stylesheet" href="style.css?v=20261222092105">
 </head>
 <body>
 
@@ -70,11 +70,13 @@
 </header>
 <nav class="tabs" aria-label="Hauptmenü">
   <div class="wrap">
+    <button type="button" class="tab" data-view="start" hidden><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5"/></svg>Start</button>
     <button type="button" class="tab" data-view="erfassen"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>Erfassen</button>
     <button type="button" class="tab" data-view="monat"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Übersicht</button>
     <button type="button" class="tab" data-view="lohn"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Lohnzettel</button>
     <button type="button" class="tab" data-view="konten"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Profil</button>
     <button type="button" class="tab" data-view="einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Einstellungen</button>
+    <button type="button" class="tab" id="tab-mia" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg><span class="nott" id="tab-mia-n">Mia</span></button>
   </div>
 </nav>
 <div id="mia-float" class="miafloat" hidden>
@@ -105,12 +107,26 @@
 <div class="installbar" id="installbar" hidden><div class="ib-top"><span>Stunden-Checker als App auf dein Handy legen?</span><button type="button" class="btn" id="install-go">Installieren</button><button type="button" class="iconbtn" id="install-x" aria-label="Schließen">×</button></div></div>
 
 
+<div class="sxtop" id="sx-top" hidden><div class="wrap"><button type="button" class="btn sx-back" id="sx-back"><span aria-hidden="true">‹</span> <span>Zurück</span></button><span class="sx-titel" id="sx-titel"></span></div></div>
+<button type="button" class="sxhoch" id="sx-hoch" hidden aria-label="Ganz nach oben"><span aria-hidden="true">↑</span></button>
+<div class="sx-bg" id="sx-bg" hidden></div>
 <main class="wrap">
 
   <div id="open-day" class="notice warn" hidden>
     <span id="open-day-text"></span>
     <button type="button" class="btn primary" id="od-go">Ende eintragen</button>
   </div>
+
+  
+  <section id="v-start" class="view sx" aria-label="Startseite" hidden>
+    <div class="sx-such">
+      <label for="sx-q" class="sx-sl"><span aria-hidden="true">🔎</span> <span>Was suchst du?</span></label>
+      <div class="sx-row"><input type="text" id="sx-q" maxlength="200" autocomplete="off" enterkeyhint="search"><button type="button" class="btn primary" id="sx-frag">Fragen</button></div>
+    </div>
+    <button type="button" class="sx-fix" id="sx-lesen"><span class="sx-i" aria-hidden="true">📷</span><span class="sx-ft"><b>Etwas einlesen</b><span class="sx-sub">Lohnzettel, Vertrag, Foto</span></span></button>
+    <div class="sx-grid" id="sx-grid"></div>
+    <div class="sx-unten" id="sx-unten"></div>
+  </section>
 
   
   <section id="v-monat" class="view" aria-label="Monatsübersicht">
@@ -441,6 +457,7 @@
     <div class="card">
       <h3 data-ico="user">Mein Profil</h3>
       <div class="field"><label for="s-foto">Profilbild (optional, bleibt nur auf diesem Handy)</label><div class="btns"><label class="btn" for="s-kamera">Foto aufnehmen</label><label class="btn" for="s-foto">Aus Galerie wählen</label></div><input type="file" id="s-kamera" accept="image/*" capture="user" hidden><input type="file" id="s-foto" accept="image/*" hidden><div id="s-fotobox"></div></div>
+      <div class="field" id="s-bgwrap" hidden><label for="s-bgfoto">Hintergrundfoto für die Startseite (optional, bleibt nur auf diesem Handy)</label><div class="btns"><label class="btn" for="s-bgkam">Foto aufnehmen</label><label class="btn" for="s-bgfoto">Aus Galerie wählen</label><button type="button" class="btn" id="s-bgweg" hidden>Foto entfernen</button></div><input type="file" id="s-bgkam" accept="image/*" capture="environment" hidden><input type="file" id="s-bgfoto" accept="image/*" hidden><div id="s-bgbox"></div></div>
       <p class="hint">Aus dem Eintrittsdatum rechnet die App deinen Urlaubsanspruch aus und prüft ihn gegen den Lohnzettel.</p>
       <div class="grid2">
         <div class="field" id="k-blwrap" hidden><label for="k-bl">Bundesland (für die Feiertage)</label><select id="k-bl"></select></div>
@@ -833,6 +850,9 @@
 
     <div class="card" id="s-ansicht">
       <h3 data-ico="grid">Ansicht</h3>
+      <label class="check" for="s-sx"><input type="checkbox" id="s-sx"><span>Startseite mit Kacheln</span></label>
+      <small>Die Startseite zeigt für jede eingeschaltete Funktion eine Kachel. Unten ist dann eine Leiste mit Start, Erfassen, Lohnzettel und Mia. Mit „Zurück“ kommst du immer zur vorigen Seite. Ausschalten geht jederzeit hier.</small>
+      <div class="field" id="s-sxoffen" hidden><label>Beim Öffnen starten mit</label><div class="wzlist sx-wahl" id="s-sxstart" role="group"><button type="button" class="btn wzopt" data-sxstart="start">Startseite</button><button type="button" class="btn wzopt" data-sxstart="erfassen">Zeit erfassen</button><button type="button" class="btn wzopt" data-sxstart="monat">Übersicht</button></div></div>
       <div class="field"><label for="s-ansichtsel">Wie soll der Monat angezeigt werden?</label><select id="s-ansichtsel"><option value="liste">Liste</option><option value="raster">Monatsraster</option><option value="beides">Beides</option></select></div>
     </div>
 
@@ -940,22 +960,22 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}})</script>
-<script>window.APP_VERSION="20261222091209"</script>
-<script src="engine.js?v=20261222091209"></script>
+<script>window.APP_VERSION="20261222092105"</script>
+<script src="engine.js?v=20261222092105"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261222091209"></script>
-<script src="timepicker.js?v=20261222091209"></script>
-<script src="datepicker.js?v=20261222091209"></script>
-<script src="selectpicker.js?v=20261222091209"></script>
-<script src="pdf.js?v=20261222091209"></script>
-<script src="lzread.js?v=20261222091209"></script>
-<script src="lzerklaer.js?v=20261222091209"></script>
-<script src="app.js?v=20261222091209"></script>
-<script src="auth.js?v=20261222091209"></script>
-<script src="sync.js?v=20261222091209"></script>
-<script src="insights.js?v=20261222091209"></script>
+<script src="firebase-config.js?v=20261222092105"></script>
+<script src="timepicker.js?v=20261222092105"></script>
+<script src="datepicker.js?v=20261222092105"></script>
+<script src="selectpicker.js?v=20261222092105"></script>
+<script src="pdf.js?v=20261222092105"></script>
+<script src="lzread.js?v=20261222092105"></script>
+<script src="lzerklaer.js?v=20261222092105"></script>
+<script src="app.js?v=20261222092105"></script>
+<script src="auth.js?v=20261222092105"></script>
+<script src="sync.js?v=20261222092105"></script>
+<script src="insights.js?v=20261222092105"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
