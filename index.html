@@ -20,24 +20,23 @@
 <script>try{var k0=localStorage.getItem("stundenchecker.icon");k0&&/^(lkw|lkwkran|bagger|kran|euro|laptop|ordner|wagen|schluessel|haube|stern|bus|zug|transporter|auto|rettung|stapler|paket|hammer|zahnrad|herz|zahn|eimer|schild|schere|brille|brot|besteck|blatt|gondel|zylinder)$/.test(k0)&&(document.querySelector('link[rel="manifest"]').href="manifest-"+k0+".webmanifest",document.querySelector('link[rel="apple-touch-icon"]').href="icons/app-"+k0+"-192.png")}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<script>try{!function(){var e=localStorage.getItem("stundenchecker.lang")||(navigator.language||"de").slice(0,2).toLowerCase();"bs"!==e&&"sh"!==e||(e="hr"),/^(en|pl|hu|tr|hr|sr|it|ro|uk|ru|cs|sk)$/.test(e)&&(window.__scLang=e,document.documentElement.classList.add("ui-fremd"),setTimeout(function(){document.documentElement.classList.remove("ui-fremd")},7e3))}()}catch(e){}</script>
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261225164205">
+<link rel="stylesheet" href="style.css?v=20261225185731">
 </head>
 <body>
 
 <div id="auth" class="auth" hidden>
   <div class="auth-box">
-    <div class="brand">Stunden<b>-</b>Checker</div>
+    <div class="a-kopf"><div class="brand">Stunden<b>-</b>Checker</div><select id="a-lang" class="langsel" aria-label="Sprache / Język / Nyelv / Dil"></select></div>
     <div class="a-claim">
       <strong>Prüft deinen Lohn- und Gehaltszettel</strong>
       <span>Mehr als eine Stunden-App:</span>
       <ol><li>Aufschreiben: Arbeitszeit, Diäten und Prämien</li><li>Lohn- oder Gehaltszettel einlesen</li><li>Gegenüberstellen: was die Firma zahlt und was dir laut Kollektivvertrag und Gesetz zusteht</li></ol>
     </div>
-    <details class="ds-box"><summary>🔒 Deine Lohnzettel und Verträge bleiben auf deinem Handy</summary><ul><li>Fotos und PDF-Dateien von Lohnzettel und Arbeitsvertrag liest die App nur auf deinem Handy. Sie werden nie hochgeladen. Hebt die App sie für dich auf, dann nur hier auf deinem Handy, in „Meine Ablage“.</li><li>Gespeichert werden nur die Angaben, die du bestätigst: auf deinem Handy und in deinem Konto auf einem Server in Frankfurt, damit nichts verloren geht.</li><li>Deine Firma erfährt nichts. Die App meldet nichts an deine Firma, an Behörden oder an die Sozialversicherung. Berichte an die Firma schickst nur du selbst.</li><li>Wir verkaufen keine Daten. „Mithelfen“ ist anonym, ohne Namen, ohne E-Mail-Adresse und ohne deinen Lohn, und du kannst es jederzeit ausschalten.</li></ul><a href="datenschutz.html" target="_blank" rel="noopener">Datenschutzerklärung lesen</a></details>
-    <button type="button" class="btn a-inst" id="a-install" data-install="1" hidden>📲 Als App aufs Handy legen</button>
     <div class="a-tabs">
-      <button type="button" id="a-tab-login" class="on">Anmelden</button>
-      <button type="button" id="a-tab-reg">Neu hier</button>
+      <button type="button" id="a-tab-reg" aria-pressed="false">Neu hier</button>
+      <button type="button" id="a-tab-login" class="on" aria-pressed="true">Ich habe ein Konto</button>
     </div>
     <form id="a-form" novalidate>
       <div class="field"><label for="a-mail">E-Mail-Adresse</label><input type="email" id="a-mail" autocomplete="username" inputmode="email" autocapitalize="off"></div>
@@ -56,6 +55,9 @@
     <div class="a-or"><span>oder</span></div>
     <button type="button" class="btn" id="a-google">Mit Google anmelden</button>
     <p class="a-consent">Mit dem Anlegen oder Anmelden stimmst du den Nutzungsbedingungen zu und nimmst die Datenschutzerklärung zur Kenntnis.</p>
+    <details class="ds-box"><summary>🔒 Deine Lohnzettel und Verträge bleiben auf deinem Handy</summary><ul><li>Fotos und PDF-Dateien von Lohnzettel und Arbeitsvertrag liest die App nur auf deinem Handy. Sie werden nie hochgeladen. Hebt die App sie für dich auf, dann nur hier auf deinem Handy, in „Meine Ablage“.</li><li>Gespeichert werden nur die Angaben, die du bestätigst: auf deinem Handy und in deinem Konto auf einem Server in Frankfurt, damit nichts verloren geht.</li><li>Deine Firma erfährt nichts. Die App meldet nichts an deine Firma, an Behörden oder an die Sozialversicherung. Berichte an die Firma schickst nur du selbst.</li><li>Wir verkaufen keine Daten. „Mithelfen“ ist anonym, ohne Namen, ohne E-Mail-Adresse und ohne deinen Lohn, und du kannst es jederzeit ausschalten.</li></ul><a href="datenschutz.html" target="_blank" rel="noopener">Datenschutzerklärung lesen</a></details>
+    <button type="button" class="btn a-inst" id="a-install" data-install="1" hidden>📲 Als App aufs Handy legen</button>
+    <button type="button" class="linkbtn" id="a-hilfe" hidden>Problem beim Anmelden? Schreib uns</button>
     <p class="legal-links"><a href="impressum.html" target="_blank" rel="noopener">Impressum</a> · <a href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a> · <a href="agb.html" target="_blank" rel="noopener">Nutzungsbedingungen (AGB)</a></p>
   </div>
 </div>
@@ -149,8 +151,9 @@
     <div id="m-pane-monat">
     <div class="monthnav">
       <button type="button" class="iconbtn" id="m-prev" aria-label="Vorheriger Monat"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <div style="text-align:center"><h2 id="m-title"></h2><button type="button" class="linkbtn" id="m-today">Zum aktuellen Monat</button> <button type="button" class="linkbtn" id="m-pick">📅 Monat wählen</button><div class="mpick" id="m-pickbox" hidden></div></div>
+      <div style="text-align:center"><h2 id="m-title"></h2><button type="button" class="linkbtn" id="m-today">Zum aktuellen Monat</button> <button type="button" class="linkbtn" id="m-pick">📅 Monat wählen</button></div>
       <button type="button" class="iconbtn" id="m-next" aria-label="Nächster Monat"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div class="mpick" id="m-pickbox" hidden></div>
     </div>
 
     <div id="m-summary"></div>
@@ -228,8 +231,9 @@
   <section id="v-lohn" class="view" aria-label="Lohnzettel" hidden>
     <div class="monthnav">
       <button type="button" class="iconbtn" id="lm-prev" aria-label="Vorheriger Monat"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <div style="text-align:center"><h2 id="lm-title"></h2><button type="button" class="linkbtn" id="lm-today">Zum aktuellen Monat</button> <button type="button" class="linkbtn" id="lm-pick">📅 Monat wählen</button><div class="mpick" id="lm-pickbox" hidden></div></div>
+      <div style="text-align:center"><h2 id="lm-title"></h2><button type="button" class="linkbtn" id="lm-today">Zum aktuellen Monat</button> <button type="button" class="linkbtn" id="lm-pick">📅 Monat wählen</button></div>
       <button type="button" class="iconbtn" id="lm-next" aria-label="Nächster Monat"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div class="mpick" id="lm-pickbox" hidden></div>
     </div>
     <div class="card" id="s-lz">
       <h3 data-ico="scan">Lohnzettel automatisch lesen</h3>
@@ -237,9 +241,6 @@
       <label class="check" hidden><input type="checkbox" id="lz-chk"> Der Stunden-Checker darf meinen Lohnzettel auf diesem Handy lesen</label>
       <div class="btns"><button type="button" class="btn" id="lz-start">Lohnzettel lesen</button><button type="button" class="btn primary" id="lz-erkl" hidden>📄 Lohnzettel erklären</button></div>
       <p class="hint" id="lz-erkl-leer" hidden>Lies den Lohnzettel für diesen Monat ein, dann erkläre ich ihn dir.</p>
-      <button type="button" class="linkbtn" id="lz-aus" style="align-self:flex-start" hidden>Lohnzettel nicht mehr lesen lassen</button>
-      <button type="button" class="linkbtn" id="lz-wipe" style="align-self:flex-start">Alle Lohnzettel-Eingaben aller Monate löschen</button>
-      <button type="button" class="linkbtn" id="lz-forget" style="align-self:flex-start">Gemerkte Zeilenbezeichnungen löschen</button>
     </div>
 
     <div id="m-abgleich" class="card">
@@ -984,7 +985,7 @@
 
     <div class="card" id="b-card">
       <details class="auf"><summary><span><strong>Sicherung</strong> (Daten sichern oder wiederherstellen)</span></summary>
-      <p class="hint">Deine Daten liegen nur auf diesem Gerät. Speichere die Sicherung als Datei, zum Beispiel in deinem Google Drive oder per WhatsApp an dich selbst.</p>
+      <p class="hint" id="b-hint">Deine Daten liegen nur auf diesem Gerät. Speichere die Sicherung als Datei, zum Beispiel in deinem Google Drive oder per WhatsApp an dich selbst.</p>
       <div class="btns">
         <button type="button" class="btn" id="b-save">Sicherung speichern oder teilen</button>
       </div>
@@ -995,6 +996,11 @@
         <div class="btns"><button type="button" class="btn" id="b-copy">Kopieren</button><button type="button" class="btn" id="b-restore">Aus Text wiederherstellen</button></div>
       </details>
       <button type="button" class="btn danger" id="b-wipe">Alle Daten löschen</button>
+      </details>
+      <details class="auf" id="lz-weg"><summary><span><strong>Lohnzettel-Eingaben</strong> (löschen oder nicht mehr lesen lassen)</span></summary>
+        <button type="button" class="btn" id="lz-aus" hidden>Lohnzettel nicht mehr lesen lassen</button>
+        <button type="button" class="btn" id="lz-forget" hidden>Gemerkte Zeilenbezeichnungen löschen</button>
+        <button type="button" class="btn danger" id="lz-wipe" hidden>Alle Lohnzettel-Eingaben aller Monate löschen</button>
       </details>
     </div>
   </section>
@@ -1021,23 +1027,24 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}})</script>
-<script>window.APP_VERSION="20261225164205"</script>
-<script src="engine.js?v=20261225164205"></script>
+<script>window.APP_VERSION="20261225185731"</script>
+<script src="engine.js?v=20261225185731"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261225164205"></script>
-<script src="timepicker.js?v=20261225164205"></script>
-<script src="datepicker.js?v=20261225164205"></script>
-<script src="selectpicker.js?v=20261225164205"></script>
-<script src="numfeld.js?v=20261225164205"></script>
-<script src="pdf.js?v=20261225164205"></script>
-<script src="lzread.js?v=20261225164205"></script>
-<script src="lzerklaer.js?v=20261225164205"></script>
-<script src="app.js?v=20261225164205"></script>
-<script src="auth.js?v=20261225164205"></script>
-<script src="sync.js?v=20261225164205"></script>
-<script src="insights.js?v=20261225164205"></script>
+<script src="firebase-config.js?v=20261225185731"></script>
+<script src="timepicker.js?v=20261225185731"></script>
+<script src="datepicker.js?v=20261225185731"></script>
+<script src="selectpicker.js?v=20261225185731"></script>
+<script src="numfeld.js?v=20261225185731"></script>
+<script src="pdf.js?v=20261225185731"></script>
+<script src="lzread.js?v=20261225185731"></script>
+<script src="lzerklaer.js?v=20261225185731"></script>
+<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261225185731"><\/script>')</script>
+<script src="app.js?v=20261225185731"></script>
+<script src="auth.js?v=20261225185731"></script>
+<script src="sync.js?v=20261225185731"></script>
+<script src="insights.js?v=20261225185731"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
