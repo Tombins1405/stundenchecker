@@ -21,7 +21,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261225154728">
+<link rel="stylesheet" href="style.css?v=20261225164205">
 </head>
 <body>
 
@@ -474,12 +474,21 @@
       </div>
       <div class="field"><label for="s-geb">Geburtsdatum (optional)</label><input type="date" id="s-geb" data-dpjahr="1"></div>
       <div class="field" id="s-geschf"><label>Geschlecht (optional)</label><div id="s-gesch"></div><small>Zählt nur bei Pension und Mutterschutz. Wählst du „Mann“, blendet die App den Bereich Schwangerschaft und Stillzeit aus.</small></div>
-      <div class="field"><label for="ich-adresse">Adresse (optional)</label><input type="text" id="ich-adresse" maxlength="160" autocomplete="street-address"></div>
-      <div class="field"><label for="ich-tel">Telefon (optional)</label><input type="text" inputmode="tel" id="ich-tel" maxlength="60" autocomplete="tel"></div>
-      <div class="field"><label for="ich-mail">E-Mail (optional)</label><input type="email" id="ich-mail" maxlength="120" autocomplete="email"></div>
+      <div id="ich-adr">
+        <p class="lbl ich-adrh">Adresse (optional)</p>
+        <div class="field"><label for="ich-strasse">Straße und Hausnummer</label><input type="text" id="ich-strasse" maxlength="80" autocomplete="address-line1"></div>
+        <div class="plzort">
+          <div class="field"><label for="ich-plz">Postleitzahl</label><input type="text" inputmode="numeric" id="ich-plz" maxlength="10" autocomplete="postal-code"></div>
+          <div class="field"><label for="ich-ort">Ort</label><input type="text" id="ich-ort" maxlength="60" autocomplete="address-level2"></div>
+        </div>
+        <p class="ichhin" id="ich-adr-hin" role="status" hidden></p>
+        <div class="field"><label for="ich-land">Land</label><select id="ich-land" class="nott"></select></div>
+      </div>
+      <div class="field"><label for="ich-tel">Telefon (optional)</label><div class="telf"><select id="ich-vw" class="nott" aria-label="Vorwahl"></select><input type="text" inputmode="tel" id="ich-tel" maxlength="30" autocomplete="tel" placeholder="0664 1234567"></div><p class="ichhin" id="ich-tel-hin" role="status" hidden></p></div>
+      <div class="field"><label for="ich-mail">E-Mail (optional)</label><input type="email" id="ich-mail" maxlength="120" autocomplete="email" placeholder="name@beispiel.at"><p class="ichhin" id="ich-mail-hin" role="status" hidden></p></div>
       <div class="grid2">
-        <div class="field"><label for="s-titelvor">Titel vor dem Namen (optional)</label><input type="text" id="s-titelvor" maxlength="30" autocomplete="honorific-prefix" placeholder="Dr., Mag., Ing., DI"></div>
-        <div class="field"><label for="s-titelnach">Titel nach dem Namen (optional)</label><input type="text" id="s-titelnach" maxlength="30" autocomplete="honorific-suffix" placeholder="BA, MSc, MBA, PhD"></div>
+        <div class="field"><label for="s-titelvor">Titel vor dem Namen (optional)</label><input type="text" id="s-titelvor" maxlength="30" autocomplete="honorific-prefix" placeholder="Dr., Mag., DI"></div>
+        <div class="field"><label for="s-titelnach">Titel nach dem Namen (optional)</label><input type="text" id="s-titelnach" maxlength="30" autocomplete="honorific-suffix" placeholder="BA, MSc, PhD"></div>
       </div>
     </div>
     <div class="card" id="mia-card">
@@ -786,7 +795,7 @@
       <div class="field" id="k-blwrap" hidden><label for="k-bl">Bundesland (für die Feiertage)</label><select id="k-bl"></select></div>
       <div class="field"><label for="k-eintritt">Eintritt in die Firma (dein erster Arbeitstag)</label><input type="date" id="k-eintritt"><small>Das Eintrittsdatum braucht die App für den Urlaub und für die Stufe in deinem Kollektivvertrag.</small></div>
       <div class="grid2">
-        <div class="field"><label for="k-urlaubjahr">Urlaubstage pro Jahr</label><input type="number" id="k-urlaubjahr" inputmode="decimal" step="0.5" min="0" placeholder="25"><small>Wie viele Urlaubstage du pro Jahr hast, steht in deinem Dienstvertrag. Oft sind es 25 Arbeitstage.</small></div>
+        <div class="field"><label for="k-urlaubjahr">Urlaubstage pro Jahr</label><input type="number" id="k-urlaubjahr" inputmode="decimal" step="0.5" min="0" placeholder="25"><small id="k-urlaubjahr-at">Wie viele Urlaubstage du pro Jahr hast, steht in deinem Dienstvertrag. Laut Gesetz sind es 5 Wochen: 25 Tage bei 5 Arbeitstagen pro Woche, 15 Tage bei 3. Nach 25 Dienstjahren sind es 6 Wochen. Wenn du nichts einträgst, rechnet die App mit 5 Wochen.</small><small id="k-urlaubjahr-de" hidden>Wie viele Urlaubstage du pro Jahr hast, steht in deinem Arbeitsvertrag. Laut Gesetz sind es mindestens 4 Wochen: 20 Tage bei 5 Arbeitstagen pro Woche, 12 Tage bei 3. Wenn du nichts einträgst, rechnet die App mit 4 Wochen.</small></div>
         <div class="field"><label for="k-urlaubstart">Urlaub beim Eintritt (Tage)</label><input type="number" id="k-urlaubstart" inputmode="decimal" step="0.01" placeholder="0"><small>Nur wenn du Urlaub mitgenommen hast.</small></div>
       </div>
       <div class="field"><label for="k-zastart">Zeitausgleich beim Start (Std)</label><input type="number" id="k-zastart" inputmode="decimal" step="0.25" placeholder="0"><small>Stand des Zeitausgleich-Kontos vor deinem ersten Eintrag.</small></div>
@@ -1012,23 +1021,23 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}})</script>
-<script>window.APP_VERSION="20261225154728"</script>
-<script src="engine.js?v=20261225154728"></script>
+<script>window.APP_VERSION="20261225164205"</script>
+<script src="engine.js?v=20261225164205"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261225154728"></script>
-<script src="timepicker.js?v=20261225154728"></script>
-<script src="datepicker.js?v=20261225154728"></script>
-<script src="selectpicker.js?v=20261225154728"></script>
-<script src="numfeld.js?v=20261225154728"></script>
-<script src="pdf.js?v=20261225154728"></script>
-<script src="lzread.js?v=20261225154728"></script>
-<script src="lzerklaer.js?v=20261225154728"></script>
-<script src="app.js?v=20261225154728"></script>
-<script src="auth.js?v=20261225154728"></script>
-<script src="sync.js?v=20261225154728"></script>
-<script src="insights.js?v=20261225154728"></script>
+<script src="firebase-config.js?v=20261225164205"></script>
+<script src="timepicker.js?v=20261225164205"></script>
+<script src="datepicker.js?v=20261225164205"></script>
+<script src="selectpicker.js?v=20261225164205"></script>
+<script src="numfeld.js?v=20261225164205"></script>
+<script src="pdf.js?v=20261225164205"></script>
+<script src="lzread.js?v=20261225164205"></script>
+<script src="lzerklaer.js?v=20261225164205"></script>
+<script src="app.js?v=20261225164205"></script>
+<script src="auth.js?v=20261225164205"></script>
+<script src="sync.js?v=20261225164205"></script>
+<script src="insights.js?v=20261225164205"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
