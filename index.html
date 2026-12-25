@@ -21,7 +21,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261224180845">
+<link rel="stylesheet" href="style.css?v=20261225154728">
 </head>
 <body>
 
@@ -464,13 +464,26 @@
 
   
   <section id="v-konten" class="view" aria-label="Konto" hidden>
-    <div class="card xcard" id="x-card">
-      <h3 data-ico="extras">Extras und Werkzeuge</h3>
-      <div class="xgrid" id="x-grid"></div>
+    <div class="card" id="ich-card">
+      <h3 data-ico="user">Über mich</h3>
+      <p class="hint">Alles hier ist optional. Du trägst es nur einmal ein: Berichte, Briefe, Lebenslauf und Pensions-Check holen es sich von hier.</p>
+      <div class="field" id="ich-foto"><label for="s-foto">Profilbild (optional, bleibt nur auf diesem Handy)</label><div class="btns"><label class="btn" for="s-kamera">Foto aufnehmen</label><label class="btn" for="s-foto">Aus Galerie wählen</label></div><input type="file" id="s-kamera" accept="image/*" capture="user" hidden><input type="file" id="s-foto" accept="image/*" hidden><div id="s-fotobox"></div></div>
+      <div class="grid2">
+        <div class="field"><label for="s-vorname">Vorname</label><input type="text" id="s-vorname" maxlength="40" autocomplete="given-name"></div>
+        <div class="field"><label for="s-nachname">Nachname</label><input type="text" id="s-nachname" maxlength="60" autocomplete="family-name"></div>
+      </div>
+      <div class="field"><label for="s-geb">Geburtsdatum (optional)</label><input type="date" id="s-geb" data-dpjahr="1"></div>
+      <div class="field" id="s-geschf"><label>Geschlecht (optional)</label><div id="s-gesch"></div><small>Zählt nur bei Pension und Mutterschutz. Wählst du „Mann“, blendet die App den Bereich Schwangerschaft und Stillzeit aus.</small></div>
+      <div class="field"><label for="ich-adresse">Adresse (optional)</label><input type="text" id="ich-adresse" maxlength="160" autocomplete="street-address"></div>
+      <div class="field"><label for="ich-tel">Telefon (optional)</label><input type="text" inputmode="tel" id="ich-tel" maxlength="60" autocomplete="tel"></div>
+      <div class="field"><label for="ich-mail">E-Mail (optional)</label><input type="email" id="ich-mail" maxlength="120" autocomplete="email"></div>
+      <div class="grid2">
+        <div class="field"><label for="s-titelvor">Titel vor dem Namen (optional)</label><input type="text" id="s-titelvor" maxlength="30" autocomplete="honorific-prefix" placeholder="Dr., Mag., Ing., DI"></div>
+        <div class="field"><label for="s-titelnach">Titel nach dem Namen (optional)</label><input type="text" id="s-titelnach" maxlength="30" autocomplete="honorific-suffix" placeholder="BA, MSc, MBA, PhD"></div>
+      </div>
     </div>
-    <div class="card">
-      <h3 data-ico="user">Mein Profil</h3>
-      <div class="field"><label for="s-foto">Profilbild (optional, bleibt nur auf diesem Handy)</label><div class="btns"><label class="btn" for="s-kamera">Foto aufnehmen</label><label class="btn" for="s-foto">Aus Galerie wählen</label></div><input type="file" id="s-kamera" accept="image/*" capture="user" hidden><input type="file" id="s-foto" accept="image/*" hidden><div id="s-fotobox"></div></div>
+    <div class="card" id="mia-card">
+      <h3 data-ico="palette">Mia und Aussehen</h3>
       <div class="field" id="s-bgwrap" hidden><label for="s-bgfoto">Hintergrundfoto für die Startseite (optional, bleibt nur auf diesem Handy)</label><div class="btns"><label class="btn" for="s-bgkam">Foto aufnehmen</label><label class="btn" for="s-bgfoto">Aus Galerie wählen</label><button type="button" class="btn" id="s-bgweg" hidden>Foto entfernen</button></div><input type="file" id="s-bgkam" accept="image/*" capture="environment" hidden><input type="file" id="s-bgfoto" accept="image/*" hidden><div id="s-bgbox"></div></div>
       <div class="field"><span class="lbl">Mein Begleiter</span>
         <div class="miachoose" id="mia-choose"></div>
@@ -506,6 +519,10 @@
         <input type="file" id="icon-file" accept="image/*" hidden>
       </div>
       <button type="button" class="btn primary" id="k-install" data-install="1" hidden>📲 Als App aufs Handy legen</button>
+    </div>
+    <div class="card xcard" id="x-card">
+      <h3 data-ico="extras">Extras und Werkzeuge</h3>
+      <div class="xgrid" id="x-grid"></div>
     </div>
     <div class="card" id="news-card">
       <h3 data-ico="news">Neuigkeiten</h3>
@@ -613,6 +630,7 @@
       <h3 data-ico="hourglass">Stunden</h3>
       <div class="grid2">
         <div class="field"><label for="s-woche">Wochenstunden</label><input type="number" id="s-woche" inputmode="decimal" step="0.5" min="0" data-path="ueberstunden.wochenStd" data-type="num"><small id="s-sollinfo">Normale Stunden pro Woche, zum Beispiel 40 (im Bau 39).</small></div>
+        <div class="field" id="s-wtagef"><label>Meine Arbeitstage</label><div id="s-wtage"></div><small>An diesen Tagen arbeitest du normalerweise. Danach richten sich Sollstunden, Feiertage, Urlaub und Krankenstand. Arbeitest du jede Woche an anderen Tagen, lass Montag bis Freitag stehen.</small></div>
         <div class="field" id="s-vollzeitfield"><label for="s-vollzeit">Vollzeit laut Kollektivvertrag (Std pro Woche)</label><input type="number" id="s-vollzeit" inputmode="decimal" step="0.5" min="0" data-path="ueberstunden.vollzeitStd" data-type="numnull"><small>Nur für Teilzeit. Stunden über deine vereinbarten Wochenstunden bis zu dieser Grenze sind Mehrarbeit, erst darüber Überstunden. Leer lassen, wenn du Vollzeit arbeitest.</small></div>
         <div class="field" id="s-mehrfield"><label for="s-mehr">Zuschlag auf Mehrarbeit (%)</label><input type="number" id="s-mehr" inputmode="decimal" step="1" min="0" data-path="ueberstunden.mehrPct" data-type="numnull" placeholder="25"><small>Gesetzlich 25 % in Österreich. Kein Zuschlag, wenn du die Mehrarbeit innerhalb von 3 Monaten 1:1 als Zeitausgleich nimmst. Dein Kollektivvertrag kann es anders regeln.</small></div>
         <label class="check" for="s-zaa" id="s-zaafield"><input type="checkbox" id="s-zaa" data-path="ueberstunden.zaAusgleich" data-type="bool"><span>Zeitausgleich 1:1 im Quartal berücksichtigen</span></label>
@@ -762,13 +780,8 @@
     </div>
 
     <div class="card" id="s-profil">
-      <h3 data-ico="card">Meine Daten</h3>
-      <div class="field"><label for="s-titelvor">Titel vor dem Namen (optional)</label><input type="text" id="s-titelvor" maxlength="30" autocomplete="honorific-prefix" placeholder="Dr., Mag., Ing., DI"></div>
-      <div class="field"><label for="s-vorname">Vorname</label><input type="text" id="s-vorname" maxlength="40" autocomplete="given-name"></div>
-      <div class="field"><label for="s-nachname">Nachname</label><input type="text" id="s-nachname" maxlength="60" autocomplete="family-name"></div>
-      <div class="field"><label for="s-titelnach">Titel nach dem Namen (optional)</label><input type="text" id="s-titelnach" maxlength="30" autocomplete="honorific-suffix" placeholder="BA, MSc, MBA, PhD"></div>
-      <div class="field"><label for="s-geb">Geburtsdatum (optional)</label><input type="date" id="s-geb"></div>
-      <div class="field"><label for="s-firma">Meine Firma (steht auf den Berichten)</label><input type="text" id="s-firma" maxlength="80" autocomplete="organization" placeholder="zum Beispiel Musterfirma GmbH"></div>
+      <h3 data-ico="card">Meine Firma</h3>
+      <div class="field"><label for="s-firma">Name der Firma (steht auf den Berichten)</label><input type="text" id="s-firma" maxlength="80" autocomplete="organization" placeholder="zum Beispiel Musterfirma GmbH"></div>
       <div class="field"><label for="s-land">Bundesland, in dem du arbeitest (optional)</label><select id="s-land"></select><small>Manche Kollektivverträge und Zulagen sind je Bundesland verschieden. Dann schlägt dir die App die passenden vor.</small></div>
       <div class="field" id="k-blwrap" hidden><label for="k-bl">Bundesland (für die Feiertage)</label><select id="k-bl"></select></div>
       <div class="field"><label for="k-eintritt">Eintritt in die Firma (dein erster Arbeitstag)</label><input type="date" id="k-eintritt"><small>Das Eintrittsdatum braucht die App für den Urlaub und für die Stufe in deinem Kollektivvertrag.</small></div>
@@ -879,7 +892,7 @@
       <div class="field" hidden><label for="rb-name">Name auf den Berichten</label><input type="text" id="rb-name" maxlength="60" autocomplete="name"></div>
       
       <div class="field"><label for="rb-mail">E-Mail der Firma (optional)</label><input type="email" id="rb-mail" maxlength="100" autocomplete="off"></div>
-      <div class="field"><label for="rb-rechts">Zweiter Name rechts oben auf den Berichten (optional)</label><input type="text" id="rb-rechts" maxlength="60" autocomplete="off"><small>Zum Beispiel die Marke oder Niederlassung, wie sie rechts oben auf dem Formular deiner Firma steht. Links oben steht deine Firma aus „Meine Daten“.</small></div>
+      <div class="field"><label for="rb-rechts">Zweiter Name rechts oben auf den Berichten (optional)</label><input type="text" id="rb-rechts" maxlength="60" autocomplete="off"><small>Zum Beispiel die Marke oder Niederlassung, wie sie rechts oben auf dem Formular deiner Firma steht. Links oben steht der Name aus „Meine Firma“.</small></div>
       <div class="field" id="rb-kfzw" hidden><label>Farben für Kennzeichen (optional)</label><small>Gib jedem Kennzeichen eine eigene Farbe. Jede Farbe gibt es nur einmal, damit du die Fahrzeuge am Bericht gut auseinanderhältst. Die Farbe bleibt, bis du sie änderst. Auf dem Tages- und Halbmonatsbericht stehen Kennzeichen und km-Stand dann in dieser Farbe. Ohne Farbe bleibt alles schwarz.</small><div id="rb-kfzf"></div></div>
       
       <label class="check"><input type="checkbox" id="rb-sigon"> Meine Unterschrift auf die Berichte drucken</label>
@@ -999,23 +1012,23 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}})</script>
-<script>window.APP_VERSION="20261224180845"</script>
-<script src="engine.js?v=20261224180845"></script>
+<script>window.APP_VERSION="20261225154728"</script>
+<script src="engine.js?v=20261225154728"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261224180845"></script>
-<script src="timepicker.js?v=20261224180845"></script>
-<script src="datepicker.js?v=20261224180845"></script>
-<script src="selectpicker.js?v=20261224180845"></script>
-<script src="numfeld.js?v=20261224180845"></script>
-<script src="pdf.js?v=20261224180845"></script>
-<script src="lzread.js?v=20261224180845"></script>
-<script src="lzerklaer.js?v=20261224180845"></script>
-<script src="app.js?v=20261224180845"></script>
-<script src="auth.js?v=20261224180845"></script>
-<script src="sync.js?v=20261224180845"></script>
-<script src="insights.js?v=20261224180845"></script>
+<script src="firebase-config.js?v=20261225154728"></script>
+<script src="timepicker.js?v=20261225154728"></script>
+<script src="datepicker.js?v=20261225154728"></script>
+<script src="selectpicker.js?v=20261225154728"></script>
+<script src="numfeld.js?v=20261225154728"></script>
+<script src="pdf.js?v=20261225154728"></script>
+<script src="lzread.js?v=20261225154728"></script>
+<script src="lzerklaer.js?v=20261225154728"></script>
+<script src="app.js?v=20261225154728"></script>
+<script src="auth.js?v=20261225154728"></script>
+<script src="sync.js?v=20261225154728"></script>
+<script src="insights.js?v=20261225154728"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
