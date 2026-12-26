@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>try{!function(){var e=localStorage.getItem("stundenchecker.lang")||(navigator.language||"de").slice(0,2).toLowerCase();"bs"!==e&&"sh"!==e||(e="hr"),/^(en|pl|hu|tr|hr|sr|it|ro|uk|ru|cs|sk)$/.test(e)&&(window.__scLang=e,document.documentElement.classList.add("ui-fremd"),setTimeout(function(){document.documentElement.classList.remove("ui-fremd")},7e3))}()}catch(e){}</script>
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261226231443">
+<link rel="stylesheet" href="style.css?v=20261227004314">
 </head>
 <body>
 
@@ -169,6 +169,14 @@
       <h3 data-ico="mappe">Für die Arbeiterkammer<button type="button" class="info" id="akpdf-info" aria-label="Info"></button></h3>
       <div class="akpdf-zr"><div class="field"><label for="akpdf-von">Von</label><select id="akpdf-von"></select></div><div class="field"><label for="akpdf-bis">Bis</label><select id="akpdf-bis"></select></div></div>
       <button type="button" class="btn primary akpdf-btn" id="akpdf-btn">📄 PDF für die Arbeiterkammer erstellen</button>
+    </div>
+    <div class="card" id="k-fkon" hidden>
+      <h3 data-ico="mappe">Gespräche und Nachrichten mit der Firma</h3>
+      <p class="hint">Halte fest, was mit der Firma besprochen wurde. Am besten gleich danach, solange du es genau weißt. Das hilft dir, wenn es später Streit gibt.</p>
+      <div class="btns"><button type="button" class="btn primary" id="fkon-neu">+ Gespräch festhalten</button><button type="button" class="btn" id="fkon-text">E-Mail oder Nachricht einfügen</button></div>
+      <div class="wzlist" id="fkon-list"></div>
+      <div class="field"><label for="fkon-fragen">Meine Fragen an die Arbeiterkammer</label><textarea id="fkon-fragen" class="nott" rows="3" maxlength="3000"></textarea><small>Eine Frage pro Zeile.</small></div>
+      <p class="hint">Fragen, Gespräche und die Liste deiner Dateien stehen ganz vorne im PDF für die Arbeiterkammer.</p>
     </div>
     <div class="card" id="k-ende" hidden>
       <h3 data-ico="ende">Endabrechnung beim Austritt (Vorschau)</h3>
@@ -865,6 +873,7 @@
       <label class="check"><input type="checkbox" data-bsx="jlz"> Jahreslohnzettel (L16) prüfen</label><small>Du liest deinen Jahreslohnzettel (L16) ein. Die App prüft ihn gegen deine Aufzeichnung, deine Lohnzettel und den Kollektivvertrag.</small>
       <label class="check"><input type="checkbox" data-bsx="steuer"> Steuerausgleich-Helfer</label><small>Hilft dir beim Steuerausgleich: Die App fragt dich Schritt für Schritt, was du absetzen kannst, und macht dir eine Liste für FinanzOnline.</small>
       <label class="check"><input type="checkbox" data-bsx="briefe"> Briefe und Vorlagen an die Firma</label><small>Fertige Texte an die Firma, zum Beispiel um fehlendes Geld, einen Dienstzettel oder deine Arbeitszeitaufzeichnungen zu verlangen. Du schickst sie selbst.</small>
+      <label class="check"><input type="checkbox" data-bsx="fkon"> Gespräche und Nachrichten mit der Firma</label><small>Du hältst Telefonate, Gespräche, E-Mails und Nachrichten der Firma fest. Ins PDF für die Arbeiterkammer kommt alles der Reihe nach.</small>
       <label class="check"><input type="checkbox" data-bsx="jobsuche"> Bewerbung und Jobsuche</label><small>Dein Lebenslauf als PDF, ein fertiges Bewerbungsschreiben, die Jobsuche beim AMS und eine Liste deiner Bewerbungen.</small>
       <label class="check"><input type="checkbox" data-bsx="pension"> Pensions-Check</label><small>Zeigt dir, wann du frühestens in Pension gehen kannst, mit Datum und Countdown, und mit deinem Pensionskonto auch, wie hoch deine Pension gerade wäre.</small>
       <label class="check"><input type="checkbox" data-bsx="jahrzahlen"> Dein Jahr in Zahlen</label><small>Dein Arbeitsjahr auf einen Blick: Arbeitstage, Stunden, Überstunden, Urlaub, längster Tag und mehr, alles aus deinen eigenen Einträgen.</small>
@@ -1030,24 +1039,24 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}})</script>
-<script>window.APP_VERSION="20261226231443"</script>
-<script src="engine.js?v=20261226231443"></script>
+<script>window.APP_VERSION="20261227004314"</script>
+<script src="engine.js?v=20261227004314"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261226231443"></script>
-<script src="timepicker.js?v=20261226231443"></script>
-<script src="datepicker.js?v=20261226231443"></script>
-<script src="selectpicker.js?v=20261226231443"></script>
-<script src="numfeld.js?v=20261226231443"></script>
-<script src="pdf.js?v=20261226231443"></script>
-<script src="lzread.js?v=20261226231443"></script>
-<script src="lzerklaer.js?v=20261226231443"></script>
-<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261226231443"><\/script>')</script>
-<script src="app.js?v=20261226231443"></script>
-<script src="auth.js?v=20261226231443"></script>
-<script src="sync.js?v=20261226231443"></script>
-<script src="insights.js?v=20261226231443"></script>
+<script src="firebase-config.js?v=20261227004314"></script>
+<script src="timepicker.js?v=20261227004314"></script>
+<script src="datepicker.js?v=20261227004314"></script>
+<script src="selectpicker.js?v=20261227004314"></script>
+<script src="numfeld.js?v=20261227004314"></script>
+<script src="pdf.js?v=20261227004314"></script>
+<script src="lzread.js?v=20261227004314"></script>
+<script src="lzerklaer.js?v=20261227004314"></script>
+<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261227004314"><\/script>')</script>
+<script src="app.js?v=20261227004314"></script>
+<script src="auth.js?v=20261227004314"></script>
+<script src="sync.js?v=20261227004314"></script>
+<script src="insights.js?v=20261227004314"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
