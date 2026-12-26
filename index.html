@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>try{!function(){var e=localStorage.getItem("stundenchecker.lang")||(navigator.language||"de").slice(0,2).toLowerCase();"bs"!==e&&"sh"!==e||(e="hr"),/^(en|pl|hu|tr|hr|sr|it|ro|uk|ru|cs|sk)$/.test(e)&&(window.__scLang=e,document.documentElement.classList.add("ui-fremd"),setTimeout(function(){document.documentElement.classList.remove("ui-fremd")},7e3))}()}catch(e){}</script>
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261226173553">
+<link rel="stylesheet" href="style.css?v=20261226175853">
 </head>
 <body>
 
@@ -256,7 +256,7 @@
       <div id="ab-bruttowrap"></div>
       <div class="sndbox" id="sndbox">
       <h4 class="abx-h">Sonderzahlungen</h4>
-      <small>Urlaubszuschuss, Weihnachtsgeld, 13. und 14. Gehalt. Ob du Anspruch hast und wie hoch er ist, steht im Kollektivvertrag oder Arbeitsvertrag. In Österreich ist es oft ein Monatsgehalt, im Eintrittsjahr anteilig. In Deutschland gibt es keinen allgemeinen gesetzlichen Anspruch, er kommt aus Tarifvertrag, Arbeitsvertrag oder betrieblicher Übung. Trage den Jahresbetrag laut Vertrag ein, die App rechnet den Anteil für das Eintrittsjahr dazu.</small>
+      <small data-land="at">Urlaubszuschuss und Weihnachtsgeld, auch 13. und 14. Gehalt genannt. Ob du Anspruch hast und wie hoch er ist, steht im Kollektivvertrag oder Arbeitsvertrag. Oft ist es ein Monatsgehalt, im Eintrittsjahr anteilig. Trage den Jahresbetrag laut Vertrag ein, die App rechnet den Anteil für das Eintrittsjahr dazu.</small><small data-land="de" hidden>Urlaubsgeld und Weihnachtsgeld. Einen allgemeinen gesetzlichen Anspruch gibt es nicht, er kommt aus Tarifvertrag, Arbeitsvertrag oder betrieblicher Übung. Trage den Jahresbetrag laut Vertrag ein, die App rechnet den Anteil für das Eintrittsjahr dazu.</small>
       <div id="k-sonder"></div>
       <button type="button" class="btn" id="snd-add">+ Sonderzahlung</button>
     </div>
@@ -618,7 +618,7 @@
         <details class="wzfehlt" id="kv-meldebox"><summary>Mein Kollektivvertrag fehlt oder stimmt nicht</summary>
         <p class="hint kv-melden">Trag ein, was auf deinem Lohnzettel steht. Wir prüfen es und melden uns.</p>
         <div class="field"><label for="kv-name">Wie heißt dein Kollektivvertrag? (steht oft auf dem Lohnzettel)</label><input type="text" id="kv-name" maxlength="120" autocomplete="off"></div>
-        <div class="field"><label for="kv-gruppe">Einstufung oder Lohngruppe</label><small>Die Lohngruppe (oder Einstufung) bestimmt, welchen Mindestlohn dir der Kollektivvertrag zusteht. Du musst sie nicht kennen: Trage einfach deinen Stundenlohn vom Lohnzettel ein. Kennst du sie, kann die App prüfen, ob dein Lohn dem Kollektivvertrag entspricht. Du findest sie oben auf dem Lohnzettel (bei „Einstufung“, „Lohngruppe“ oder „Verwendungsgruppe“) oder im Dienstvertrag. Steht sie nirgends, frag in der Firma nach.</small><input type="text" id="kv-gruppe" maxlength="80" autocomplete="off"></div>
+        <div class="field"><label for="kv-gruppe">Einstufung oder Lohngruppe</label><small>Die Lohngruppe (oder Einstufung) bestimmt, welcher Mindestlohn dir laut Kollektivvertrag zusteht. Du musst sie nicht kennen: Trage einfach deinen Stundenlohn vom Lohnzettel ein. Kennst du sie, kann die App prüfen, ob dein Lohn dem Kollektivvertrag entspricht. Du findest sie oben auf dem Lohnzettel (bei „Einstufung“, „Lohngruppe“ oder „Verwendungsgruppe“) oder im Dienstvertrag. Steht sie nirgends, frag in der Firma nach.</small><input type="text" id="kv-gruppe" maxlength="80" autocomplete="off"></div>
         <div class="field"><label for="kv-branche">Branche deines Betriebs</label><input type="text" id="kv-branche" maxlength="80" autocomplete="off" placeholder="zum Beispiel Werbung, Handel, IT oder Transport"></div>
         <div class="field"><label for="kv-wst">Wochenstunden laut Vertrag</label><input type="number" id="kv-wst" inputmode="decimal" min="0" max="60" step="0.5"></div>
         <button type="button" class="btn" id="kv-send">Speichern und an den Entwickler schicken</button>
@@ -667,7 +667,7 @@
           <option value="getrennt">1 Überstunde = 1 Stunde Zeitausgleich, der Zuschlag wird ausbezahlt</option>
           <option value="ohne">1 Überstunde = 1 Stunde Zeitausgleich, der Zuschlag wird nicht bezahlt</option>
         </select>
-        <small>In Österreich gilt nach § 10 Arbeitszeitgesetz: Der Überstundenzuschlag ist beim Zeitausgleich zu berücksichtigen oder gesondert auszuzahlen. Bei 50 % Zuschlag heißt das entweder 1:1,5 oder 1:1 und der Zuschlag wird bezahlt. Dein Kollektivvertrag kann es anders regeln, zum Beispiel 1:2 bei 100 % Zuschlag. Beim Freinehmen wird der Zeitausgleich immer Stunde für Stunde abgezogen. In Deutschland gibt es kein gesetzliches Verhältnis, es hängt von deinem Tarif- oder Arbeitsvertrag ab. Auf deinem Lohnzettel steht beim Zeitausgleich-Konto zum Beispiel 15 Stunden für 10 Überstunden: dann wähle die Auswahl mit 1,5 Stunden.</small><div id="s-zauinfo" class="notice" hidden><span data-g="1" hidden>Dein Kollektivvertrag nennt für Überstunden als Zeitausgleich 1:1,5 (Zuschlag ist drin), bei Nacht oder Sonntag teils 1:2. Wähle 1:1,5.</span><span data-g="2" hidden>Dein Kollektivvertrag legt dafür kein festes Verhältnis fest. Überstunden werden normalerweise in Geld bezahlt, Zeitausgleich gibt es nur nach Vereinbarung. Schau auf deinen Lohnzettel.</span><span data-g="3" hidden>Dein Kollektivvertrag: Zeitausgleich 1:1,5 bei 50 % Zuschlag und 1:2 bei 100 % Zuschlag. Die App hat nur eine Auswahl für alles: nimm 1:1,5 und prüfe deinen Lohnzettel.</span><span data-g="4" hidden>Im Bundesdienst gibt es für Überstunden an Werktagen je nach Anordnung Freizeit 1:1,5, Geld oder beides. Sonntag und Feiertag werden bezahlt. Mehrdienstleistungen werden 1:1 ausgeglichen.</span><span data-g="5" hidden>In Deutschland gibt es dafür kein gesetzliches Verhältnis. Es gilt dein Tarif- oder Arbeitsvertrag.</span></div></div>
+        <small data-land="at">Laut Gesetz gibt es zwei Möglichkeiten (§ 10 Arbeitszeitgesetz). Bei 50 % Zuschlag bekommst du für 1 Überstunde 1,5 Stunden frei. Oder du bekommst 1 Stunde frei, und der Zuschlag wird ausbezahlt. Dein Kollektivvertrag kann es anders regeln, zum Beispiel 2 Stunden frei bei 100 % Zuschlag. So erkennst du es am Lohnzettel: Stehen am Zeitausgleich-Konto 15 Stunden für 10 Überstunden, sind es 1,5 Stunden. Beim Freinehmen wird immer Stunde für Stunde abgezogen.</small><small data-land="de" hidden>Ein gesetzliches Verhältnis gibt es nicht, es steht in deinem Tarif- oder Arbeitsvertrag. So erkennst du es an der Lohnabrechnung: Stehen am Zeitkonto 15 Stunden für 10 Überstunden, sind es 1,5 Stunden. Beim Freinehmen wird immer Stunde für Stunde abgezogen.</small><div id="s-zauinfo" class="notice" hidden><span data-g="1" hidden>Dein Kollektivvertrag nennt für Überstunden als Zeitausgleich 1:1,5 (Zuschlag ist drin), bei Nacht oder Sonntag teils 1:2. Wähle 1:1,5.</span><span data-g="2" hidden>Dein Kollektivvertrag legt dafür kein festes Verhältnis fest. Überstunden werden normalerweise in Geld bezahlt, Zeitausgleich gibt es nur nach Vereinbarung. Schau auf deinen Lohnzettel.</span><span data-g="3" hidden>Dein Kollektivvertrag: Zeitausgleich 1:1,5 bei 50 % Zuschlag und 1:2 bei 100 % Zuschlag. Die App hat nur eine Auswahl für alles: nimm 1:1,5 und prüfe deinen Lohnzettel.</span><span data-g="4" hidden>Im Bundesdienst gibt es für Überstunden an Werktagen je nach Anordnung Freizeit 1:1,5, Geld oder beides. Sonntag und Feiertag werden bezahlt. Mehrdienstleistungen werden 1:1 ausgeglichen.</span><span data-g="5" hidden>In Deutschland gibt es dafür kein gesetzliches Verhältnis. Es gilt dein Tarif- oder Arbeitsvertrag.</span></div></div>
       <div class="field" id="s-gleitbox" hidden><label id="s-gleit-l">Sollzeit je Wochentag (Stunden)</label>
         <div class="grid2">
           <label for="s-sg1">Montag<input type="number" id="s-sg1" inputmode="decimal" step="0.25" min="0" data-path="ueberstunden.sollProTag.1" data-type="numnull"></label>
@@ -798,7 +798,7 @@
       <div class="field" id="k-blwrap" hidden><label for="k-bl">Bundesland (für die Feiertage)</label><select id="k-bl"></select></div>
       <div class="field"><label for="k-eintritt">Eintritt in die Firma (dein erster Arbeitstag)</label><input type="date" id="k-eintritt"><small>Das Eintrittsdatum braucht die App für den Urlaub und für die Stufe in deinem Kollektivvertrag.</small></div>
       <div class="grid2">
-        <div class="field"><label for="k-urlaubjahr">Urlaubstage pro Jahr</label><input type="number" id="k-urlaubjahr" inputmode="decimal" step="0.5" min="0" placeholder="25"><small id="k-urlaubjahr-at">Wie viele Urlaubstage du pro Jahr hast, steht in deinem Dienstvertrag. Laut Gesetz sind es 5 Wochen: 25 Tage bei 5 Arbeitstagen pro Woche, 15 Tage bei 3. Nach 25 Dienstjahren sind es 6 Wochen. Wenn du nichts einträgst, rechnet die App mit 5 Wochen.</small><small id="k-urlaubjahr-de" hidden>Wie viele Urlaubstage du pro Jahr hast, steht in deinem Arbeitsvertrag. Laut Gesetz sind es mindestens 4 Wochen: 20 Tage bei 5 Arbeitstagen pro Woche, 12 Tage bei 3. Wenn du nichts einträgst, rechnet die App mit 4 Wochen.</small></div>
+        <div class="field"><label for="k-urlaubjahr">Urlaubstage pro Jahr</label><input type="number" id="k-urlaubjahr" inputmode="decimal" step="0.5" min="0" placeholder="25"><small id="k-urlaubjahr-at" data-land="at">Wie viele Urlaubstage du pro Jahr hast, steht in deinem Dienstvertrag. Laut Gesetz sind es 5 Wochen: 25 Tage bei 5 Arbeitstagen pro Woche, 15 Tage bei 3. Nach 25 Dienstjahren sind es 6 Wochen. Wenn du nichts einträgst, rechnet die App mit 5 Wochen.</small><small id="k-urlaubjahr-de" data-land="de" hidden>Wie viele Urlaubstage du pro Jahr hast, steht in deinem Arbeitsvertrag. Laut Gesetz sind es mindestens 4 Wochen: 20 Tage bei 5 Arbeitstagen pro Woche, 12 Tage bei 3. Wenn du nichts einträgst, rechnet die App mit 4 Wochen.</small></div>
         <div class="field"><label for="k-urlaubstart">Urlaub beim Eintritt (Tage)</label><input type="number" id="k-urlaubstart" inputmode="decimal" step="0.01" placeholder="0"><small>Nur wenn du Urlaub mitgenommen hast.</small></div>
       </div>
       <div class="field"><label for="k-zastart">Zeitausgleich beim Start (Std)</label><input type="number" id="k-zastart" inputmode="decimal" step="0.25" placeholder="0"><small>Stand des Zeitausgleich-Kontos vor deinem ersten Eintrag.</small></div>
@@ -854,7 +854,7 @@
     <div class="card" id="s-bs">
       <h3 data-ico="toggle">Was ich in der App brauche</h3>
       <label class="check"><input type="checkbox" data-bsx="fahrzeug"> Fahrzeug (Kennzeichen, km-Stand, Betriebsflüssigkeiten)</label><small>Beim Tag trägst du das Kennzeichen, den Kilometerstand und Betriebsflüssigkeiten wie Diesel oder AdBlue ein. Das kommt auch auf deine Berichte.</small>
-      <label class="check"><input type="checkbox" data-bsx="kunden"> <span id="s-bs-kl">Kunden / Baustellen mit Tätigkeiten</span></label><small>Beim Tag trägst du ein, wo du gearbeitet hast, zum Beispiel bei welchem Kunden oder auf welcher Baustelle, und was du dort gemacht hast.</small>
+      <label class="check"><input type="checkbox" data-bsx="kunden"> <span id="s-bs-kl">Kunden / Baustellen mit Tätigkeiten</span></label><small>Beim Tag trägst du ein, wo du gearbeitet hast und was du dort gemacht hast.</small>
       <label class="check"><input type="checkbox" data-bsx="praemien"> Prämien</label><small>Zulagen und Prämien, die deine Firma zusätzlich zahlt, zum Beispiel pro Stunde, pro Tag oder pro Stück. Die App vergleicht sie mit deinem Lohnzettel.</small>
       <label class="check"><input type="checkbox" data-bsx="dienste"> Bereitschaft und Notdienst</label><small>Für Rufbereitschaft und Notdiensteinsätze. Wie sie bezahlt werden, legst du selbst fest. Eingetragen werden sie beim Tag.</small>
       <label class="check"><input type="checkbox" data-bsx="homeoffice"> Homeoffice-Tage</label><small>Du kannst Tage als Homeoffice (Telearbeit) eintragen. Die App zählt sie für dich, zum Beispiel für den Steuerausgleich.</small>
@@ -1029,24 +1029,24 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}})</script>
-<script>window.APP_VERSION="20261226173553"</script>
-<script src="engine.js?v=20261226173553"></script>
+<script>window.APP_VERSION="20261226175853"</script>
+<script src="engine.js?v=20261226175853"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261226173553"></script>
-<script src="timepicker.js?v=20261226173553"></script>
-<script src="datepicker.js?v=20261226173553"></script>
-<script src="selectpicker.js?v=20261226173553"></script>
-<script src="numfeld.js?v=20261226173553"></script>
-<script src="pdf.js?v=20261226173553"></script>
-<script src="lzread.js?v=20261226173553"></script>
-<script src="lzerklaer.js?v=20261226173553"></script>
-<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261226173553"><\/script>')</script>
-<script src="app.js?v=20261226173553"></script>
-<script src="auth.js?v=20261226173553"></script>
-<script src="sync.js?v=20261226173553"></script>
-<script src="insights.js?v=20261226173553"></script>
+<script src="firebase-config.js?v=20261226175853"></script>
+<script src="timepicker.js?v=20261226175853"></script>
+<script src="datepicker.js?v=20261226175853"></script>
+<script src="selectpicker.js?v=20261226175853"></script>
+<script src="numfeld.js?v=20261226175853"></script>
+<script src="pdf.js?v=20261226175853"></script>
+<script src="lzread.js?v=20261226175853"></script>
+<script src="lzerklaer.js?v=20261226175853"></script>
+<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261226175853"><\/script>')</script>
+<script src="app.js?v=20261226175853"></script>
+<script src="auth.js?v=20261226175853"></script>
+<script src="sync.js?v=20261226175853"></script>
+<script src="insights.js?v=20261226175853"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
