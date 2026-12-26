@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>try{!function(){var e=localStorage.getItem("stundenchecker.lang")||(navigator.language||"de").slice(0,2).toLowerCase();"bs"!==e&&"sh"!==e||(e="hr"),/^(en|pl|hu|tr|hr|sr|it|ro|uk|ru|cs|sk)$/.test(e)&&(window.__scLang=e,document.documentElement.classList.add("ui-fremd"),setTimeout(function(){document.documentElement.classList.remove("ui-fremd")},7e3))}()}catch(e){}</script>
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261226175853">
+<link rel="stylesheet" href="style.css?v=20261226201052">
 </head>
 <body>
 
@@ -636,6 +636,7 @@
       <label class="check" for="s-allin" id="s-allinfield"><input type="checkbox" id="s-allin" data-path="allIn" data-type="bool"><span>All-in-Vertrag (Überstunden sind im Gehalt enthalten)</span></label>
       <div class="field" id="s-allingrund-f"><label for="s-allingrund">Grundgehalt laut Vertrag (€ brutto im Monat, optional)</label><input type="number" id="s-allingrund" inputmode="decimal" step="0.01" min="0" data-path="allInGrund" data-type="numnull"><small>Steht im Vertrag oder Dienstzettel. Ohne Angabe rechnet die App mit dem Mindestgehalt laut Kollektivvertrag.</small></div>
       <div class="field" id="s-monatstdf"><label for="s-monatstd" id="s-monatstd-l">Monatsstunden für den Fixlohn</label><input type="number" id="s-monatstd" inputmode="decimal" step="0.01" min="1" data-path="monatsStd" data-type="numnull" placeholder="173"><small>Durch diese Zahl wird dein Monatslohn geteilt, um den Stundenlohn zu errechnen. Sie steht meistens auf dem Lohnzettel, oft 173.</small></div>
+      <div class="field" id="s-fachf" hidden><label for="s-fach">Niedrigster Lohn für Ausgelernte in deiner Firma (optional)</label><input type="number" id="s-fach" inputmode="decimal" step="0.01" min="0" data-path="fachLohn" data-type="numnull"><small id="s-fach-h">Bist du schon 18, zählt für deine Überstunden nicht dein Lehrlingseinkommen. Es zählt der niedrigste Lohn, den ausgelernte Kräfte in deiner Firma bekommen. Frag in der Firma nach und trag den Betrag hier ein, pro Stunde oder pro Monat. Solange das Feld leer ist, rechnet die App mit deinem Lehrlingseinkommen, also zu wenig.</small></div>
       <div class="field" id="s-einstf"><label for="s-einst">Einstufung auf deinem Lohnzettel</label><input type="text" id="s-einst" maxlength="60" data-path="einstufung" data-type="text" placeholder="zum Beispiel Lohngruppe 3a oder Beschäftigungsgruppe C"></div>
       <h3 data-ico="hourglass">Stunden</h3>
       <div class="grid2">
@@ -1029,24 +1030,24 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}})</script>
-<script>window.APP_VERSION="20261226175853"</script>
-<script src="engine.js?v=20261226175853"></script>
+<script>window.APP_VERSION="20261226201052"</script>
+<script src="engine.js?v=20261226201052"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261226175853"></script>
-<script src="timepicker.js?v=20261226175853"></script>
-<script src="datepicker.js?v=20261226175853"></script>
-<script src="selectpicker.js?v=20261226175853"></script>
-<script src="numfeld.js?v=20261226175853"></script>
-<script src="pdf.js?v=20261226175853"></script>
-<script src="lzread.js?v=20261226175853"></script>
-<script src="lzerklaer.js?v=20261226175853"></script>
-<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261226175853"><\/script>')</script>
-<script src="app.js?v=20261226175853"></script>
-<script src="auth.js?v=20261226175853"></script>
-<script src="sync.js?v=20261226175853"></script>
-<script src="insights.js?v=20261226175853"></script>
+<script src="firebase-config.js?v=20261226201052"></script>
+<script src="timepicker.js?v=20261226201052"></script>
+<script src="datepicker.js?v=20261226201052"></script>
+<script src="selectpicker.js?v=20261226201052"></script>
+<script src="numfeld.js?v=20261226201052"></script>
+<script src="pdf.js?v=20261226201052"></script>
+<script src="lzread.js?v=20261226201052"></script>
+<script src="lzerklaer.js?v=20261226201052"></script>
+<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261226201052"><\/script>')</script>
+<script src="app.js?v=20261226201052"></script>
+<script src="auth.js?v=20261226201052"></script>
+<script src="sync.js?v=20261226201052"></script>
+<script src="insights.js?v=20261226201052"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
