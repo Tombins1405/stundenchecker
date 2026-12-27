@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>try{!function(){var e=localStorage.getItem("stundenchecker.lang")||(navigator.language||"de").slice(0,2).toLowerCase();"bs"!==e&&"sh"!==e||(e="hr"),/^(en|pl|hu|tr|hr|sr|it|ro|uk|ru|cs|sk)$/.test(e)&&(window.__scLang=e,document.documentElement.classList.add("ui-fremd"),setTimeout(function(){document.documentElement.classList.remove("ui-fremd")},7e3))}()}catch(e){}</script>
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261227163012">
+<link rel="stylesheet" href="style.css?v=20261227183812">
 </head>
 <body>
 
@@ -651,6 +651,10 @@
         <div class="field"><label for="s-vorname">Vorname</label><input type="text" id="s-vorname" maxlength="40" autocomplete="given-name"></div>
         <div class="field"><label for="s-nachname">Nachname</label><input type="text" id="s-nachname" maxlength="60" autocomplete="family-name"></div>
       </div>
+      <div class="grid2">
+        <div class="field"><label for="s-titelvor">Titel vor dem Namen (optional)</label><input type="text" id="s-titelvor" maxlength="30" autocomplete="honorific-prefix" placeholder="Dr., Mag., DI"></div>
+        <div class="field"><label for="s-titelnach">Titel nach dem Namen (optional)</label><input type="text" id="s-titelnach" maxlength="30" autocomplete="honorific-suffix" placeholder="BA, MSc, PhD"></div>
+      </div>
       <div class="field"><label for="s-geb">Geburtsdatum (optional)</label><input type="date" id="s-geb" data-dpjahr="1"></div>
       <div class="field" id="s-geschf"><label>Geschlecht (optional)</label><div id="s-gesch"></div><small>Zählt nur bei Pension und Mutterschutz. Wählst du „Mann“, blendet die App den Bereich Schwangerschaft und Stillzeit aus.</small></div>
       <div id="ich-adr">
@@ -665,10 +669,6 @@
       </div>
       <div class="field"><label for="ich-tel">Telefon (optional)</label><div class="telf"><select id="ich-vw" class="nott" aria-label="Vorwahl"></select><input type="text" inputmode="tel" id="ich-tel" maxlength="30" autocomplete="tel" placeholder="0664 1234567"></div><p class="ichhin" id="ich-tel-hin" role="status" hidden></p></div>
       <div class="field"><label for="ich-mail">E-Mail (optional)</label><input type="email" id="ich-mail" maxlength="120" autocomplete="email" placeholder="name@beispiel.at"><p class="ichhin" id="ich-mail-hin" role="status" hidden></p></div>
-      <div class="grid2">
-        <div class="field"><label for="s-titelvor">Titel vor dem Namen (optional)</label><input type="text" id="s-titelvor" maxlength="30" autocomplete="honorific-prefix" placeholder="Dr., Mag., DI"></div>
-        <div class="field"><label for="s-titelnach">Titel nach dem Namen (optional)</label><input type="text" id="s-titelnach" maxlength="30" autocomplete="honorific-suffix" placeholder="BA, MSc, PhD"></div>
-      </div>
     </div>
     <div class="card" id="mia-card">
       <h3 data-ico="palette">Mia und Aussehen</h3>
@@ -1160,24 +1160,24 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}})</script>
-<script>window.APP_VERSION="20261227163012"</script>
-<script src="engine.js?v=20261227163012"></script>
+<script>window.APP_VERSION="20261227183812"</script>
+<script src="engine.js?v=20261227183812"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261227163012"></script>
-<script src="timepicker.js?v=20261227163012"></script>
-<script src="datepicker.js?v=20261227163012"></script>
-<script src="selectpicker.js?v=20261227163012"></script>
-<script src="numfeld.js?v=20261227163012"></script>
-<script src="pdf.js?v=20261227163012"></script>
-<script src="lzread.js?v=20261227163012"></script>
-<script src="lzerklaer.js?v=20261227163012"></script>
-<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261227163012"><\/script>')</script>
-<script src="app.js?v=20261227163012"></script>
-<script src="auth.js?v=20261227163012"></script>
-<script src="sync.js?v=20261227163012"></script>
-<script src="insights.js?v=20261227163012"></script>
+<script src="firebase-config.js?v=20261227183812"></script>
+<script src="timepicker.js?v=20261227183812"></script>
+<script src="datepicker.js?v=20261227183812"></script>
+<script src="selectpicker.js?v=20261227183812"></script>
+<script src="numfeld.js?v=20261227183812"></script>
+<script src="pdf.js?v=20261227183812"></script>
+<script src="lzread.js?v=20261227183812"></script>
+<script src="lzerklaer.js?v=20261227183812"></script>
+<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261227183812"><\/script>')</script>
+<script src="app.js?v=20261227183812"></script>
+<script src="auth.js?v=20261227183812"></script>
+<script src="sync.js?v=20261227183812"></script>
+<script src="insights.js?v=20261227183812"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
