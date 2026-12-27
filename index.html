@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>try{!function(){var e=localStorage.getItem("stundenchecker.lang")||(navigator.language||"de").slice(0,2).toLowerCase();"bs"!==e&&"sh"!==e||(e="hr"),/^(en|pl|hu|tr|hr|sr|it|ro|uk|ru|cs|sk)$/.test(e)&&(window.__scLang=e,document.documentElement.classList.add("ui-fremd"),setTimeout(function(){document.documentElement.classList.remove("ui-fremd")},7e3))}()}catch(e){}</script>
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261227123230">
+<link rel="stylesheet" href="style.css?v=20261227151833">
 </head>
 <body>
 
@@ -171,7 +171,7 @@
       <button type="button" class="btn primary akpdf-btn" id="akpdf-btn">📄 PDF für die Arbeiterkammer erstellen</button>
     </div>
     <div class="card" id="k-fkon" hidden>
-      <h3 data-ico="mappe">Gespräche und Nachrichten mit der Firma</h3>
+      <h3 data-ico="telefon">Gespräche und Nachrichten mit der Firma</h3>
       <p class="hint">Halte fest, was mit der Firma besprochen wurde. Am besten gleich danach, solange du es genau weißt. Das hilft dir, wenn es später Streit gibt.</p>
       <div class="btns"><button type="button" class="btn primary" id="fkon-neu">+ Gespräch festhalten</button><button type="button" class="btn" id="fkon-text">E-Mail oder Nachricht einfügen</button></div>
       <div class="wzlist" id="fkon-list"></div>
@@ -205,6 +205,27 @@
       <h3 data-ico="swap">Zeitausgleich-Konto</h3>
       <p class="hint">Überstunden, die nicht ausbezahlt, sondern aufs Konto gebucht werden. Du sammelst sie zum Beispiel für den Winter. Wie viele Stunden in diesem Monat aufs Konto gebucht oder abgebaut wurden, trägst du im Monatsabgleich ein (Zeile „Zeitausgleich-Konto“). „Konto neu“ ist dein Stand danach.</p>
       <div id="k-za"></div>
+    </div>
+    <div class="card" id="k-gf" hidden>
+      <h3 data-ico="palme">Geld oder Freizeit<button type="button" class="info" id="gf-info" aria-label="Info"></button></h3>
+      <p class="hint" id="gf-leer" hidden></p>
+      <div id="gf-da">
+        <div class="gf-2"><div class="gf-g"><span>💶 <span>Netto im Monat</span></span><b id="gf-geld"></b></div><div class="gf-f"><span>🏝 <span>Später frei</span></span><b id="gf-frei"></b></div></div>
+        <label for="gf-n">Überstunden auszahlen im Monat</label>
+        <div class="gf-st"><button type="button" class="btn" id="gf-mi" aria-label="Weniger">−</button><b id="gf-no"></b><button type="button" class="btn" id="gf-pl" aria-label="Mehr">+</button></div>
+        <input type="range" id="gf-n" min="0" max="40" step="1">
+        <div class="gf-r"><span>mehr frei</span><span>mehr Geld</span></div>
+        <p class="gf-l">Urlaub, den du vorher nimmst (Wochen)</p>
+        <div id="gf-wo"></div>
+        <p class="gf-l">Deine freien Tage</p>
+        <div id="gf-kal" aria-hidden="true"></div>
+        <div class="gf-leg"><span><i></i><span>aus Überstunden</span></span><span><i class="u"></i><span>Resturlaub</span></span></div>
+        <div id="gf-erg" aria-live="polite"></div>
+        <div class="btns"><button type="button" class="btn primary" id="gf-ok">Als meinen Plan speichern</button><button type="button" class="btn" id="gf-msg">✉️ <span>Nachricht an die Firma</span></button><button type="button" class="btn" id="gf-weg" hidden>Plan löschen</button></div>
+        <div id="gf-stand"></div>
+        <p class="gf-l">So war es bisher</p>
+        <div id="gf-tab"></div>
+      </div>
     </div>
     <div class="card" id="k-stat" hidden>
       <h3 data-ico="bars">Abweichungen je Monat<button type="button" class="info" id="st-info" aria-label="Info"></button></h3>
@@ -873,6 +894,7 @@
       <label class="check"><input type="checkbox" data-bsx="jlz"> Jahreslohnzettel (L16) prüfen</label><small>Du liest deinen Jahreslohnzettel (L16) ein. Die App prüft ihn gegen deine Aufzeichnung, deine Lohnzettel und den Kollektivvertrag.</small>
       <label class="check"><input type="checkbox" data-bsx="steuer"> Steuerausgleich-Helfer</label><small>Hilft dir beim Steuerausgleich: Die App fragt dich Schritt für Schritt, was du absetzen kannst, und macht dir eine Liste für FinanzOnline.</small>
       <label class="check"><input type="checkbox" data-bsx="briefe"> Briefe und Vorlagen an die Firma</label><small>Fertige Texte an die Firma, zum Beispiel um fehlendes Geld, einen Dienstzettel oder deine Arbeitszeitaufzeichnungen zu verlangen. Du schickst sie selbst.</small>
+      <label class="check"><input type="checkbox" data-bsx="geldfrei"> Geld oder Freizeit</label><small>Zeigt dir mit deinen echten Stunden, wie viel Netto und wie viele freie Tage du hast, je nachdem wie viele Überstunden du auszahlen lässt. Danach vergleicht die App jeden Lohnzettel mit deinem Plan.</small>
       <label class="check"><input type="checkbox" data-bsx="fkon"> Gespräche und Nachrichten mit der Firma</label><small>Du hältst Telefonate, Gespräche, E-Mails und Nachrichten der Firma fest. Ins PDF für die Arbeiterkammer kommt alles der Reihe nach.</small>
       <label class="check"><input type="checkbox" data-bsx="jobsuche"> Bewerbung und Jobsuche</label><small>Dein Lebenslauf als PDF, ein fertiges Bewerbungsschreiben, die Jobsuche beim AMS und eine Liste deiner Bewerbungen.</small>
       <label class="check"><input type="checkbox" data-bsx="pension"> Pensions-Check</label><small>Zeigt dir, wann du frühestens in Pension gehen kannst, mit Datum und Countdown, und mit deinem Pensionskonto auch, wie hoch deine Pension gerade wäre.</small>
@@ -1039,24 +1061,24 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}})</script>
-<script>window.APP_VERSION="20261227123230"</script>
-<script src="engine.js?v=20261227123230"></script>
+<script>window.APP_VERSION="20261227151833"</script>
+<script src="engine.js?v=20261227151833"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261227123230"></script>
-<script src="timepicker.js?v=20261227123230"></script>
-<script src="datepicker.js?v=20261227123230"></script>
-<script src="selectpicker.js?v=20261227123230"></script>
-<script src="numfeld.js?v=20261227123230"></script>
-<script src="pdf.js?v=20261227123230"></script>
-<script src="lzread.js?v=20261227123230"></script>
-<script src="lzerklaer.js?v=20261227123230"></script>
-<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261227123230"><\/script>')</script>
-<script src="app.js?v=20261227123230"></script>
-<script src="auth.js?v=20261227123230"></script>
-<script src="sync.js?v=20261227123230"></script>
-<script src="insights.js?v=20261227123230"></script>
+<script src="firebase-config.js?v=20261227151833"></script>
+<script src="timepicker.js?v=20261227151833"></script>
+<script src="datepicker.js?v=20261227151833"></script>
+<script src="selectpicker.js?v=20261227151833"></script>
+<script src="numfeld.js?v=20261227151833"></script>
+<script src="pdf.js?v=20261227151833"></script>
+<script src="lzread.js?v=20261227151833"></script>
+<script src="lzerklaer.js?v=20261227151833"></script>
+<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261227151833"><\/script>')</script>
+<script src="app.js?v=20261227151833"></script>
+<script src="auth.js?v=20261227151833"></script>
+<script src="sync.js?v=20261227151833"></script>
+<script src="insights.js?v=20261227151833"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
