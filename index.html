@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>try{!function(){var e=localStorage.getItem("stundenchecker.lang")||(navigator.language||"de").slice(0,2).toLowerCase();"bs"!==e&&"sh"!==e||(e="hr"),/^(en|pl|hu|tr|hr|sr|it|ro|uk|ru|cs|sk)$/.test(e)&&(window.__scLang=e,document.documentElement.classList.add("ui-fremd"),setTimeout(function(){document.documentElement.classList.remove("ui-fremd")},7e3))}()}catch(e){}</script>
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261228140126">
+<link rel="stylesheet" href="style.css?v=20261228170254">
 </head>
 <body>
 
@@ -173,6 +173,7 @@
     <div class="card" id="k-jahr">
       <h3 data-ico="chart">Stunden im Jahr<button type="button" class="info" id="jahr-info" aria-label="Info"></button></h3>
       <div id="k-jahr-chart"></div>
+      <div id="k-jahr-lue" hidden><p id="k-jahr-lt"></p><div class="btns"><button type="button" class="btn" id="k-jahr-lb">Fehlende Monate einspielen</button></div></div>
     </div>
     <div class="card" id="k-brutto" hidden>
       <h3 data-ico="stack">Brutto im Jahr (geschätzt)<button type="button" class="info" id="kb-info" aria-label="Info"></button></h3>
@@ -205,6 +206,10 @@
     <div class="card">
       <h3 data-ico="clock">Überstunden im Überblick<button type="button" class="info" id="ue-info" aria-label="Info"></button></h3>
       <div id="k-ueber"></div>
+    </div>
+    <div class="card" id="k-herk" hidden>
+      <h3>Woher deine Daten kommen<button type="button" class="info" id="hk-info" aria-label="Info"></button></h3>
+      <div id="k-herk-b"></div>
     </div>
     </div>
   </section>
@@ -266,6 +271,12 @@
       <button type="button" class="iconbtn" id="e-next" aria-label="Nächster Tag"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
 
+    <div class="card imp-karte" id="imp-karte" hidden>
+      <h3 id="imp-kt"></h3>
+      <p>Hast du deine Stunden von damals aufgeschrieben? Spiel sie ein. Dann zählen sie bei Urlaub, Zeitausgleich und Jahresübersicht mit, und du kannst deine alten Lohnzettel vergleichen.</p>
+      <div class="btns"><button type="button" class="btn primary" id="imp-kj">Fehlende Monate einspielen</button><button type="button" class="btn" id="imp-kn">Nicht nötig</button></div>
+    </div>
+
     <div class="card" id="sq-card">
       <details class="how" id="sq-det"><summary>Schnell erfassen</summary>
         <p>Schreib oder sprich, was du gearbeitet hast. Zum Beispiel: „Gestern von 7 bis 16 Uhr, 30 Minuten Pause“.</p>
@@ -280,6 +291,7 @@
     </div>
 
     <form id="e-form" class="card" autocomplete="off" novalidate>
+      <div class="notice warn" id="e-pruef" hidden><p id="e-pruef-t"></p><button type="button" class="btn" id="e-pruef-ok">Stimmt so</button></div>
       <div class="grid2 g-datum">
         <div class="field"><label for="e-date">Datum</label><input type="date" id="e-date"></div>
         <div class="field"><label for="e-status">Art des Tages</label><select id="e-status"></select></div>
@@ -420,7 +432,7 @@
         <div id="e-kz" class="result" aria-live="polite"></div>
       </details>
       <div id="e-warn"></div>
-      <p class="hint" id="e-ets-row" hidden style="margin:4px 0 8px"><small id="e-ets"></small> <button type="button" class="info" id="e-ets-info" aria-label="Info"></button></p>
+      <p class="hint" id="e-ets-row" hidden style="margin:4px 0 8px"><small id="e-ets"></small> <small id="e-herk"></small> <button type="button" class="info" id="e-ets-info" aria-label="Info"></button></p>
 
       <div class="btns">
         <button type="button" class="btn primary" id="e-save">Speichern</button>
@@ -1163,25 +1175,25 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}})</script>
-<script>window.APP_VERSION="20261228140126"</script>
-<script src="engine.js?v=20261228140126"></script>
+<script>window.APP_VERSION="20261228170254"</script>
+<script src="engine.js?v=20261228170254"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261228140126"></script>
-<script src="timepicker.js?v=20261228140126"></script>
-<script src="datepicker.js?v=20261228140126"></script>
-<script src="selectpicker.js?v=20261228140126"></script>
-<script src="numfeld.js?v=20261228140126"></script>
-<script src="pdf.js?v=20261228140126"></script>
-<script src="lzread.js?v=20261228140126"></script>
-<script src="lzerklaer.js?v=20261228140126"></script>
-<script src="import.js?v=20261228140126"></script>
-<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261228140126"><\/script>')</script>
-<script src="app.js?v=20261228140126"></script>
-<script src="auth.js?v=20261228140126"></script>
-<script src="sync.js?v=20261228140126"></script>
-<script src="insights.js?v=20261228140126"></script>
+<script src="firebase-config.js?v=20261228170254"></script>
+<script src="timepicker.js?v=20261228170254"></script>
+<script src="datepicker.js?v=20261228170254"></script>
+<script src="selectpicker.js?v=20261228170254"></script>
+<script src="numfeld.js?v=20261228170254"></script>
+<script src="pdf.js?v=20261228170254"></script>
+<script src="lzread.js?v=20261228170254"></script>
+<script src="lzerklaer.js?v=20261228170254"></script>
+<script src="import.js?v=20261228170254"></script>
+<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261228170254"><\/script>')</script>
+<script src="app.js?v=20261228170254"></script>
+<script src="auth.js?v=20261228170254"></script>
+<script src="sync.js?v=20261228170254"></script>
+<script src="insights.js?v=20261228170254"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
