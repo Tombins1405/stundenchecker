@@ -42,7 +42,7 @@
           "name": "datei",
           "accept": [
             "image/*",
-            "application/pdf"
+            "application/pdf", "text/csv", ".csv", ".xlsx", ".xls", ".ods", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.oasis.opendocument.spreadsheet"
           ]
         }
       ]
