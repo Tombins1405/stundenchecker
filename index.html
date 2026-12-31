@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>try{!function(){var e=localStorage.getItem("stundenchecker.lang")||(navigator.language||"de").slice(0,2).toLowerCase();"bs"!==e&&"sh"!==e||(e="hr"),/^(en|pl|hu|tr|hr|sr|it|ro|uk|ru|cs|sk)$/.test(e)&&(window.__scLang=e,document.documentElement.classList.add("ui-fremd"),setTimeout(function(){document.documentElement.classList.remove("ui-fremd")},7e3))}()}catch(e){}</script>
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261231140649">
+<link rel="stylesheet" href="style.css?v=20261231180041">
 </head>
 <body>
 
@@ -682,7 +682,7 @@
       <div class="field" id="rb-kfzw" hidden><label>Farben für Kennzeichen (optional)</label><small>Gib jedem Kennzeichen eine eigene Farbe. Jede Farbe gibt es nur einmal, damit du die Fahrzeuge am Bericht gut auseinanderhältst. Die Farbe bleibt, bis du sie änderst. Auf dem Tages- und Halbmonatsbericht stehen Kennzeichen und km-Stand dann in dieser Farbe. Ohne Farbe bleibt alles schwarz.</small><div id="rb-kfzf"></div></div>
       
       <label class="check"><input type="checkbox" id="rb-sigon"> Meine Unterschrift auf die Berichte drucken</label>
-      <div class="field" id="rb-sigwrap" hidden><label for="rb-sig">Unterschreibe hier mit dem Finger oder der Maus</label><canvas id="rb-sig" width="480" height="150" style="width:100%;max-width:420px;height:auto;aspect-ratio:480/150;border:1px solid var(--line,#bbb);border-radius:8px;background:#fff;touch-action:none"></canvas><label class="btn" for="rb-sigfile" style="align-self:flex-start">Bild deiner Unterschrift wählen</label><input type="file" id="rb-sigfile" accept="image/*" hidden><button type="button" class="linkbtn" id="rb-sigclr" style="align-self:flex-start">Unterschrift löschen</button></div>
+      <div class="field" id="rb-sigwrap" hidden><label for="rb-sig">Unterschreibe hier mit dem Finger oder der Maus</label><canvas id="rb-sig" width="960" height="300" style="width:100%;max-width:420px;height:auto;aspect-ratio:960/300;border:1px solid var(--line,#bbb);border-radius:8px;background:#fff;touch-action:none"></canvas><label class="btn" for="rb-sigfile" style="align-self:flex-start">Bild deiner Unterschrift wählen</label><input type="file" id="rb-sigfile" accept="image/*" hidden><button type="button" class="linkbtn" id="rb-sigclr" style="align-self:flex-start">Unterschrift löschen</button></div>
     </div>
     </div>
   </section>
@@ -798,7 +798,7 @@
       <div class="field"><label for="fb-art">Worum geht es?</label>
         <select id="fb-art"><option value="fehler">Etwas stimmt nicht</option><option value="wunsch">Anregung</option><option value="frage">Ich habe eine Frage</option><option value="lob">Das gefällt mir</option></select></div>
       <div class="field"><label for="fb-text">Deine Nachricht</label><textarea id="fb-text" rows="4" maxlength="4000"></textarea></div>
-      <div class="field"><label for="fb-img">Bild anhängen (optional)</label><input type="file" id="fb-img" accept="image/*"><small>Bitte keine Beträge, Namen oder Sozialversicherungsnummer auf dem Bild.</small></div>
+      <div class="field"><b class="df-l">Bild anhängen (optional)</b><input type="file" class="df" id="fb-img" aria-label="Bild wählen" accept="image/*"><label class="btn" for="fb-img">Bild wählen</label><small>Bitte keine Beträge, Namen oder Sozialversicherungsnummer auf dem Bild.</small></div>
       <img id="fb-prev" alt="" hidden style="max-width:100%;max-height:220px;border-radius:8px;margin:6px 0">
       <button type="button" class="btn primary" id="fb-send">Senden</button>
       <p id="fb-msg" class="hint" hidden></p>
@@ -827,7 +827,7 @@
     <div class="card" id="s-beruf">
       <h3 data-ico="bag">Mein Beruf</h3>
       <p id="s-beruf-now" class="hint"></p>
-      <div class="grid2" style="align-items:end">
+      <div class="grid2 g-eng" style="align-items:end">
         <div class="field"><label for="s-beruf-ab">Ab welchem Tag gilt die Änderung?</label><input type="date" id="s-beruf-ab"></div>
         <button type="button" class="btn" id="s-beruf-go">Beruf oder Arbeitsweise ändern</button>
       </div>
@@ -1020,7 +1020,8 @@
       <div class="field"><label for="k-eintritt">Eintritt in die Firma (dein erster Arbeitstag)</label><input type="date" id="k-eintritt"><small>Das Eintrittsdatum braucht die App für den Urlaub und für die Stufe in deinem Kollektivvertrag.</small></div>
       <div class="grid2">
         <div class="field"><label for="k-urlaubjahr">Urlaubstage pro Jahr</label><input type="number" id="k-urlaubjahr" inputmode="decimal" step="0.5" min="0" placeholder="25"><small id="k-urlaubjahr-at" data-land="at">Wie viele Urlaubstage du pro Jahr hast, steht in deinem Dienstvertrag. Laut Gesetz sind es 5 Wochen: 25 Tage bei 5 Arbeitstagen pro Woche, 15 Tage bei 3. Nach 25 Dienstjahren sind es 6 Wochen. Wenn du nichts einträgst, rechnet die App mit 5 Wochen.</small><small id="k-urlaubjahr-de" data-land="de" hidden>Wie viele Urlaubstage du pro Jahr hast, steht in deinem Arbeitsvertrag. Laut Gesetz sind es mindestens 4 Wochen: 20 Tage bei 5 Arbeitstagen pro Woche, 12 Tage bei 3. Wenn du nichts einträgst, rechnet die App mit 4 Wochen.</small></div>
-        <div class="field"><label for="k-urlaubstart">Urlaub beim Eintritt (Tage)</label><input type="number" id="k-urlaubstart" inputmode="decimal" step="0.01" placeholder="0"><small>Nur wenn du Urlaub mitgenommen hast.</small></div>
+        <div class="field" id="k-urstandf" hidden><label for="k-urstand">Resturlaub heute (Tage)</label><input type="text" class="nf" id="k-urstand" inputmode="decimal" autocomplete="off"><small id="k-urstandt"></small></div>
+        <div class="field" id="k-urstartf"><label for="k-urlaubstart">Urlaub beim Eintritt (Tage)</label><input type="number" id="k-urlaubstart" inputmode="decimal" step="0.01" placeholder="0"><small>Nur wenn du Urlaub mitgenommen hast.</small></div>
       </div>
       <div class="field"><label for="k-zastart">Zeitausgleich beim Start (Std)</label><input type="number" id="k-zastart" inputmode="decimal" step="0.25" placeholder="0"><small>Stand des Zeitausgleich-Kontos vor deinem ersten Eintrag.</small></div>
       <div class="field"><label for="k-anmeldung">Angemeldet ab (optional)</label><input type="date" id="k-anmeldung"><small>Nur wenn dich die Firma erst nach deinem ersten Arbeitstag bei der Krankenkasse angemeldet hat.</small></div>
@@ -1174,7 +1175,7 @@
         <summary><span><strong>Alle meine Werte nach Datum</strong> (für Fortgeschrittene)</span></summary>
         <p class="hint" id="s-all-hint">Deine Werte gelten immer ab einem Datum. Einen neuen Stundenlohn oder Diätensatz legst du bequemer direkt bei „Stundenlohn“ und „Diäten“ an.</p>
         <div id="s-list" class="chips" role="group" aria-label="Werte nach Datum"></div>
-        <div class="grid2" style="align-items:end">
+        <div class="grid2 g-eng" style="align-items:end">
           <div class="field"><label for="s-newdate">Neue Werte gelten ab</label><input type="date" id="s-newdate"></div>
           <button type="button" class="btn" id="s-new">Neue Werte ab diesem Datum anlegen</button>
         </div>
@@ -1194,7 +1195,7 @@
       <div class="btns">
         <button type="button" class="btn" id="b-save">Sicherung speichern oder teilen</button>
       </div>
-      <div class="field"><label for="b-file">Oder aus einer Sicherungsdatei wiederherstellen</label><input type="file" id="b-file" accept=".json,application/json,text/plain"></div>
+      <div class="field"><b class="df-l">Oder aus einer Sicherungsdatei wiederherstellen</b><input type="file" class="df" id="b-file" aria-label="Sicherungsdatei wählen" accept=".json,application/json,text/plain"><label class="btn" for="b-file">Sicherungsdatei wählen</label></div>
       <div class="btns"><button type="button" class="btn primary" id="b-restore2" hidden>Daten aus der Datei übernehmen</button></div>
       <details class="how"><summary>Für Fortgeschrittene: Sicherungstext</summary>
         <div class="field"><label for="b-text">Sicherungstext</label><textarea id="b-text" spellcheck="false"></textarea></div>
@@ -1231,33 +1232,35 @@
 <div id="rb-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="rb-dh"><h3 id="rb-dh"></h3><div id="rb-dbody"></div><div class="btns" id="rb-dbtns"></div></div></div>
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
-<script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}})</script>
-<script>window.APP_VERSION="20261231140649"</script>
-<script src="engine.js?v=20261231140649"></script>
+<script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}}),window.addEventListener("error",function(n){var r=n.target;r&&"SCRIPT"===r.tagName&&r.src&&0===r.src.indexOf(location.origin)&&(window.__scNetz=window.__scNetz||[]).push(r.src.split("/").pop().split("?")[0])},!0)</script>
+<script>window.APP_VERSION="20261231180041"</script>
+<script src="engine.js?v=20261231180041"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261231140649"></script>
-<script src="timepicker.js?v=20261231140649"></script>
-<script src="datepicker.js?v=20261231140649"></script>
-<script src="selectpicker.js?v=20261231140649"></script>
-<script src="numfeld.js?v=20261231140649"></script>
-<script src="pdf.js?v=20261231140649"></script>
-<script src="lzread.js?v=20261231140649"></script>
-<script src="lzerklaer.js?v=20261231140649"></script>
-<script src="import.js?v=20261231140649"></script>
-<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261231140649"><\/script>')</script>
-<script src="newsletter.js?v=20261231140649"></script>
-<script src="app.js?v=20261231140649"></script>
-<script src="auth.js?v=20261231140649"></script>
-<script src="sync.js?v=20261231140649"></script>
-<script src="insights.js?v=20261231140649"></script>
+<script src="firebase-config.js?v=20261231180041"></script>
+<script src="timepicker.js?v=20261231180041"></script>
+<script src="datepicker.js?v=20261231180041"></script>
+<script src="selectpicker.js?v=20261231180041"></script>
+<script src="numfeld.js?v=20261231180041"></script>
+<script src="pdffont.js?v=20261231180041"></script>
+<script src="pdf.js?v=20261231180041"></script>
+<script src="cvpdf.js?v=20261231180041"></script>
+<script src="lzread.js?v=20261231180041"></script>
+<script src="lzerklaer.js?v=20261231180041"></script>
+<script src="import.js?v=20261231180041"></script>
+<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261231180041"><\/script>')</script>
+<script src="newsletter.js?v=20261231180041"></script>
+<script src="app.js?v=20261231180041"></script>
+<script src="auth.js?v=20261231180041"></script>
+<script src="sync.js?v=20261231180041"></script>
+<script src="insights.js?v=20261231180041"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
-  <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
-  <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
+  <h2 style="margin:0" id="boot-t">Die App ist noch nicht ganz geladen.</h2>
+  <p style="margin:0;max-width:22em" id="boot-p"></p>
   <button type="button" id="boot-reload" style="font-size:1.1rem;padding:14px 28px;border-radius:12px;border:0;background:#2f64bb;color:#fff">Neu laden</button>
 </div>
-<script>setTimeout(function(){try{if(window.__scBoot||!window.__scErr.length)return;var t=document.getElementById("boot-fail");t.hidden=!1,t.style.display="flex",document.getElementById("boot-reload").onclick=function(){location.reload()};var e="stundenchecker.bootfail",n=window.__scErr[0]+" v"+(window.APP_VERSION||"?");localStorage.getItem(e)!==n&&(localStorage.setItem(e,n),window.StundenInsights&&StundenInsights.admin("Startfehler: "+n))}catch(t){}},3e3)</script>
+<script>setTimeout(function(){try{var e=sessionStorage,a="sc.start",n=+(e.getItem(a)||0),i=window.__scNetz||[];if(window.__scBoot)return e.removeItem(a),void(/[?&]reserve=1/.test(location.search)&&history.replaceState(null,"","./"));if(!window.__scErr.length&&!i.length)return;var t={de:["Die App ist noch nicht ganz geladen.","Meistens liegt es am Empfang. Ich versuche es gleich noch einmal. Deine Daten sind sicher.","Meistens liegt es am Empfang. Geh kurz dorthin, wo er besser ist, und tippe dann auf „Neu laden“. Deine Daten sind sicher.","Neu laden"],en:["The app hasn’t fully loaded yet.","It is usually the reception. I’ll try again in a moment. Your data is safe.","It is usually the reception. Move to where it is better, then tap “Reload”. Your data is safe.","Reload"],pl:["Aplikacja nie załadowała się jeszcze do końca.","Zwykle to kwestia zasięgu. Zaraz spróbuję jeszcze raz. Twoje dane są bezpieczne.","Zwykle to kwestia zasięgu. Przejdź tam, gdzie jest lepszy, i stuknij „Wczytaj ponownie”. Twoje dane są bezpieczne.","Wczytaj ponownie"],hu:["Az alkalmazás még nem töltődött be teljesen.","Többnyire a térerő miatt van. Mindjárt újra megpróbálom. Az adataid biztonságban vannak.","Többnyire a térerő miatt van. Menj oda, ahol jobb, aztán koppints az „Újratöltés” gombra. Az adataid biztonságban vannak.","Újratöltés"],tr:["Uygulama henüz tam yüklenmedi.","Çoğunlukla çekim yüzündendir. Birazdan yeniden deneyeceğim. Verilerin güvende.","Çoğunlukla çekim yüzündendir. Çekimin daha iyi olduğu yere git ve “Yeniden yükle”ye dokun. Verilerin güvende.","Yeniden yükle"],cs:["Aplikace se ještě úplně nenačetla.","Většinou je to signálem. Za chvíli to zkusím znovu. Tvoje data jsou v bezpečí.","Většinou je to signálem. Jdi tam, kde je lepší, a ťukni na „Načíst znovu“. Tvoje data jsou v bezpečí.","Načíst znovu"],sk:["Aplikácia sa ešte úplne nenačítala.","Väčšinou je to signálom. O chvíľu to skúsim znova. Tvoje dáta sú v bezpečí.","Väčšinou je to signálom. Choď tam, kde je lepší, a ťukni na „Načítať znova“. Tvoje dáta sú v bezpečí.","Načítať znova"],hr:["Aplikacija se još nije učitala do kraja.","Uglavnom je do signala. Odmah ću pokušati ponovno. Tvoji podaci su sigurni.","Uglavnom je do signala. Pođi tamo gdje je bolji i dodirni „Učitaj ponovno”. Tvoji podaci su sigurni.","Učitaj ponovno"],sr:["Aplikacija se još nije učitala do kraja.","Uglavnom je do signala. Odmah ću pokušati ponovo. Tvoji podaci su bezbedni.","Uglavnom je do signala. Pođi tamo gde je bolji i dodirni „Učitaj ponovo“. Tvoji podaci su bezbedni.","Učitaj ponovo"],it:["L’app non si è ancora caricata del tutto.","Di solito è il segnale. Tra poco riprovo. I tuoi dati sono al sicuro.","Di solito è il segnale. Vai dove è migliore e tocca “Ricarica”. I tuoi dati sono al sicuro.","Ricarica"],ro:["Aplicația nu s-a încărcat încă de tot.","De obicei e din cauza semnalului. Încerc imediat din nou. Datele tale sunt în siguranță.","De obicei e din cauza semnalului. Mergi unde e mai bun și atinge „Reîncarcă”. Datele tale sunt în siguranță.","Reîncarcă"],ru:["Приложение ещё не загрузилось полностью.","Обычно дело в связи. Сейчас попробую ещё раз. Твои данные в безопасности.","Обычно дело в связи. Перейди туда, где она лучше, и нажми «Загрузить снова». Твои данные в безопасности.","Загрузить снова"],uk:["Застосунок ще не завантажився повністю.","Зазвичай річ у зв’язку. Зараз спробую ще раз. Твої дані в безпеці.","Зазвичай річ у зв’язку. Перейди туди, де він кращий, і натисни «Завантажити знову». Твої дані в безпеці.","Завантажити знову"]},o=t[window.__scLang]||t.de,l=document.getElementById("boot-fail"),s=function(){1===n&&navigator.serviceWorker&&navigator.serviceWorker.controller?location.replace("./?reserve=1"):location.reload()},r=n<2;if(document.getElementById("boot-t").textContent=o[0],document.getElementById("boot-p").textContent=o[r?1:2],document.getElementById("boot-reload").textContent=o[3],l.hidden=!1,l.style.display="flex",document.getElementById("boot-reload").onclick=s,r){if(e.setItem(a,n+1),setTimeout(s,1500+2500*n),i.length)return}else e.removeItem(a);var d="stundenchecker.bootfail",u=(i.length?"netz "+i.join():window.__scErr[0]||"")+" v"+(window.APP_VERSION||"?");localStorage.getItem(d)!==u&&(localStorage.setItem(d,u),window.StundenInsights&&StundenInsights.admin("Startfehler: "+u))}catch(e){}},3e3)</script>
 <script></script>
 </body>
 </html>
