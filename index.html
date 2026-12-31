@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>try{!function(){var e=localStorage.getItem("stundenchecker.lang")||(navigator.language||"de").slice(0,2).toLowerCase();"bs"!==e&&"sh"!==e||(e="hr"),/^(en|pl|hu|tr|hr|sr|it|ro|uk|ru|cs|sk)$/.test(e)&&(window.__scLang=e,document.documentElement.classList.add("ui-fremd"),setTimeout(function(){document.documentElement.classList.remove("ui-fremd")},7e3))}()}catch(e){}</script>
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261231033649">
+<link rel="stylesheet" href="style.css?v=20261231041606">
 </head>
 <body>
 
@@ -298,6 +298,7 @@
         <div class="field"><label for="e-status">Art des Tages</label><select id="e-status"></select></div>
       </div>
       <div class="btns" id="e-autofrei" hidden><button type="button" class="btn" id="e-doch-arbeit">An diesem Tag doch gearbeitet? Hier tippen</button></div>
+      <div class="notice" id="e-pf" hidden></div>
       <div class="notice" id="e-plan-hint" hidden></div>
       <button type="button" class="linkbtn" id="e-plan-open" hidden>Dienstplan eintragen oder ändern</button>
       <button type="button" class="btn e-mehr" id="e-mehr">Mehrere Tage auf einmal eintragen</button>
@@ -504,6 +505,36 @@
       <small>Den Jahreslohnzettel (L16) schickt die Firma bis Ende Februar ans Finanzamt. Du findest ihn in FinanzOnline unter „Steuerakt“, und die Firma muss ihn dir auf Verlangen geben. Lies ihn ein oder tippe die Zahlen ab, dann prüfe ich ihn gegen deine Aufzeichnung, deine Lohnzettel und den Kollektivvertrag. Alles unter Vorbehalt, Lese- und Tippfehler sind möglich. Das Bild wird nur auf deinem Handy gelesen, gespeichert werden nur die Zahlen.</small>
       <div id="jlz-body"></div>
     </div>
+    </div>
+    <div class="hf-p" data-h="firmenauto" hidden>
+      <div class="hf-leiste"><button type="button" class="btn" data-hfzu="1">‹ Alle Helfer</button><label class="check hf-an"><input type="checkbox" data-bsx="firmenauto"> <span>Eingeschaltet</span></label></div>
+      <div class="card hf-aus">
+        <h3>Firmenauto</h3>
+        <p>Darfst du das Auto der Firma auch privat fahren? Dann zählt dafür jeden Monat ein Sachbezug. Die App rechnet aus, wie hoch er sein darf, was er dich netto kostet und ob er am Lohnzettel stimmt.</p>
+        <button type="button" class="btn primary" data-hfein="firmenauto">Einschalten</button>
+      </div>
+      <div class="card" id="k-fauto" hidden>
+        <h3 data-ico="auto">Firmenauto</h3>
+        <p class="hint">Grundlage ist § 4 der Sachbezugswerteverordnung. Das Netto ist eine Schätzung mit deinem jetzigen Lohn.</p>
+        <div id="fau-ein"></div>
+        <div id="fau-erg" aria-live="polite"></div>
+        <details class="how"><summary>Gut zu wissen</summary><ul class="legende"><li>Der Sachbezug wird nicht ausbezahlt. Er erhöht nur deine Lohnsteuer und Sozialversicherung.</li><li>Auch der Weg von daheim in die Arbeit zählt als private Fahrt.</li><li>Darfst du mit dem Firmenauto in die Arbeit fahren, bekommst du dafür keine Pendlerpauschale. Kilometergeld gibt es nur für das eigene Auto.</li><li>Zahlst du den Treibstoff selbst, macht das den Sachbezug nicht kleiner.</li><li>War das Auto gebraucht, zählt der Listenpreis bei der ersten Zulassung.</li><li>Ob du das Auto bei Kündigung, Karenz oder langem Krankenstand zurückgeben musst, steht in deinem Vertrag.</li></ul></details>
+      </div>
+    </div>
+    <div class="hf-p" data-h="provision" hidden>
+      <div class="hf-leiste"><button type="button" class="btn" data-hfzu="1">‹ Alle Helfer</button><label class="check hf-an"><input type="checkbox" data-bsx="provision"> <span>Eingeschaltet</span></label></div>
+      <div class="card hf-aus">
+        <h3>Provision im Urlaub</h3>
+        <p>Bekommst du Provision oder Prozente vom Umsatz? Dann muss dir die Firma auch im Urlaub den Schnitt davon zahlen. Die App rechnet ihn aus deinen letzten 12 Monaten aus.</p>
+        <button type="button" class="btn primary" data-hfein="provision">Einschalten</button>
+      </div>
+      <div class="card" id="k-prov" hidden>
+        <h3 data-ico="bars2">Provision im Urlaub</h3>
+        <p class="hint">Grundlage ist der Generalkollektivvertrag zum Urlaubsgesetz. Bekommst du für Geschäfte während deines Urlaubs ohnehin Provision, zählt sie dagegen. Auch im Krankenstand und an Feiertagen gehört die Provision zum Lohn, wie genau, steht in deinem Kollektivvertrag.</p>
+        <div id="prov-erg" aria-live="polite"></div>
+        <p class="gf-l">Provision je Monat laut Lohnzettel in €</p>
+        <div id="prov-l"></div>
+      </div>
     </div>
     <div class="hf-p" data-h="pension" hidden>
       <div class="hf-leiste"><button type="button" class="btn" data-hfzu="1">‹ Alle Helfer</button><label class="check hf-an"><input type="checkbox" data-bsx="pension"> <span>Eingeschaltet</span></label></div>
@@ -813,6 +844,7 @@
       <div id="s-kvwarn" class="notice warn" hidden></div>
       <div class="field" id="s-lohnf"><label for="s-lohn">Stundenlohn (€ pro Stunde)</label><input type="number" id="s-lohn" inputmode="decimal" step="0.01" min="0" data-path="stundenlohn" data-type="numnull"><small>Steht auf dem Lohnzettel bei „Lohn“. Damit rechnet die App aus, was ein Unterschied in Euro wert ist.</small><div id="s-lgtake"></div><div class="verlauf" id="s-lohn-verlauf" data-vf="stundenlohn" data-label="Neuer Stundenlohn"></div></div>
       <div class="field" id="s-monatf"><label for="s-monat" id="s-monat-l">Fixer Monatslohn (€ brutto, optional)</label><input type="number" id="s-monat" inputmode="decimal" step="0.01" min="0" data-path="monatslohn" data-type="numnull" placeholder="zum Beispiel 2134,82"><small id="s-monat-h">Wenn dein Lohnzettel einen festen Monatslohn zeigt. Die App rechnet daraus den Stundenlohn (Monatslohn geteilt durch Monatsstunden).</small></div>
+      <details class="how" id="s-jgbox" hidden><summary>Du kennst nur dein Jahresgehalt?</summary><div class="field"><label for="s-jahr">Jahresgehalt brutto in €</label><input type="number" id="s-jahr" inputmode="decimal" min="0" step="1"></div><p class="hint" id="s-jerg" aria-live="polite"></p></details>
       <label class="check" for="s-allin" id="s-allinfield"><input type="checkbox" id="s-allin" data-path="allIn" data-type="bool"><span>All-in-Vertrag (Überstunden sind im Gehalt enthalten)</span></label>
       <div class="field" id="s-allingrund-f"><label for="s-allingrund">Grundgehalt laut Vertrag (€ brutto im Monat, optional)</label><input type="number" id="s-allingrund" inputmode="decimal" step="0.01" min="0" data-path="allInGrund" data-type="numnull"><small>Steht im Vertrag oder Dienstzettel. Ohne Angabe rechnet die App mit dem Mindestgehalt laut Kollektivvertrag.</small></div>
       <div class="field" id="s-monatstdf"><label for="s-monatstd" id="s-monatstd-l">Monatsstunden für den Fixlohn</label><input type="number" id="s-monatstd" inputmode="decimal" step="0.01" min="1" data-path="monatsStd" data-type="numnull" placeholder="173"><small>Durch diese Zahl wird dein Monatslohn geteilt, um den Stundenlohn zu errechnen. Sie steht meistens auf dem Lohnzettel, oft 173.</small></div>
@@ -1192,25 +1224,25 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}})</script>
-<script>window.APP_VERSION="20261231033649"</script>
-<script src="engine.js?v=20261231033649"></script>
+<script>window.APP_VERSION="20261231041606"</script>
+<script src="engine.js?v=20261231041606"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261231033649"></script>
-<script src="timepicker.js?v=20261231033649"></script>
-<script src="datepicker.js?v=20261231033649"></script>
-<script src="selectpicker.js?v=20261231033649"></script>
-<script src="numfeld.js?v=20261231033649"></script>
-<script src="pdf.js?v=20261231033649"></script>
-<script src="lzread.js?v=20261231033649"></script>
-<script src="lzerklaer.js?v=20261231033649"></script>
-<script src="import.js?v=20261231033649"></script>
-<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261231033649"><\/script>')</script>
-<script src="app.js?v=20261231033649"></script>
-<script src="auth.js?v=20261231033649"></script>
-<script src="sync.js?v=20261231033649"></script>
-<script src="insights.js?v=20261231033649"></script>
+<script src="firebase-config.js?v=20261231041606"></script>
+<script src="timepicker.js?v=20261231041606"></script>
+<script src="datepicker.js?v=20261231041606"></script>
+<script src="selectpicker.js?v=20261231041606"></script>
+<script src="numfeld.js?v=20261231041606"></script>
+<script src="pdf.js?v=20261231041606"></script>
+<script src="lzread.js?v=20261231041606"></script>
+<script src="lzerklaer.js?v=20261231041606"></script>
+<script src="import.js?v=20261231041606"></script>
+<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261231041606"><\/script>')</script>
+<script src="app.js?v=20261231041606"></script>
+<script src="auth.js?v=20261231041606"></script>
+<script src="sync.js?v=20261231041606"></script>
+<script src="insights.js?v=20261231041606"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
