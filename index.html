@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>try{!function(){var e=localStorage.getItem("stundenchecker.lang")||(navigator.language||"de").slice(0,2).toLowerCase();"bs"!==e&&"sh"!==e||(e="hr"),/^(en|pl|hu|tr|hr|sr|it|ro|uk|ru|cs|sk)$/.test(e)&&(window.__scLang=e,document.documentElement.classList.add("ui-fremd"),setTimeout(function(){document.documentElement.classList.remove("ui-fremd")},7e3))}()}catch(e){}</script>
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261231104059">
+<link rel="stylesheet" href="style.css?v=20261231115853">
 </head>
 <body>
 
@@ -48,6 +48,7 @@
         <div class="a-pwrow"><input type="password" id="a-pw2" autocomplete="new-password"><button type="button" class="eyebtn" data-eye="a-pw2" aria-label="Passwort anzeigen" aria-pressed="false"><svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.7A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div>
       </div>
       <div class="field" id="a-codebox" hidden><label for="a-code">Einladungscode</label><input type="text" id="a-code" autocomplete="off" autocapitalize="characters" maxlength="20" placeholder="TC-XXXXXX"></div>
+      <label class="check" id="a-nlbox" for="a-nl" hidden><input type="checkbox" id="a-nl"><span>Newsletter per E-Mail (optional): höchstens einmal im Monat, jederzeit abbestellbar</span></label>
       <p id="a-msg" class="a-msg" hidden></p>
       <button type="submit" class="btn primary" id="a-go">Anmelden</button>
       <button type="button" class="linkbtn" id="a-forgot">Passwort vergessen?</button>
@@ -763,6 +764,13 @@
       <h3 data-ico="extras">App auf dem Handy</h3>
       <div class="xgrid" id="x-grid"></div>
     </div>
+    <div class="card" id="nl-card" hidden>
+      <h3 data-ico="news">Newsletter</h3>
+      <p class="hint">Einmal im Monat das Wichtigste, kurz und passend zu deinem Beruf.</p>
+      <div id="nl-list"></div>
+      <label class="check" for="nl-an"><input type="checkbox" id="nl-an" checked="checked"><span>Newsletter in der App</span></label>
+      <label class="check" for="nl-mail"><input type="checkbox" id="nl-mail"><span>Newsletter auch per E-Mail</span></label>
+    </div>
     <div class="card" id="news-card">
       <h3 data-ico="news">Neuigkeiten</h3>
       <label class="check" for="news-an"><input type="checkbox" id="news-an"><span>Mia sagt mir Neuigkeiten</span></label>
@@ -1224,25 +1232,26 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}})</script>
-<script>window.APP_VERSION="20261231104059"</script>
-<script src="engine.js?v=20261231104059"></script>
+<script>window.APP_VERSION="20261231115853"</script>
+<script src="engine.js?v=20261231115853"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261231104059"></script>
-<script src="timepicker.js?v=20261231104059"></script>
-<script src="datepicker.js?v=20261231104059"></script>
-<script src="selectpicker.js?v=20261231104059"></script>
-<script src="numfeld.js?v=20261231104059"></script>
-<script src="pdf.js?v=20261231104059"></script>
-<script src="lzread.js?v=20261231104059"></script>
-<script src="lzerklaer.js?v=20261231104059"></script>
-<script src="import.js?v=20261231104059"></script>
-<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261231104059"><\/script>')</script>
-<script src="app.js?v=20261231104059"></script>
-<script src="auth.js?v=20261231104059"></script>
-<script src="sync.js?v=20261231104059"></script>
-<script src="insights.js?v=20261231104059"></script>
+<script src="firebase-config.js?v=20261231115853"></script>
+<script src="timepicker.js?v=20261231115853"></script>
+<script src="datepicker.js?v=20261231115853"></script>
+<script src="selectpicker.js?v=20261231115853"></script>
+<script src="numfeld.js?v=20261231115853"></script>
+<script src="pdf.js?v=20261231115853"></script>
+<script src="lzread.js?v=20261231115853"></script>
+<script src="lzerklaer.js?v=20261231115853"></script>
+<script src="import.js?v=20261231115853"></script>
+<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261231115853"><\/script>')</script>
+<script src="newsletter.js?v=20261231115853"></script>
+<script src="app.js?v=20261231115853"></script>
+<script src="auth.js?v=20261231115853"></script>
+<script src="sync.js?v=20261231115853"></script>
+<script src="insights.js?v=20261231115853"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0">Die App konnte nicht richtig starten.</h2>
   <p style="margin:0;max-width:22em">Schließe die App ganz und öffne sie in einer Minute neu. Deine Daten sind sicher.</p>
