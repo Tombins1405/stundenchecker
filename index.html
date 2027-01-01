@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>try{!function(){var e=localStorage.getItem("stundenchecker.lang")||(navigator.language||"de").slice(0,2).toLowerCase();"bs"!==e&&"sh"!==e||(e="hr"),/^(en|pl|hu|tr|hr|sr|it|ro|uk|ru|cs|sk)$/.test(e)&&(window.__scLang=e,document.documentElement.classList.add("ui-fremd"),setTimeout(function(){document.documentElement.classList.remove("ui-fremd")},7e3))}()}catch(e){}</script>
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20270101010149">
+<link rel="stylesheet" href="style.css?v=20270101043503">
 </head>
 <body>
 
@@ -702,7 +702,7 @@
       </div>
       <div class="grid2">
         <div class="field"><label for="s-titelvor">Titel vor dem Namen (optional)</label><input type="text" id="s-titelvor" maxlength="30" autocomplete="honorific-prefix" placeholder="Dr., Mag., DI"></div>
-        <div class="field"><label for="s-titelnach">Titel nach dem Namen (optional)</label><input type="text" id="s-titelnach" maxlength="30" autocomplete="honorific-suffix" placeholder="BA, MSc, PhD"></div>
+        <div class="field"><label for="s-titelnach">Titel nach dem Namen (optional)</label><input type="text" id="s-titelnach" maxlength="30" autocomplete="honorific-suffix" placeholder="BA, MSc"></div>
       </div>
       <div class="field"><label for="s-geb">Geburtsdatum (optional)</label><input type="date" id="s-geb" data-dpjahr="1"></div>
       <div class="field" id="s-geschf"><label>Geschlecht (optional)</label><div id="s-gesch"></div><small>Zählt nur bei Pension und Mutterschutz. Wählst du „Mann“, blendet die App den Bereich Schwangerschaft und Stillzeit aus.</small></div>
@@ -727,6 +727,7 @@
     </div>
     <div class="card" id="mia-card">
       <h3 data-ico="palette">Mia und Aussehen</h3>
+      <div class="field" id="sg-feld"><span class="lbl">Schriftgröße</span><div class="sgwahl" id="sg-wahl" role="group" aria-label="Schriftgröße"></div></div>
       <div class="field" id="s-bgwrap" hidden><label for="s-bgfoto">Hintergrundfoto für die Startseite (optional, bleibt nur auf diesem Handy)</label><div class="btns"><label class="btn" for="s-bgkam">Foto aufnehmen</label><label class="btn" for="s-bgfoto">Aus Galerie wählen</label><button type="button" class="btn" id="s-bgweg" hidden>Foto entfernen</button></div><input type="file" id="s-bgkam" accept="image/*" capture="environment" hidden><input type="file" id="s-bgfoto" accept="image/*" hidden><div id="s-bgbox"></div></div>
       <div class="field"><span class="lbl">Mein Begleiter</span>
         <div class="miachoose" id="mia-choose"></div>
@@ -837,7 +838,7 @@
         <p class="hint kv-melden">Trag ein, was auf deinem Lohnzettel steht. Wir prüfen es und melden uns.</p>
         <div class="field"><label for="kv-name">Wie heißt dein Kollektivvertrag? (steht oft auf dem Lohnzettel)</label><textarea class="feld1" id="kv-name" rows="1" maxlength="120" autocomplete="off"></textarea></div>
         <div class="field"><label for="kv-gruppe">Einstufung oder Lohngruppe</label><small>Die Lohngruppe (oder Einstufung) bestimmt, welcher Mindestlohn dir laut Kollektivvertrag zusteht. Du musst sie nicht kennen: Trage einfach deinen Stundenlohn vom Lohnzettel ein. Kennst du sie, kann die App prüfen, ob dein Lohn dem Kollektivvertrag entspricht. Du findest sie oben auf dem Lohnzettel (bei „Einstufung“, „Lohngruppe“ oder „Verwendungsgruppe“) oder im Dienstvertrag. Steht sie nirgends, frag in der Firma nach.</small><textarea class="feld1" id="kv-gruppe" rows="1" maxlength="80" autocomplete="off"></textarea></div>
-        <div class="field"><label for="kv-branche">Branche deines Betriebs</label><input type="text" id="kv-branche" maxlength="80" autocomplete="off" placeholder="zum Beispiel Werbung, Handel, IT oder Transport"></div>
+        <div class="field"><label for="kv-branche">Branche deines Betriebs</label><input type="text" id="kv-branche" maxlength="80" autocomplete="off" placeholder="zum Beispiel Handel oder IT"></div>
         <div class="field"><label for="kv-wst">Wochenstunden laut Vertrag</label><input type="number" id="kv-wst" inputmode="decimal" min="0" max="60" step="0.5"></div>
         <button type="button" class="btn" id="kv-send">Speichern und an den Entwickler schicken</button>
         </details>
@@ -1232,28 +1233,28 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}}),window.addEventListener("error",function(n){var r=n.target;r&&"SCRIPT"===r.tagName&&r.src&&0===r.src.indexOf(location.origin)&&(window.__scNetz=window.__scNetz||[]).push(r.src.split("/").pop().split("?")[0])},!0)</script>
-<script>window.APP_VERSION="20270101010149"</script>
-<script src="engine.js?v=20270101010149"></script>
+<script>window.APP_VERSION="20270101043503"</script>
+<script src="engine.js?v=20270101043503"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20270101010149"></script>
-<script src="timepicker.js?v=20270101010149"></script>
-<script src="datepicker.js?v=20270101010149"></script>
-<script src="selectpicker.js?v=20270101010149"></script>
-<script src="numfeld.js?v=20270101010149"></script>
-<script src="pdffont.js?v=20270101010149"></script>
-<script src="pdf.js?v=20270101010149"></script>
-<script src="cvpdf.js?v=20270101010149"></script>
-<script src="lzread.js?v=20270101010149"></script>
-<script src="lzerklaer.js?v=20270101010149"></script>
-<script src="import.js?v=20270101010149"></script>
-<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20270101010149"><\/script>')</script>
-<script src="newsletter.js?v=20270101010149"></script>
-<script src="app.js?v=20270101010149"></script>
-<script src="auth.js?v=20270101010149"></script>
-<script src="sync.js?v=20270101010149"></script>
-<script src="insights.js?v=20270101010149"></script>
+<script src="firebase-config.js?v=20270101043503"></script>
+<script src="timepicker.js?v=20270101043503"></script>
+<script src="datepicker.js?v=20270101043503"></script>
+<script src="selectpicker.js?v=20270101043503"></script>
+<script src="numfeld.js?v=20270101043503"></script>
+<script src="pdffont.js?v=20270101043503"></script>
+<script src="pdf.js?v=20270101043503"></script>
+<script src="cvpdf.js?v=20270101043503"></script>
+<script src="lzread.js?v=20270101043503"></script>
+<script src="lzerklaer.js?v=20270101043503"></script>
+<script src="import.js?v=20270101043503"></script>
+<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20270101043503"><\/script>')</script>
+<script src="newsletter.js?v=20270101043503"></script>
+<script src="app.js?v=20270101043503"></script>
+<script src="auth.js?v=20270101043503"></script>
+<script src="sync.js?v=20270101043503"></script>
+<script src="insights.js?v=20270101043503"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0" id="boot-t">Die App ist noch nicht ganz geladen.</h2>
   <p style="margin:0;max-width:22em" id="boot-p"></p>
