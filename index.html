@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>try{!function(){var e=localStorage.getItem("stundenchecker.lang")||(navigator.language||"de").slice(0,2).toLowerCase();"bs"!==e&&"sh"!==e||(e="hr"),/^(en|pl|hu|tr|hr|sr|it|ro|uk|ru|cs|sk)$/.test(e)&&(window.__scLang=e,document.documentElement.classList.add("ui-fremd"),setTimeout(function(){document.documentElement.classList.remove("ui-fremd")},7e3))}()}catch(e){}</script>
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20261231204719">
+<link rel="stylesheet" href="style.css?v=20270101010149">
 </head>
 <body>
 
@@ -98,7 +98,9 @@
       <div class="askrow"><textarea id="mia-q" rows="2" maxlength="300" autocomplete="off" placeholder="Deine Frage"></textarea><button type="button" class="btn" id="mia-mic" aria-label="Sprechen" hidden>🎤</button><button type="button" class="btn primary" id="mia-send">Los</button></div>
       <div id="mia-asked" class="askasked" hidden></div>
       <div id="mia-ans" class="askans nott" hidden></div>
+      <div id="mia-vor" class="askvor nott" hidden></div>
       <div id="mia-goask" class="askgo" hidden><div id="mia-pfad" class="miapfad"></div><div>Soll ich dich dorthin bringen?</div><div class="btns"><button type="button" class="btn" id="mia-goyes">Ja, bring mich hin</button><button type="button" class="btn" id="mia-gono">Nein, danke</button></div></div>
+      <button type="button" class="linkbtn" id="mia-nein" hidden>Das war nicht meine Frage</button>
       <button type="button" class="linkbtn" id="mia-read" hidden>Vorlesen</button>
       <div id="mia-chips" class="askchips nott"></div>
     </div>
@@ -303,7 +305,6 @@
       <div class="notice" id="e-plan-hint" hidden></div>
       <button type="button" class="linkbtn" id="e-plan-open" hidden>Dienstplan eintragen oder ändern</button>
       <button type="button" class="btn e-mehr" id="e-mehr">Mehrere Tage auf einmal eintragen</button>
-      <button type="button" class="btn e-imp" id="e-imp">Alte Aufzeichnungen einspielen</button>
 
       <div class="field" id="e-erbox" hidden>
         <label for="e-erx">Von der Firma bezahlte Stunden (optional)</label>
@@ -442,6 +443,7 @@
         <button type="button" class="btn primary" id="e-save">Speichern</button>
         <button type="button" class="btn danger" id="e-delete">Tag löschen</button>
       </div>
+      <button type="button" class="btn e-imp" id="e-imp">Alte Aufzeichnungen einspielen</button>
     </form>
   </section>
 
@@ -742,15 +744,11 @@
         </div>
         <label class="check" for="mia-spricht" style="margin-top:8px"><input type="checkbox" id="mia-spricht"><span>Mia spricht mit</span></label>
         <div id="mia-vwrap" hidden>
-          <label for="mia-stimme" style="margin-top:8px">Stimme</label>
-          <select id="mia-stimme"></select>
-          <label for="mia-klang" style="margin-top:8px">Klang</label>
-          <select id="mia-klang"></select>
-          <label for="mia-pitch" style="margin-top:8px">Stimmhöhe (tief bis hoch)</label>
-          <input type="range" id="mia-pitch" min="0.5" max="2" step="0.05" value="1">
-          <label for="mia-rate" style="margin-top:8px">Tempo (langsam bis schnell)</label>
-          <input type="range" id="mia-rate" min="0.6" max="1.6" step="0.05" value="1">
-          <button type="button" class="btn" id="mia-probe" style="margin-top:8px">Probe hören</button>
+          <div class="field"><label for="mia-stimme">Stimme</label><select id="mia-stimme"></select></div>
+          <div class="field"><label for="mia-klang">Klang</label><select id="mia-klang"></select></div>
+          <div class="field"><label for="mia-pitch">Stimmhöhe (tief bis hoch)</label><input type="range" id="mia-pitch" min="0.5" max="2" step="0.05" value="1"></div>
+          <div class="field"><label for="mia-rate">Tempo (langsam bis schnell)</label><input type="range" id="mia-rate" min="0.6" max="1.6" step="0.05" value="1"></div>
+          <button type="button" class="btn" id="mia-probe">Probe hören</button>
         </div>
       </div>
       <div class="field"><span class="lbl">Mein App-Symbol</span>
@@ -858,7 +856,7 @@
       <div class="field" id="s-allingrund-f"><label for="s-allingrund">Grundgehalt laut Vertrag (€ brutto im Monat, optional)</label><input type="number" id="s-allingrund" inputmode="decimal" step="0.01" min="0" data-path="allInGrund" data-type="numnull"><small>Steht im Vertrag oder Dienstzettel. Ohne Angabe rechnet die App mit dem Mindestgehalt laut Kollektivvertrag.</small></div>
       <div class="field" id="s-monatstdf"><label for="s-monatstd" id="s-monatstd-l">Monatsstunden für den Fixlohn</label><input type="number" id="s-monatstd" inputmode="decimal" step="0.01" min="1" data-path="monatsStd" data-type="numnull" placeholder="173"><small>Durch diese Zahl wird dein Monatslohn geteilt, um den Stundenlohn zu errechnen. Sie steht meistens auf dem Lohnzettel, oft 173.</small></div>
       <div class="field" id="s-fachf" hidden><label for="s-fach">Niedrigster Lohn für Ausgelernte in deiner Firma (optional)</label><input type="number" id="s-fach" inputmode="decimal" step="0.01" min="0" data-path="fachLohn" data-type="numnull"><small id="s-fach-h">Bist du schon 18, zählt für deine Überstunden nicht dein Lehrlingseinkommen. Es zählt der niedrigste Lohn, den ausgelernte Kräfte in deiner Firma bekommen. Frag in der Firma nach und trag den Betrag hier ein, pro Stunde oder pro Monat. Solange das Feld leer ist, rechnet die App mit deinem Lehrlingseinkommen, also zu wenig.</small></div>
-      <div class="field" id="s-einstf"><label for="s-einst">Einstufung auf deinem Lohnzettel</label><input type="text" id="s-einst" maxlength="60" data-path="einstufung" data-type="text" placeholder="zum Beispiel Lohngruppe 3a oder Beschäftigungsgruppe C"></div>
+      <div class="field" id="s-einstf"><label for="s-einst">Einstufung auf deinem Lohnzettel</label><input type="text" id="s-einst" maxlength="60" data-path="einstufung" data-type="text" placeholder="zum Beispiel Lohngruppe 3a"></div>
       <h3 data-ico="hourglass">Stunden</h3>
       <div class="grid2">
         <div class="field"><label for="s-woche">Wochenstunden</label><input type="number" id="s-woche" inputmode="decimal" step="0.5" min="0" data-path="ueberstunden.wochenStd" data-type="num"><small id="s-sollinfo">Normale Stunden pro Woche, zum Beispiel 40 (im Bau 39).</small></div>
@@ -1234,28 +1232,28 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}}),window.addEventListener("error",function(n){var r=n.target;r&&"SCRIPT"===r.tagName&&r.src&&0===r.src.indexOf(location.origin)&&(window.__scNetz=window.__scNetz||[]).push(r.src.split("/").pop().split("?")[0])},!0)</script>
-<script>window.APP_VERSION="20261231204719"</script>
-<script src="engine.js?v=20261231204719"></script>
+<script>window.APP_VERSION="20270101010149"</script>
+<script src="engine.js?v=20270101010149"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261231204719"></script>
-<script src="timepicker.js?v=20261231204719"></script>
-<script src="datepicker.js?v=20261231204719"></script>
-<script src="selectpicker.js?v=20261231204719"></script>
-<script src="numfeld.js?v=20261231204719"></script>
-<script src="pdffont.js?v=20261231204719"></script>
-<script src="pdf.js?v=20261231204719"></script>
-<script src="cvpdf.js?v=20261231204719"></script>
-<script src="lzread.js?v=20261231204719"></script>
-<script src="lzerklaer.js?v=20261231204719"></script>
-<script src="import.js?v=20261231204719"></script>
-<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20261231204719"><\/script>')</script>
-<script src="newsletter.js?v=20261231204719"></script>
-<script src="app.js?v=20261231204719"></script>
-<script src="auth.js?v=20261231204719"></script>
-<script src="sync.js?v=20261231204719"></script>
-<script src="insights.js?v=20261231204719"></script>
+<script src="firebase-config.js?v=20270101010149"></script>
+<script src="timepicker.js?v=20270101010149"></script>
+<script src="datepicker.js?v=20270101010149"></script>
+<script src="selectpicker.js?v=20270101010149"></script>
+<script src="numfeld.js?v=20270101010149"></script>
+<script src="pdffont.js?v=20270101010149"></script>
+<script src="pdf.js?v=20270101010149"></script>
+<script src="cvpdf.js?v=20270101010149"></script>
+<script src="lzread.js?v=20270101010149"></script>
+<script src="lzerklaer.js?v=20270101010149"></script>
+<script src="import.js?v=20270101010149"></script>
+<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20270101010149"><\/script>')</script>
+<script src="newsletter.js?v=20270101010149"></script>
+<script src="app.js?v=20270101010149"></script>
+<script src="auth.js?v=20270101010149"></script>
+<script src="sync.js?v=20270101010149"></script>
+<script src="insights.js?v=20270101010149"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0" id="boot-t">Die App ist noch nicht ganz geladen.</h2>
   <p style="margin:0;max-width:22em" id="boot-p"></p>
