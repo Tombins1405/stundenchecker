@@ -1,4 +1,4 @@
-# Stunden-Checker
+# Job-Mia
 
 (c) 2027 Thomas Teichmann. Alle Rechte vorbehalten.
 

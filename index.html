@@ -7,30 +7,30 @@
 <meta name="referrer" content="origin">
 <meta name="google" content="notranslate">
 <meta name="format-detection" content="telephone=no,email=no,address=no,date=no">
-<title>Stunden-Checker – prüft deinen Lohn- und Gehaltszettel</title>
-<meta name="apple-mobile-web-app-title" content="Stunden-Checker">
-<meta name="application-name" content="Stunden-Checker">
+<title>Job-Mia – alles rund um deinen Job</title>
+<meta name="apple-mobile-web-app-title" content="Job-Mia">
+<meta name="application-name" content="Job-Mia">
 <meta name="description" content="Prüft deinen Lohn- und Gehaltszettel: Arbeitszeit, Diäten und Prämien aufschreiben und gegenüberstellen, was die Firma zahlt und was dir laut Kollektivvertrag und Gesetz zusteht.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Stunden-Checker – prüft deinen Lohn- und Gehaltszettel">
+<meta property="og:title" content="Job-Mia – alles rund um deinen Job">
 <meta property="og:description" content="Mehr als eine Stunden-App: Arbeitszeit, Diäten und Prämien aufschreiben, Lohn- oder Gehaltszettel einlesen und gegenüberstellen, was die Firma zahlt und was dir laut Kollektivvertrag und Gesetz zusteht.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>try{var k0=localStorage.getItem("stundenchecker.icon");k0&&/^(lkw|lkwkran|bagger|kran|euro|laptop|ordner|wagen|schluessel|haube|stern|bus|zug|transporter|auto|rettung|stapler|paket|hammer|zahnrad|herz|zahn|eimer|schild|schere|brille|brot|besteck|blatt|gondel|zylinder)$/.test(k0)&&(document.querySelector('link[rel="manifest"]').href="manifest-"+k0+".webmanifest",document.querySelector('link[rel="apple-touch-icon"]').href="icons/app-"+k0+"-192.png")}catch(e){}</script>
+<script>try{var k0=localStorage.getItem("stundenchecker.icon");k0&&/^(uhr|lkw|lkwkran|bagger|kran|euro|laptop|ordner|wagen|schluessel|haube|stern|bus|zug|transporter|auto|rettung|stapler|paket|hammer|zahnrad|herz|zahn|eimer|schild|schere|brille|brot|besteck|blatt|gondel|zylinder)$/.test(k0)&&(document.querySelector('link[rel="manifest"]').href="manifest-"+k0+".webmanifest",document.querySelector('link[rel="apple-touch-icon"]').href="icons/app-"+k0+"-192.png")}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>try{!function(){var e=localStorage.getItem("stundenchecker.lang")||(navigator.language||"de").slice(0,2).toLowerCase();"bs"!==e&&"sh"!==e||(e="hr"),/^(en|pl|hu|tr|hr|sr|it|ro|uk|ru|cs|sk)$/.test(e)&&(window.__scLang=e,document.documentElement.classList.add("ui-fremd"),setTimeout(function(){document.documentElement.classList.remove("ui-fremd")},7e3))}()}catch(e){}</script>
 <link rel="stylesheet" href="lib/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=20270102154131">
+<link rel="stylesheet" href="style.css?v=20270102171814">
 </head>
 <body>
 
 <div id="auth" class="auth" hidden>
   <div class="auth-box">
-    <div class="a-kopf"><div class="brand">Stunden<b>-</b>Checker</div><select id="a-lang" class="langsel" aria-label="Sprache / Język / Nyelv / Dil"></select></div>
+    <div class="a-kopf"><div class="brand">Job<b>-</b>Mia</div><select id="a-lang" class="langsel" aria-label="Sprache / Język / Nyelv / Dil"></select></div>
     <div class="a-claim">
-      <strong>Prüft deinen Lohn- und Gehaltszettel</strong>
+      <strong>Alles rund um deinen Job</strong><span class="a-was">Stunden · Lohn · Rechte · Bewerbung</span>
       <p class="nurat"><i aria-hidden="true"></i><span>Für Arbeiter, Angestellte und Lehrlinge in Österreich</span></p>
       <ol><li>Aufschreiben: Arbeitszeit, Diäten und Prämien</li><li>Lohn- oder Gehaltszettel einlesen</li><li>Gegenüberstellen: was die Firma zahlt und was dir laut Kollektivvertrag und Gesetz zusteht</li></ol>
     </div>
@@ -67,8 +67,8 @@
 <div id="probe-banner" class="notice bad" hidden style="margin:0;border-radius:0;text-align:center"><b>Ausprobier-Modus</b> – Du probierst gerade aus. Deine echten Daten sind sicher und bleiben unverändert. <span id="probe-bsp" hidden><br>Das ist ein erfundener Beispielmonat. Auf dem erfundenen Lohnzettel fehlen mit Absicht Stunden, damit du siehst, wie die App das zeigt.</span> <button type="button" class="btn" id="probe-banner-back">Zurück zu meinen Daten</button></div>
 <header class="top">
   <div class="wrap">
-    <div class="brand">Stunden<b>-</b>Checker</div>
-    <div class="slogan">Prüft deinen Lohn- und Gehaltszettel</div>
+    <div class="brand">Job<b>-</b>Mia</div>
+    <div class="slogan">Alles rund um deinen Job</div>
     <select id="ui-lang" class="langsel" aria-label="Sprache / Język / Nyelv / Dil"></select>
   </div>
 </header>
@@ -112,8 +112,8 @@
 <button type="button" class="fbfloat" id="fb-float" title="Rückmeldung" aria-label="Rückmeldung" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="3"/></svg><span class="fbl">Rückmeldung</span></button>
 <div id="wiz" class="cropov" hidden><div class="cropbox wizbox" id="wiz-body"></div></div>
 <div id="crop" class="cropov" hidden><div class="cropbox"><p><strong>Bild verschieben und mit dem Regler vergrößern</strong></p><canvas id="crop-c" width="280" height="280"></canvas><input type="range" id="crop-z" min="100" max="400" value="100" aria-label="Zoom"><div class="btns"><button type="button" class="btn" id="crop-ok">Übernehmen</button><button type="button" class="btn" id="crop-x">Abbrechen</button></div></div></div>
-<div class="installbar" id="updatebar" hidden><div class="ib-top"><span>Es gibt eine neue Version vom Stunden-Checker.</span><button type="button" class="btn" id="update-go">Jetzt aktualisieren</button></div></div>
-<div class="installbar" id="installbar" hidden><div class="ib-top"><span>Stunden-Checker als App auf dein Handy legen?</span><button type="button" class="btn" id="install-go">Installieren</button><button type="button" class="iconbtn" id="install-x" aria-label="Schließen">×</button></div></div>
+<div class="installbar" id="updatebar" hidden><div class="ib-top"><span>Es gibt eine neue Version von Job-Mia.</span><button type="button" class="btn" id="update-go">Jetzt aktualisieren</button></div></div>
+<div class="installbar" id="installbar" hidden><div class="ib-top"><span>Job-Mia als App auf dein Handy legen?</span><button type="button" class="btn" id="install-go">Installieren</button><button type="button" class="iconbtn" id="install-x" aria-label="Schließen">×</button></div></div>
 
 
 <div class="sxtop" id="sx-top" hidden><div class="wrap"><button type="button" class="btn sx-back" id="sx-back"><span aria-hidden="true">‹</span> <span>Zurück</span></button><span class="sx-titel" id="sx-titel"></span></div></div>
@@ -142,7 +142,7 @@
     <div id="storage-warn" class="notice bad" hidden>Dieser Browser erlaubt kein Speichern. Deine Eingaben gehen beim Schließen der Seite verloren. Bitte erlaube Website-Daten oder öffne die Seite in einem normalen (nicht privaten) Fenster.</div>
 
     <div id="onboard" class="card" hidden>
-      <h3>Willkommen im Stunden-Checker</h3>
+      <h3>Willkommen bei Job-Mia</h3>
       <p class="hint">Wähle deinen Beruf. Die App lädt dann die passenden Regeln aus dem Kollektivvertrag. Alle Werte kannst du später ändern.</p>
       <div class="btns">
         <button type="button" class="btn primary" id="onb-start">Jetzt einrichten</button>
@@ -230,7 +230,7 @@
     <div class="card" id="s-lz">
       <h3 data-ico="scan">Lohnzettel automatisch lesen</h3>
       <p class="hint">Nur auf deinem Gerät, nichts wird hochgeladen. Du bestätigst jede Zeile.</p>
-      <label class="check" hidden><input type="checkbox" id="lz-chk"> Der Stunden-Checker darf meinen Lohnzettel auf diesem Handy lesen</label>
+      <label class="check" hidden><input type="checkbox" id="lz-chk"> Job-Mia darf meinen Lohnzettel auf diesem Handy lesen</label>
       <div class="btns"><button type="button" class="btn" id="lz-start">Lohnzettel lesen</button><button type="button" class="btn primary" id="lz-erkl" hidden>📄 Lohnzettel erklären</button></div>
       <p class="hint" id="lz-erkl-leer" hidden>Lies den Lohnzettel für diesen Monat ein, dann erkläre ich ihn dir.</p>
     </div>
@@ -1234,28 +1234,28 @@
 <div id="bd-dlg" class="cropov" hidden><div id="bd-conf" aria-hidden="true"></div><div class="lzbox bdbox" role="dialog" aria-modal="true" aria-labelledby="bd-h"><div id="bd-mia"></div><h3 id="bd-h"></h3><p id="bd-t"></p><div class="btns"><button type="button" class="btn primary" id="bd-ok">Danke!</button></div></div></div>
 <div id="lz-dlg" class="cropov" hidden><div class="lzbox" role="dialog" aria-modal="true" aria-labelledby="lz-h"><h3 id="lz-h"></h3><div id="lz-body"></div><div class="btns" id="lz-btns"></div></div></div>
 <script>window.__scErr=[],window.addEventListener("error",function(n){try{__scErr.push((n.message||"?")+" @"+String(n.filename||"").split("/").pop()+":"+(n.lineno||0))}catch(n){}}),window.addEventListener("error",function(n){var r=n.target;r&&"SCRIPT"===r.tagName&&r.src&&0===r.src.indexOf(location.origin)&&(window.__scNetz=window.__scNetz||[]).push(r.src.split("/").pop().split("?")[0])},!0)</script>
-<script>window.APP_VERSION="20270102154131"</script>
-<script src="engine.js?v=20270102154131"></script>
+<script>window.APP_VERSION="20270102171814"</script>
+<script src="engine.js?v=20270102171814"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20270102154131"></script>
-<script src="timepicker.js?v=20270102154131"></script>
-<script src="datepicker.js?v=20270102154131"></script>
-<script src="selectpicker.js?v=20270102154131"></script>
-<script src="numfeld.js?v=20270102154131"></script>
-<script src="pdffont.js?v=20270102154131"></script>
-<script src="pdf.js?v=20270102154131"></script>
-<script src="cvpdf.js?v=20270102154131"></script>
-<script src="lzread.js?v=20270102154131"></script>
-<script src="lzerklaer.js?v=20270102154131"></script>
-<script src="import.js?v=20270102154131"></script>
-<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20270102154131"><\/script>')</script>
-<script src="newsletter.js?v=20270102154131"></script>
-<script src="app.js?v=20270102154131"></script>
-<script src="auth.js?v=20270102154131"></script>
-<script src="sync.js?v=20270102154131"></script>
-<script src="insights.js?v=20270102154131"></script>
+<script src="firebase-config.js?v=20270102171814"></script>
+<script src="timepicker.js?v=20270102171814"></script>
+<script src="datepicker.js?v=20270102171814"></script>
+<script src="selectpicker.js?v=20270102171814"></script>
+<script src="numfeld.js?v=20270102171814"></script>
+<script src="pdffont.js?v=20270102171814"></script>
+<script src="pdf.js?v=20270102171814"></script>
+<script src="cvpdf.js?v=20270102171814"></script>
+<script src="lzread.js?v=20270102171814"></script>
+<script src="lzerklaer.js?v=20270102171814"></script>
+<script src="import.js?v=20270102171814"></script>
+<script>window.__scLang&&document.write('<script src="lang-'+window.__scLang+'.js?v=20270102171814"><\/script>')</script>
+<script src="newsletter.js?v=20270102171814"></script>
+<script src="app.js?v=20270102171814"></script>
+<script src="auth.js?v=20270102171814"></script>
+<script src="sync.js?v=20270102171814"></script>
+<script src="insights.js?v=20270102171814"></script>
 <div id="boot-fail" hidden style="position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif">
   <h2 style="margin:0" id="boot-t">Die App ist noch nicht ganz geladen.</h2>
   <p style="margin:0;max-width:22em" id="boot-p"></p>

@@ -1,7 +1,7 @@
 {
-  "name": "Stunden-Checker",
-  "short_name": "Stunden",
-  "description": "Prüft deinen Lohn- und Gehaltszettel: Arbeitszeit, Diäten und Prämien aufschreiben und gegenüberstellen, was die Firma zahlt und was dir laut Kollektivvertrag und Gesetz zusteht.",
+  "name": "Job-Mia",
+  "short_name": "Job-Mia",
+  "description": "Alles rund um deinen Job: Stunden, Lohn, Rechte und Bewerbung. Prüft deinen Lohn- und Gehaltszettel: Arbeitszeit, Diäten und Prämien aufschreiben und gegenüberstellen, was die Firma zahlt und was dir laut Kollektivvertrag und Gesetz zusteht.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#1f2937",

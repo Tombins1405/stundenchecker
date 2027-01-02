@@ -1,7 +1,7 @@
 {
-  "name": "Stunden-Checker Verwaltung",
+  "name": "Job-Mia Verwaltung",
   "short_name": "Verwaltung",
-  "description": "Verwaltung für den Stunden-Checker",
+  "description": "Verwaltung für Job-Mia",
   "start_url": "./admin.html",
   "id": "./admin.html",
   "scope": "./admin.html",
